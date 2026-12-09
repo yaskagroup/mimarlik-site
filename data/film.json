@@ -1,0 +1,120 @@
+{
+ "src": "media/film.mp4",
+ "source": "mixed",
+ "fps": 24,
+ "duration": 51.0,
+ "clips": [
+  {
+   "key": "01_02",
+   "from": "01",
+   "to": "02",
+   "start": 0.0,
+   "dur": 4,
+   "kind": "edit"
+  },
+  {
+   "key": "02_03",
+   "from": "02",
+   "to": "03",
+   "start": 4.0,
+   "dur": 4,
+   "kind": "edit"
+  },
+  {
+   "key": "03_04",
+   "from": "03",
+   "to": "04",
+   "start": 8.0,
+   "dur": 4,
+   "kind": "edit"
+  },
+  {
+   "key": "04_05",
+   "from": "04",
+   "to": "05",
+   "start": 12.0,
+   "dur": 4,
+   "kind": "edit"
+  },
+  {
+   "key": "05_06",
+   "from": "05",
+   "to": "06",
+   "start": 16.0,
+   "dur": 3,
+   "kind": "edit"
+  },
+  {
+   "key": "06_07",
+   "from": "06",
+   "to": "07",
+   "start": 19.0,
+   "dur": 3,
+   "kind": "ai"
+  },
+  {
+   "key": "07_08",
+   "from": "07",
+   "to": "08",
+   "start": 22.0,
+   "dur": 3,
+   "kind": "edit"
+  },
+  {
+   "key": "08_09",
+   "from": "08",
+   "to": "09",
+   "start": 25.0,
+   "dur": 4,
+   "kind": "edit"
+  },
+  {
+   "key": "09_10",
+   "from": "09",
+   "to": "10",
+   "start": 29.0,
+   "dur": 3,
+   "kind": "edit"
+  },
+  {
+   "key": "10_11",
+   "from": "10",
+   "to": "11",
+   "start": 32.0,
+   "dur": 4,
+   "kind": "ai"
+  },
+  {
+   "key": "11_12",
+   "from": "11",
+   "to": "12",
+   "start": 36.0,
+   "dur": 4,
+   "kind": "edit"
+  },
+  {
+   "key": "12_13",
+   "from": "12",
+   "to": "13",
+   "start": 40.0,
+   "dur": 3,
+   "kind": "ai"
+  },
+  {
+   "key": "13_14",
+   "from": "13",
+   "to": "14",
+   "start": 43.0,
+   "dur": 4,
+   "kind": "edit"
+  },
+  {
+   "key": "14_15",
+   "from": "14",
+   "to": "15",
+   "start": 47.0,
+   "dur": 4,
+   "kind": "edit"
+  }
+ ]
+}
