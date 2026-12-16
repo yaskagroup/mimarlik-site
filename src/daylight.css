@@ -354,3 +354,30 @@ body:has(#stage.home[data-phase="opening"]) header {
     left: auto;
   }
 }
+
+/* In tall windows, align the title and playback controls with the film. */
+#stage.home[data-phase="film"] .opening-title {
+  visibility: hidden;
+}
+@media (max-aspect-ratio: 11/10) and (min-height: 550px) {
+  #stage.home:not([data-phase="finish"]) {
+    --film-center: calc((100svh + var(--bar) - var(--dock)) / 2);
+  }
+  #stage.home:is([data-phase="opening"], [data-phase="film"]) .opening-title {
+    top: calc(var(--film-center) - 28.125vw - clamp(70px, 11svh, 124px));
+    left: var(--pad);
+    transform: none;
+    max-width: calc(100vw - 2 * var(--pad));
+    height: clamp(70px, 11svh, 124px);
+    visibility: visible;
+    opacity: 1;
+    transition: none;
+  }
+  #stage.home .opening-title h1 {
+    font-size: clamp(30px, 6.6vw, 58px);
+  }
+  #stage.home .film-dock {
+    top: calc(var(--film-center) + 28.125vw);
+    bottom: auto;
+  }
+}

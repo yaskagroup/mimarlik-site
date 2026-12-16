@@ -61,7 +61,7 @@ export function overview(el, events) {
     const url =
       (part.second ? "media/sections/tour" : "media/walk-1080") +
       (part.reverse ? "-reverse" : "") +
-      ".mp4?v=daylight20";
+      (part.second ? ".mp4?v=daylight20" : ".mp4?v=studio21");
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };

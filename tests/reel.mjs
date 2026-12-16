@@ -221,27 +221,33 @@ function checkOrbit(file, frame) {
 checkOrbit("media/walk-1080.mp4", 2770);
 checkOrbit("media/walk-1080-reverse.mp4", times.length - 1 - 2770);
 
-for (const [file, index] of [
-  ["media/walk-1080.mp4", 940],
-  ["media/walk-1080-reverse.mp4", times.length - 1 - 940],
+// The orbit must retain its original studio backdrop in both directions.
+// Inspect the upper left throughout the rotating plan, including the return.
+for (const [file, reverse] of [
+  ["media/walk-1080.mp4", false],
+  ["media/walk-1080-reverse.mp4", true],
 ]) {
-  const patch = execFileSync("ffmpeg", [
+  const first = 876,
+    last = 1162,
+    count = last - first + 1;
+  const strip = execFileSync("ffmpeg", [
     "-v",
     "error",
     "-ss",
-    String(index / 60),
+    String((reverse ? times.length - 1 - last : first) / 60),
     "-i",
     file,
     "-frames:v",
-    "1",
+    String(count),
     "-vf",
-    "crop=80:80:0:0,format=gray",
+    "crop=80:80:0:0,scale=1:1:flags=area,format=gray",
     "-f",
     "rawvideo",
     "-",
   ]);
+  assert.equal(strip.length, count);
   assert(
-    patch.length === 6400 && patch.every((v) => v > 248),
-    "Studio background should be white in " + file,
+    strip.every((v) => v > 75 && v < 102),
+    "Missing studio background in " + file,
   );
 }

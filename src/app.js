@@ -106,7 +106,7 @@ function setPhase(next) {
   phase = next;
   stage.dataset.phase = next;
   const done = next === "finish";
-  $(".opening-title").setAttribute("aria-hidden", next !== "opening");
+  $(".opening-title").hidden = done;
   if (done) history.replaceState(null, "", "?tour=finish");
   else if (location.search === "?tour=finish")
     history.replaceState(null, "", location.pathname);

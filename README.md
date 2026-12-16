@@ -16,15 +16,13 @@ Ana film 81,4 saniyelik bir zaman çizelgesinde ilerler. Tekerlekle, sürükleye
 
 `media/timing.json` her çıktı karesini özgün filmin kare numarasına eşler. Kat ve oda seçimleri bu zamanı kullanır. `media/walk-1080.mp4`, `media/walk-1080-reverse.mp4`, `media/arrival.webp` ve zaman tablosunu birlikte güncelleyin. Yeniden üretmek için özgün filmle aynı kamera rotası ve kare sırasındaki 60 fps Full HD ara dosyası, FFmpeg ve yaklaşık 20 GB geçici disk alanı gerekir. Depo kökünde `uv run --with opencv-python-headless --with scipy scripts/reel.py /path/to/Sommer-1080-Master.mp4 --shots /path/to/Cine` ve ardından `npm run build` çalıştırın. Kaynak dosya değiştiğinde yanındaki .motion.npy önbelleğini yenileyin. Özgün 720p uygulama yalnızca original.html sayfasında korunur.
 
-### Beyaz fon ve son iki bağlantı çekimi
+### Stüdyo çekimi ve son iki kamera hareketi
 
-Boş bir dizinde ilk ara kurguyu `base.mp4`, ikinci ara kurguyu `base-tour.mp4` olarak saklayın. Cine klasöründeki `Zugang-Neu-1080.mp4` ve `Ausfahrt-Neu-1080.mp4` dosyalarını sırasıyla `shot0.mp4` ve `shot1.mp4` olarak aynı dizine kopyalayın. Kaynakları değiştirirseniz yeni bir çalışma dizini açın. Betik ara kareleri önbellekten okuyabilir.
+Katın döndüğü çekimde özgün stüdyo fonunu koruyun. Her iki oynatma yönü için `scripts/reel.py` çıktısını doğrudan kullanın. Bağlantı çekimlerini hazırlamak için boş bir dizinde `media/walk-1080.mp4` dosyasını `base.mp4`, ikinci ara kurguyu `base-tour.mp4` olarak saklayın. Cine klasöründeki `Zugang-Neu-1080.mp4` ve `Ausfahrt-Neu-1080.mp4` dosyalarını sırasıyla `shot0.mp4` ve `shot1.mp4` olarak aynı dizine kopyalayın. Kaynakları değiştirirseniz yeni bir çalışma dizini açın. Betik ara kareleri önbellekten okuyabilir.
 
 ```sh
 work=/path/to/work
-uv run --with scipy --with opencv-python-headless scripts/daylight.py "$work"
 uv run --with scipy --with opencv-python-headless scripts/finish.py "$work"
-cp "$work"/walk-1080*.mp4 media/
 cp "$work"/tour*.mp4 media/sections/
 node scripts/covers.mjs
 npm run build
