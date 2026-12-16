@@ -1,0 +1,415 @@
+/* Shared stage for the filmed presentation and the last, interactive frame. */
+:root {
+  --stone: #dedbd1;
+  --ink-studio: #24261f;
+  --brass: #877156;
+  --paper: radial-gradient(
+    ellipse at 35% 36%,
+    #f4f3ee 3%,
+    #e4e1d8 66%,
+    #c6c1b6
+  );
+  --serif: "Times New Roman", serif;
+}
+[hidden],
+header nav[hidden],
+#ui [hidden] {
+  display: none !important;
+}
+body:has(.home) header {
+  border: 0;
+}
+body:has(.plan) header {
+  background: none;
+  color: var(--ink-studio);
+  border-color: #38372e2a;
+}
+body:has(.plan) header nav button {
+  color: var(--ink-studio);
+  opacity: 0.66;
+}
+body:has(.plan) header nav button:is(:hover, .active) {
+  color: var(--ink-studio);
+  opacity: 1;
+}
+body:has(.plan) header nav button:after {
+  background: currentColor;
+}
+body:has(.plan) #utilities button {
+  color: inherit;
+}
+.home .overview {
+  background: #131611;
+}
+.home .reel {
+  width: min(100vw, 177.7778svh);
+  top: 50%;
+  height: auto;
+}
+.home .reel video {
+  object-fit: cover;
+}
+#stage.home .shade {
+  background: linear-gradient(transparent 72%, #111510b0);
+  transition: opacity 0.32s;
+}
+.film-track div {
+  will-change: transform;
+}
+.home .opening-title {
+  position: absolute;
+  left: var(--pad);
+  bottom: clamp(100px, 13vh, 160px);
+  transition: opacity 0.4s;
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 2px 16px #18191266;
+}
+.home[data-phase="opening"] .opening-title {
+  opacity: 1;
+}
+#stage.home .opening-title h1 {
+  position: static;
+  margin: 0 0 0.26em;
+  font: 400 clamp(46px, 5.8vw, 105px)/0.97 var(--serif);
+  letter-spacing: -0.052em;
+  max-width: 100%;
+}
+.opening-title span {
+  font-size: 13px;
+}
+.film-dock {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  bottom: max(23px, 4.5vh);
+  left: var(--pad);
+  right: var(--pad);
+  transition: color 0.25s;
+}
+.film-dock button,
+.again {
+  font-size: 13px;
+  font-weight: 550;
+  padding: 12px 0;
+}
+.film-dock button:hover,
+.again:hover,
+.house-name:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.film-track {
+  height: 2px;
+  flex: 1;
+  position: relative;
+  background: #ffffff4a;
+}
+.film-track div {
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  transform-origin: 0 50%;
+}
+
+.house-index {
+  position: absolute;
+  bottom: max(78px, 9svh);
+  left: var(--pad);
+  right: var(--pad);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3.5vw;
+}
+.house-column h2 {
+  font: 400 clamp(26px, 3vw, 62px)/1 var(--serif);
+  letter-spacing: -0.045em;
+  margin: 0 0 12px;
+}
+.levels {
+  display: flex;
+  gap: clamp(8px, 1.8vw, 40px);
+  border-top: 1px solid #ffffff60;
+}
+.levels button {
+  padding: 13px 0;
+  font-size: 13px;
+  border-radius: 0;
+}
+.levels button:is(:hover, :focus-visible) {
+  box-shadow: inset 0 2px #fff;
+  background: transparent;
+}
+.again {
+  position: absolute;
+  bottom: 2.4svh;
+  left: var(--pad);
+  gap: 10px;
+}
+#stage.home[data-phase="finish"] .shade {
+  background: linear-gradient(transparent 57%, #0b100f8a 78%, #0b100fe0);
+}
+#stage.room .overview .reel {
+  width: min(100vw, 177.77778svh);
+}
+#stage.room .overview {
+  background: #121311;
+}
+.facade path:focus-visible {
+  opacity: 1;
+  outline: 0;
+}
+#stage.plan #ui {
+  isolation: isolate;
+  background: var(--paper);
+  color: var(--ink-studio);
+}
+#stage.plan .filters summary {
+  color: var(--ink-studio);
+  text-shadow: none;
+}
+.plan .filters details + details:before {
+  color: #3738327d;
+}
+.plan .filters summary:hover,
+.plan .filters details[open] summary {
+  color: #111;
+}
+.plan .cutaway {
+  inset: 13% 10% 19% 19%;
+}
+.plan .cutaway .plate {
+  filter: drop-shadow(0 19px 16px #39291226);
+}
+.plan .cutaway g:is(.lit, .identified, :focus-visible) polygon {
+  fill: #ffeace;
+  fill-opacity: 0.45;
+  stroke: #fffaf0;
+}
+.plan .stack {
+  top: 46%;
+  gap: 0;
+}
+.plan .stack button {
+  opacity: 0.62;
+  gap: 11px;
+  height: clamp(52px, 8vh, 105px);
+}
+.plan .stack button:is(:hover, [aria-pressed="true"]) {
+  opacity: 1;
+}
+.plan .stack img {
+  width: clamp(95px, 9vw, 165px);
+  height: auto;
+  filter: drop-shadow(0 7px 5px #3d31221c);
+}
+.plan .stack button[aria-pressed="true"] img {
+  transform: translateX(6%);
+}
+.plan .plan-caption small {
+  color: #524f46;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  font-size: 12px;
+}
+.plan .plan-caption h2 {
+  font-size: clamp(31px, 3.8vw, 66px);
+}
+.plan .plan-rooms {
+  border-color: #21231836;
+}
+.plan .plan-rooms .room-choice {
+  color: #272923;
+}
+.plan .plan-rooms .room-choice:is(.lit, :hover) {
+  color: #14150e;
+  box-shadow: inset 0 2px currentColor;
+}
+.plan .room-tag {
+  background: #21231fe8;
+  border-radius: 2px;
+  font-weight: 500;
+}
+#stage.room .room-film video {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+  height: 100%;
+  top: 0;
+  transform: none;
+}
+@media (max-aspect-ratio: 5/4) {
+  .home .reel {
+    width: 100vw;
+  }
+  .home .overview {
+    background: linear-gradient(#161912, #272b22);
+  }
+  #stage.home .opening-title {
+    bottom: calc(50% + 28.125vw + 20px);
+  }
+  #stage.home .opening-title h1 {
+    max-width: 11em;
+    font-size: clamp(30px, 6vw, 59px);
+  }
+
+  .film-dock {
+    bottom: 6vh;
+  }
+  #stage.room .room-film video {
+    object-fit: contain;
+  }
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .plan .cutaway {
+    inset: 119px 4% 218px;
+  }
+  .plan .stack {
+    top: auto;
+    gap: 3vw;
+  }
+  .plan .stack button {
+    gap: 5px;
+    height: 50px;
+  }
+  .plan .stack img {
+    width: min(12vw, 62px);
+  }
+  .plan .plan-caption h2 {
+    font-size: clamp(23px, 5.8vw, 32px);
+  }
+  .plan .plan-caption small {
+    font-size: 10px;
+  }
+  .film-dock {
+    gap: 12px;
+  }
+  .film-dock button {
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  #stage.home .opening-title h1 {
+    font-size: clamp(28px, 8.5vw, 46px);
+  }
+}
+@media (max-height: 540px) {
+  .plan .cutaway {
+    inset: 100px 10% 76px 20%;
+  }
+  .plan .stack {
+    top: 47%;
+    gap: 0;
+  }
+  .plan .stack button {
+    height: 36px;
+  }
+  .plan .stack img {
+    width: 60px;
+  }
+
+  #stage.home .opening-title {
+    bottom: 78px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.home .overview .reel {
+  background: center/contain no-repeat var(--arrival);
+}
+
+.plan .cutaway {
+  touch-action: none;
+}
+
+.film-track input {
+  position: absolute;
+  inset: -17px 0 auto;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  cursor: ew-resize;
+  opacity: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+.film-track:has(input:focus-visible) {
+  outline: 1px solid currentColor;
+  outline-offset: 6px;
+}
+.film-track:hover {
+  height: 4px;
+}
+.home[data-phase="opening"] .reel {
+  background: center/cover no-repeat var(--arrival);
+}
+.film-dock [data-go="explore"] {
+  min-width: 10.8em;
+  justify-content: flex-start;
+}
+
+@media (max-aspect-ratio: 5/4) {
+  .house-index {
+    bottom: max(72px, 7svh);
+  }
+  .house-column h2 {
+    font-size: clamp(19px, 3.1vw, 36px);
+  }
+  .levels button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .house-index {
+    bottom: 7svh;
+    grid-template-columns: auto;
+    gap: 0;
+  }
+  .house-column {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #fff4;
+  }
+  .house-column h2 {
+    font-size: 19px;
+    margin: 0;
+  }
+  .levels {
+    gap: 4vw;
+    border: 0;
+  }
+  .levels button {
+    font-size: 11px;
+    padding: 12px 0;
+  }
+  .again {
+    bottom: 1svh;
+  }
+}
+@media (max-height: 575px) and (orientation: landscape) {
+  .house-index {
+    bottom: 7svh;
+  }
+  .house-column h2 {
+    font-size: 19px;
+    margin-bottom: 4px;
+  }
+  .levels button {
+    padding: 6px 0;
+    font-size: 10px;
+  }
+  .again {
+    bottom: 0;
+    font-size: 10px;
+    padding: 6px 0;
+  }
+}

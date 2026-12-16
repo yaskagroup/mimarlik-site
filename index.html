@@ -1,18 +1,36 @@
 <!doctype html>
 <html lang="de">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Rundgang</title>
-  <meta name="description" content="Wählen Sie Ihr Zuhause von oben: Haus, Etage, Wohnung – und gehen Sie hinein.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/main-C7SvRQVE.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/content-DS73GK9E.js">
-  <link rel="stylesheet" crossorigin href="./assets/main-BivStXIB.css">
-</head>
-<body class="is-loading">
-  <div id="root"></div>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Drei Häuser am Hang · Yaska</title>
+    <link rel="preload" href="./media/arrival.webp?v=orbit8" as="image" />
+    <link rel="stylesheet" href="./assets/tour.css?v=daylight20" />
+    <script defer src="./assets/tour.js?v=daylight20"></script>
+  </head>
+  <body>
+    <main id="stage"></main>
+    <header>
+      <button class="logo" data-go="home" aria-label="Yaska Startseite">
+        <svg
+          width="44"
+          height="44"
+          viewBox="0 0 44 44"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.2"
+        >
+          <path
+            d="M3 35V14L21 4V40M10 39V18L21 12M28 37V10L40 17V32M34 34V14"
+          /></svg
+        >YASKA
+      </button>
+      <nav class="glass"></nav>
+      <div id="utilities"></div>
+    </header>
+    <dialog></dialog>
+  </body>
 </html>

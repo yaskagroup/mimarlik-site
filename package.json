@@ -1,0 +1,22 @@
+{
+  "name": "mimarlik-site",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "lucide": "^1.93.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3"
+  },
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --minify --outfile=assets/tour.js --loader:.woff2=file",
+    "dev": "npm run build -- --servedir=. --serve=127.0.0.1:5173",
+    "test": "node tests/plans.mjs",
+    "test:reel": "node tests/reel.mjs",
+    "test:rooms": "node tests/rooms.mjs",
+    "test:story": "node tests/story.mjs"
+  },
+  "type": "module"
+}
