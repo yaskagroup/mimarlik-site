@@ -59,6 +59,8 @@ src/plans.js bina, kat ve daire eşlemelerini içerir. src/sections.js mobilyal�
 
 ## Eski etkileşimli modelin kaynakları
 
+`npm run test:models` yalnızca yerel mobilya arşivindeki `interior-sofa.glb` ve `walnut-chair.glb` dosyalarını denetler. Bu özel dosyalar video turunda kullanılmaz ve yayın paketine girmez.
+
 Özgün film ve kat görselleri ana depoya aittir. iç.zip arşivinden kumaş, sıva, kuvars ve parke haritaları alındı. interior-sofa.glb, iç.max sahnesinin 9259 grubundaki iki koltuk modülünün sadeleştirilmiş sırt, yastık ve oturum geometrisini içerir. Ayak ve baza yeniden modellendi. Yemek masası, sehpa ve sarkıt geometrisi iç.max dosyasından sadeleştirildi. Sehpa tablası yeniden oluşturuldu. Yerleşim ve kaplama seçimleri yaklaşıktır. Analiz sırasında 30 Corona kamera kaydı bulundu. Kamera hedefleri henüz kat ve daire numaralarına eşleştirilmedi. Kaynak arşiv ve düzenlenebilir sahne web dizinine eklenmemelidir. Arşivden gelen varlıkların yeniden dağıtım hakları yayın öncesi kontrol edilmelidir. Tüm katların pencere manzarası Higgsfield ile üretilmiş temsili bir panoramadır (3840 × 1920). Ortam ışığı Gamrig HDR kaynağını kullanır. Yemek sandalyesi Blender’da modellendi ve walnut-chair.glb olarak dışa aktarıldı. Calacatta mermer dokusu daha önce Higgsfield ile üretilmiştir. GLB mobilyalar, ortam ve diğer yüzeyler için [Poly Haven](https://polyhaven.com/license) kaynakları kullanıldı.
 
 - [american_walnut_veneer](https://polyhaven.com/a/american_walnut_veneer)
