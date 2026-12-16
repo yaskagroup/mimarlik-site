@@ -381,3 +381,71 @@ body:has(#stage.home[data-phase="opening"]) header {
     bottom: auto;
   }
 }
+#stage .stack img {
+  max-height: 82%;
+  width: auto;
+  aspect-ratio: 16/9;
+  max-width: min(10vw, 156px);
+  object-fit: contain;
+  filter: none;
+}
+#stage .stack button[aria-pressed="true"] img {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  transform: none;
+}
+#stage .cutaway g.neighbor:not(.lit, :focus-visible) polygon {
+  fill: white;
+  fill-opacity: 0.52;
+}
+#stage .plan-rooms [data-go="visit-floor"] {
+  font-weight: 800;
+  border-right: 1px solid var(--line);
+  padding-right: clamp(16px, 2.4vw, 55px);
+}
+#stage.room .turn:disabled {
+  opacity: 0.32;
+  pointer-events: none;
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  #stage .stack img {
+    max-width: min(11vw, 58px);
+  }
+}
+.references {
+  padding: 24px;
+  color: var(--ink-studio);
+}
+.references h2 {
+  font-size: 18px;
+  margin: 0 40px 20px 0;
+}
+.references > div {
+  display: flex;
+  gap: 20px;
+}
+.references figure {
+  margin: 0;
+  min-width: 0;
+}
+.references img {
+  width: min(74vw, 740px);
+  height: min(62svh, 640px);
+  max-width: 100%;
+}
+.references figcaption {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #555853;
+}
+@media (max-width: 720px) {
+  .references > div {
+    flex-direction: column;
+  }
+  .references figure:not(:only-child) img {
+    height: 29svh;
+  }
+  .plan-caption small {
+    max-width: 42vw;
+  }
+}

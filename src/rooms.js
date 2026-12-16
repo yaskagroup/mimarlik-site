@@ -36,6 +36,9 @@ export function roomTakes(plan, unit, room) {
   if (plans[plan].ground && room === "balcony") return [];
   if (plan !== 29 && room === "bed" && !plans[plan].units[unit - 1].bed2)
     return ["room-bed2"];
+  if (plans[plan].ground && room === "bed") return ["bed-ground"];
+  if (!plans[plan].ground && plan !== 29 && room === "dining")
+    return ["dining-upper"];
   return [...(plan === 29 ? roof : interior)[room]];
 }
 
@@ -55,12 +58,7 @@ export function roomPlayer(scene, step, finished) {
   layer.className = "room-film";
   layer.hidden = true;
   scene.append(layer);
-  let active,
-    queued,
-    swipe,
-    stamp = -Infinity,
-    delta = 0,
-    previous = -Infinity;
+  let active, queued, swipe;
   function create(key) {
     const video = document.createElement("video");
     video.playsInline = video.muted = video.defaultMuted = true;
@@ -93,10 +91,6 @@ export function roomPlayer(scene, step, finished) {
     });
   }
   function show(key, next) {
-    if (layer.hidden) {
-      previous = stamp = performance.now();
-      delta = Infinity;
-    }
     const v = queued?.dataset.take === key ? queued : create(key);
     if (queued !== v) discard(queued);
     queued = next ? create(next) : null;
@@ -108,23 +102,6 @@ export function roomPlayer(scene, step, finished) {
     v.onerror = () => finished(false);
     play();
   }
-  // A trackpad sends a long train of events for one swipe. Do not
-  // accidentally skip several rooms while the gesture is coasting.
-  layer.onwheel = (e) => {
-    if (e.ctrlKey || !e.deltaY) return;
-    e.preventDefault();
-    const now = performance.now();
-    const d =
-      e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-    if (now - previous > 160 || d * delta < 0) delta = 0;
-    previous = now;
-    if (now - stamp < 620 || !Number.isFinite(delta)) return;
-    delta += d;
-    if (Math.abs(delta) < 35) return;
-    stamp = now;
-    step(Math.sign(delta));
-    delta = Math.sign(delta) * Infinity;
-  };
   layer.onpointerdown = (e) => {
     swipe = [e.clientX, e.clientY];
     layer.setPointerCapture(e.pointerId);

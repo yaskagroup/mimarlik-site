@@ -2,13 +2,8 @@ import { enterFromPlan } from "./entrance";
 import { roomsAt } from "./timeline";
 import { houses, names, plans, source } from "./plans";
 import { overview } from "./overview";
-import {
-  apartmentRooms,
-  indoorTour,
-  roomPlayer,
-  roomTake,
-  roomTakes,
-} from "./rooms";
+import { apartmentRooms, roomPlayer, roomTake, roomTakes } from "./rooms";
+import { floorFilm, itinerary, selection, wheelGesture } from "./navigation.js";
 import { plate, section } from "./sections";
 import "./style.css";
 import "./residences.css";
@@ -54,6 +49,7 @@ const btn = (go, i, label, cls = "circle glass") =>
   `<button class="${cls}" data-go="${go}" title="${label}" aria-label="${label}">${icon(i)}</button>`;
 const levels = ["Erdgeschoss", "1. OG", "2. OG", "Dachgeschoss"];
 const labels = {
+  floor: "Etagenfilm",
   living: "Wohnbereich",
   kitchen: "Küche",
   dining: "Essbereich",
@@ -146,13 +142,18 @@ let house = 2,
 const storeys = () => Object.values(houses[house].floors);
 const plan = () => source(house, floor);
 const rooms = () => apartmentRooms(plan(), unit);
-const filmed = () =>
-  plan() === 29
-    ? rooms()
-    : [...route(), ...(take("balcony") ? ["balcony"] : [])];
-const route = () => indoorTour(plan(), unit);
+const route = () => itinerary(house, floor, unit);
+function selectLevel(index, level) {
+  ({ house, floor, unit } = selection(
+    index,
+    level,
+    index === house ? unit : 1,
+  ));
+  open("plan", "living");
+}
 let guided = false;
-const take = (id) => roomTake(plan(), unit, id);
+const take = (id) =>
+  id === "floor" ? floorFilm(house, floor) : roomTake(plan(), unit, id);
 const pad = (n) => String(n).padStart(2, "0");
 stage.innerHTML = '<div id="scene"></div><div id="ui"></div>';
 const ui = $("#ui");
@@ -163,6 +164,8 @@ stage.style.setProperty(
 const engine = overview($("#scene"), {
   phase: setPhase,
   step,
+  arrived: () => onRoomEnd(true),
+  interrupted: () => onRoomEnd(false),
   progress,
   error() {
     if (mode === "room" && plan() === 29) return residence(1);
@@ -176,10 +179,7 @@ const engine = overview($("#scene"), {
         : "Scrollen zum Erkunden";
   },
   select(hit) {
-    house = hit.index;
-    floor = hit.floor;
-    unit = 1;
-    open("plan", "living");
+    selectLevel(hit.index, hit.floor);
   },
   inspect(id) {
     house = 2;
@@ -188,13 +188,13 @@ const engine = overview($("#scene"), {
     open(id ? "room" : "plan", id || "living");
   },
 });
-const player = roomPlayer($("#scene"), step, (ended) => {
+const player = roomPlayer($("#scene"), step, onRoomEnd);
+function onRoomEnd(ended) {
   if (mode !== "room" || !guided) return;
   const next = nextIndoor();
   if (ended && next) return open("room", next, true);
-  if (ended) return open("plan");
   stopGuide();
-});
+}
 function nextIndoor() {
   const list = route();
   return list[list.indexOf(room) + 1];
@@ -207,7 +207,7 @@ function stopGuide() {
   refreshToggle();
 }
 function startGuide() {
-  open("room", plan() === 29 ? "stairs" : route()[0], true);
+  open("room", "floor", true);
 }
 
 function navState() {
@@ -251,8 +251,6 @@ function refreshToggle() {
 }
 function open(next, id = room, auto = false, start) {
   if (next === "room" && !take(id)) next = "plan";
-  if (next === "room" && auto && plan() === 29)
-    return open("home", id, false, "rooms");
   guided = next === "room" && auto && route().includes(id);
   const from = mode;
   enterFromPlan(
@@ -266,7 +264,7 @@ function open(next, id = room, auto = false, start) {
   delete stage.dataset.phase;
   mode = next;
 
-  if (rooms().includes(id)) room = id;
+  if (id === "floor" || rooms().includes(id)) room = id;
   else room = "living";
   labels.balcony = floor === 0 ? "Gartenterrasse" : "Balkon";
 
@@ -294,14 +292,11 @@ function open(next, id = room, auto = false, start) {
 }
 function step(d) {
   if (mode !== "room") return;
-  const list = plan() === 29 || room === "balcony" ? filmed() : route(),
-    i = list.indexOf(room);
-  if (i + d < 0 || i + d >= list.length) {
-    lastWheel = performance.now();
-    accumulated = Math.sign(d) * Infinity;
-    return open("plan");
-  }
-  open("room", list[i + d]);
+  const list = route();
+  const next = list[list.indexOf(room) + d];
+  if (next) return open("room", next);
+  if (d < 0) return open("plan");
+  if (guided) stopGuide();
 }
 function finish() {
   if (mode !== "home") open("home", room, false, "finish");
@@ -327,8 +322,8 @@ function floorMap() {
       .join("") + (plan() === 29 ? zone("stairs", view.core, unit) : "");
   const layers = storeys()
     .map(
-      (id, i) =>
-        `<button data-go="pick-Etage-${i}" aria-label="${levels[i]}" aria-pressed="${i === floor}"><span>${["EG", "1. OG", "2. OG", "DG"][i]}</span><img alt="" src="media/sections/${id % 100}.webp"></button>`,
+      (_, i) =>
+        `<button data-go="pick-Etage-${i}" aria-label="${levels[i]}" aria-pressed="${i === floor}"><span>${["EG", "1. OG", "2. OG", "DG"][i]}</span><img alt="" src="media/rooms/${floorFilm(house, i)}.webp"></button>`,
     )
     .reverse()
     .join("");
@@ -338,7 +333,7 @@ function showFloor(filters, buttons, meta) {
   ui.innerHTML =
     filters +
     floorMap() +
-    `<div class="plan-caption"><div><small>${names[house]} &nbsp; / &nbsp; Wohnung ${pad(unit)}${meta.draft ? " &nbsp; · &nbsp; Entwurf" : ""}</small><h2>${levels[floor]}</h2></div><button data-go="reference">${icon("Map", 16)}${meta.section ? "Modellschnitt" : "Originalplan"}</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
+    `<div class="plan-caption"><div><small>${names[house]} &nbsp; / &nbsp; Wohnung ${pad(unit)}${meta.draft ? " &nbsp; · &nbsp; Entwurf" : plan() === 29 ? "" : " &nbsp; · &nbsp; Typengrundriss"}</small><h2>${levels[floor]}</h2></div><button data-go="reference">${icon("Map", 16)}${meta.section ? "Modellschnitt" : "Originalplan"}</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
   const tag = $(".room-tag");
   if (rooms().includes(room) && !take(room)) {
     const region = $('.cutaway .local[data-go="visit-' + room + '"]');
@@ -374,7 +369,7 @@ function showFloor(filters, buttons, meta) {
   }
 }
 function residence(angle = 0) {
-  const list = mode === "plan" ? rooms() : filmed(),
+  const list = mode === "plan" ? ["floor", ...rooms()] : route(),
     i = list.indexOf(room),
     meta = plans[plan()];
   const filters = `<div class="filters glass">${select("Haus", names, house)}${select("Etage", levels.slice(0, storeys().length), floor)}${select(
@@ -390,7 +385,8 @@ function residence(angle = 0) {
     )
     .join("");
   if (mode === "plan") return showFloor(filters, buttons, meta);
-  const variants = roomTakes(plan(), unit, room);
+  const variants =
+    room === "floor" ? [take(room)] : roomTakes(plan(), unit, room);
   if (plan() === 29 && roomsAt[room] != null) variants.unshift(null);
   const angleControl =
     variants.length < 2
@@ -398,7 +394,9 @@ function residence(angle = 0) {
       : `<button class="angle" data-go="angle" title="Weitere Beispielaufnahme" aria-label="Weitere Beispielaufnahme">${icon("RotateCcw", 14)} Ansicht ${angle + 1}/${variants.length}</button>`;
   ui.innerHTML =
     filters +
-    `<div class="shade"></div>${angleControl}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "stairs" ? "Dachgeschoss" : "Beispielaufnahme"}</small><h2>${labels[room]}</h2></div><button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
+    `<div class="shade"></div>${angleControl}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? names[house] : room === "stairs" ? "Dachgeschoss" : "Beispielaufnahme"}</small><h2>${room === "floor" ? levels[floor] : labels[room]}</h2></div><button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
+  $('[data-go="next"]').disabled = i === list.length - 1;
+  if (!i) $('[data-go="prev"]').setAttribute("aria-label", "Zum Grundriss");
   const alternative = $(".angle");
   if (alternative)
     alternative.onclick = () => {
@@ -417,7 +415,7 @@ function residence(angle = 0) {
     engine.show("room");
     player.show(
       variants[angle],
-      guided && nextIndoor() ? take(nextIndoor()) : null,
+      guided && plan() !== 29 && nextIndoor() ? take(nextIndoor()) : null,
     );
   }
 }
@@ -430,14 +428,11 @@ document.onclick = (e) => {
   if (a === "finish") return finish();
   if (a.startsWith("level-")) {
     const [, h, f] = a.split("-");
-    house = Number(h);
-    floor = Number(f);
-    unit = 1;
-    return open("plan", "living");
+    return selectLevel(+h, +f);
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Wählen Sie unter Grundrisse das Haus, die Etage und die Wohnung. Bewegen Sie den Zeiger über den Plan oder öffnen Sie eine Aufnahme direkt aus der Raumliste.</p><p>Die Raumfilme zeigen beispielhafte Ausstattungen. Projektaufnahmen und KI-generierte Szenen werden für ähnliche Wohnungen wiederverwendet. Die möblierten Etagenansichten sind nicht maßstäblich. Entwürfe beruhen auf abgeleiteten Grundrissen.</p><p>Scrollen Sie durch den Rundgang oder wählen Sie „Automatisch erkunden“. Nach dem Rundgang wählen Sie die Etage an der Fassade oder unter dem Hausnamen. Der Projektfilm zeigt die Dachterrasse. Die Raumtour folgt der gewählten Wohnung. Aufnahmen sind beispielhaft. Weitere Aufnahmen finden Sie unter „Ansicht“. In der Raumansicht wechseln Sie mit einer Wischbewegung oder den Pfeiltasten den Raum.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Wählen Sie unter Grundrisse das Haus, die Etage und die Wohnung. Bewegen Sie den Zeiger über den Plan oder öffnen Sie eine Aufnahme direkt aus der Raumliste.</p><p>Die Raumfilme zeigen beispielhafte Ausstattungen. Projektaufnahmen und KI-generierte Szenen werden für ähnliche Wohnungen wiederverwendet. Der Etagenfilm markiert das gewählte Geschoss an der Fassade. Die möblierten Ansichten zeigen beispielhafte Grundrisse, die sich über mehrere Etagen wiederholen können. Entwürfe beruhen auf abgeleiteten Grundrissen.</p><p>Scrollen Sie durch den Rundgang oder wählen Sie „Automatisch erkunden“. Nach dem Rundgang wählen Sie die Etage an der Fassade oder unter dem Hausnamen. Der Projektfilm zeigt die Dachterrasse. Die Raumtour folgt der gewählten Wohnung. Aufnahmen sind beispielhaft. Weitere Aufnahmen finden Sie unter „Ansicht“. In der Raumansicht wechseln Sie mit einer Wischbewegung oder den Pfeiltasten den Raum.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -448,32 +443,30 @@ document.onclick = (e) => {
     return document.body.classList.toggle("focus");
   }
   if (a === "reference") {
-    const key = plans[plan()].section;
+    const meta = plans[plan()];
+    const model = plans[storeys()[0]].section;
+    const original = meta.section
+      ? ""
+      : `<figure><img src="media/kat-${plan()}.jpg" alt="Originalplan"><figcaption>${plan() === 29 ? "Dachgeschoss" : "Typengrundriss"}</figcaption></figure>`;
+    const cut =
+      plan() === 29
+        ? ""
+        : `<figure><img src="media/schnitt-${model}.svg" alt="Modellschnitt ${names[house]}"><figcaption>3ds Max · Gebäudeschnitt als Referenz</figcaption></figure>`;
     return popup(
-      `<img src="media/${key ? "schnitt-" + key + ".svg" : "kat-" + plan() + ".jpg"}" alt="Projektplan">`,
+      `<div class="references"><h2>${names[house]} · ${levels[floor]}</h2><div>${original}${cut}</div></div>`,
     );
   }
   if (a.startsWith("pick-")) {
     const [, key, n] = a.split("-"),
       value = Number(n);
-    const oldFloor = floor;
-    if (key === "Haus") {
-      house = value;
-      floor = Math.min(floor, storeys().length - 1);
-      unit = 1;
-    }
-    if (key === "Etage") {
-      floor = value;
-      if (oldFloor !== floor) unit = 1;
-    }
-    if (key === "Wohnung") unit = value + 1;
-    open("plan", "living");
     if (key === "Wohnung") {
-      for (const el of ui.querySelectorAll(".cutaway .local polygon"))
-        el.animate([{ fillOpacity: 0.34 }, { fillOpacity: 0 }], {
-          duration: 900,
-        });
-    }
+      unit = value + 1;
+      open("plan", "living");
+    } else
+      selectLevel(
+        key === "Haus" ? value : house,
+        key === "Etage" ? value : floor,
+      );
     if (b.closest(".stack"))
       return $(".stack [aria-pressed=true]").focus({ preventScroll: true });
     ui.querySelectorAll(".filters summary")[
@@ -487,7 +480,7 @@ document.onclick = (e) => {
   }
   if (a === "prev" || a === "next") return step(a === "prev" ? -1 : 1);
   if (a === "auto") return guided ? stopGuide() : startGuide();
-  if (a === "room") return open("room", mode === "room" ? room : "living");
+  if (a === "room") return open("room", mode === "room" ? room : "floor");
   if (a === "plan" && mode === "home" && phase !== "finish") {
     house = 2;
     floor = 3;
@@ -501,45 +494,52 @@ document.onclick = (e) => {
   if (a === "replay") return engine.tour("full");
   if (a === "explore") return engine.advance();
 };
-let lastWheel = -Infinity,
-  accumulated = 0;
 function fromPlan(direction) {
-  if (direction < 0) return finish();
-  startGuide();
+  if (direction > 0) open("room", "floor");
 }
-if (window.PointerEvent) {
-  let origin;
-  stage.addEventListener("pointerdown", (e) => {
-    origin =
-      mode === "plan" && !e.target.closest("details,button") ? e.clientY : null;
-  });
-  stage.addEventListener("pointerup", (e) => {
-    if (mode === "plan" && origin != null && Math.abs(e.clientY - origin) > 45)
-      fromPlan(origin - e.clientY);
-    origin = null;
-  });
-}
+let origin;
+stage.addEventListener("pointerdown", (e) => {
+  origin =
+    mode === "plan" &&
+    e.isPrimary &&
+    !e.target.closest("details,button,.plan-rooms")
+      ? { x: e.clientX, y: e.clientY, id: e.pointerId }
+      : null;
+});
+stage.addEventListener("pointermove", (e) => {
+  if (
+    origin?.id === e.pointerId &&
+    e.buttons &&
+    Math.abs(origin.y - e.clientY) > 12
+  )
+    stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener("pointercancel", () => (origin = null));
+stage.addEventListener("pointerup", (e) => {
+  const start = origin;
+  origin = null;
+  if (mode !== "plan" || !start || start.id !== e.pointerId) return;
+  const dy = start.y - e.clientY;
+  if (Math.abs(dy) > Math.max(45, Math.abs(start.x - e.clientX))) {
+    fromPlan(dy);
+  }
+});
+const gesture = wheelGesture();
 document.addEventListener(
   "wheel",
   (e) => {
     if (
       e.defaultPrevented ||
-      mode !== "plan" ||
+      mode === "home" ||
       dialog.open ||
       e.ctrlKey ||
-      e.target.closest("details,.plan-rooms")
+      e.target.closest("header,details,.plan-rooms,.contact-sheet") ||
+      Math.abs(e.deltaX) >= Math.abs(e.deltaY)
     )
       return;
     e.preventDefault();
-    const now = performance.now();
-    if (now - lastWheel > 150 || e.deltaY * accumulated < 0) accumulated = 0;
-    lastWheel = now;
-    accumulated += e.deltaY * (e.deltaMode ? 16 : 1);
-    if (Number.isFinite(accumulated) && Math.abs(accumulated) > 45) {
-      engine.blockGesture();
-      fromPlan(accumulated);
-      accumulated = 0;
-    }
+    const direction = gesture(e, performance.now(), innerHeight);
+    if (direction) (mode === "plan" ? fromPlan : step)(direction);
   },
   { passive: false },
 );
@@ -559,6 +559,7 @@ document.onkeydown = (e) => {
   }
   if (mode === "plan" && !menu && ["ArrowDown", "ArrowUp"].includes(e.key)) {
     e.preventDefault();
+    if (e.repeat) return;
     return fromPlan(e.key === "ArrowDown" ? 1 : -1);
   }
   if (e.key === "Escape") {
@@ -568,7 +569,9 @@ document.onkeydown = (e) => {
       shown.querySelector("summary").focus();
       return;
     }
-    return open(mode === "room" ? "plan" : "home");
+    if (mode === "room") return open("plan");
+    if (mode === "plan") return finish();
+    return;
   }
   if (
     mode === "plan" &&
@@ -585,13 +588,21 @@ document.onkeydown = (e) => {
     ["ArrowUp", "ArrowLeft", "ArrowRight", "ArrowDown"].includes(e.key)
   ) {
     e.preventDefault();
+    if (e.repeat) return;
     step(["ArrowUp", "ArrowLeft"].includes(e.key) ? -1 : 1);
   }
 };
 header();
-if (params.has("room") || params.has("plan")) {
+if (
+  params.has("room") ||
+  params.has("plan") ||
+  params.has("house") ||
+  params.has("floor")
+) {
   const idx = houses.findIndex(
-    (h) => h.name.toLowerCase() === params.get("house")?.toLowerCase(),
+    (h) =>
+      h.name.toLowerCase().replace("ß", "ss") ===
+      params.get("house")?.toLowerCase().replace("ß", "ss"),
   );
   if (idx >= 0) house = idx;
   floor = Math.min(

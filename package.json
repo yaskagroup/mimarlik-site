@@ -17,7 +17,8 @@
     "test:models": "node tests/models.mjs",
     "test:reel": "node tests/reel.mjs",
     "test:rooms": "node tests/rooms.mjs",
-    "test:story": "node tests/story.mjs"
+    "test:story": "node tests/story.mjs",
+    "test:navigation": "node tests/navigation.mjs"
   },
   "type": "module"
 }

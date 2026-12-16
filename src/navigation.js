@@ -1,0 +1,53 @@
+import { houses, source, plans } from "./plans.js";
+import { apartmentRooms, indoorTour, roomTake } from "./rooms.js";
+import { roomsAt } from "./timeline.js";
+
+// Unlike the example plans, each tracked facade has a unique building + level.
+export function floorFilm(house, floor) {
+  const building = houses[house];
+  const level = Object.keys(building?.floors ?? {})[floor];
+  return level && `level-${building.key}-${level}`;
+}
+
+export function selection(house, floor, unit) {
+  const highest = Object.keys(houses[house].floors).length - 1;
+  floor = Math.max(0, Math.min(floor, highest));
+  const count = plans[source(house, floor)].units.length;
+  return { house, floor, unit: unit >= 1 && unit <= count ? unit : 1 };
+}
+
+export function itinerary(house, floor, unit) {
+  const plan = source(house, floor);
+  const inside =
+    plan === 29
+      ? apartmentRooms(plan, unit).sort((a, b) => roomsAt[a] - roomsAt[b])
+      : indoorTour(plan, unit);
+  return [
+    "floor",
+    ...inside,
+    ...(roomTake(plan, unit, "balcony") ? ["balcony"] : []),
+  ];
+}
+
+// One physical gesture can outlive the view it started on. Consume its
+// momentum (including small sign changes) until the trackpad goes quiet.
+export function wheelGesture() {
+  let last = -Infinity,
+    sum = 0,
+    consumed = false;
+  return (event, now, height) => {
+    const { deltaX, deltaY, deltaMode } = event;
+    if (event.ctrlKey || Math.abs(deltaX) >= Math.abs(deltaY)) return 0;
+    if (now - last > 180) {
+      sum = 0;
+      consumed = false;
+    }
+    last = now;
+    if (consumed) return 0;
+    if (sum * deltaY < 0) sum = 0;
+    sum += deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? height : 1);
+    if (Math.abs(sum) < 42) return 0;
+    consumed = true;
+    return Math.sign(sum);
+  };
+}

@@ -1,7 +1,7 @@
 import { views } from "../data/floors.json";
 import times from "../media/timing.json";
 import { filmZones } from "./film-zones";
-import { names } from "./plans";
+import { houses, names } from "./plans";
 import {
   join,
   roomsAt,
@@ -179,6 +179,7 @@ export function overview(el, events) {
       else target = position;
       auto = false;
       sync();
+      if (visiting) events.arrived();
       return;
     }
     const sign = Math.sign(diff);
@@ -218,6 +219,7 @@ export function overview(el, events) {
           auto = false;
           target = position;
           sync();
+          if (visiting) events.interrupted();
         }
       });
     }
@@ -353,7 +355,7 @@ export function overview(el, events) {
       );
     });
   }
-  const paths = Object.entries(views[0].p).flatMap(([key, floors], index) =>
+  const paths = houses.flatMap(({ key, floors }, index) =>
     Object.keys(floors).map((level, floor) => {
       const path = document.createElementNS(svg.namespaceURI, "path");
       svg.append(path);
@@ -392,7 +394,7 @@ export function overview(el, events) {
         if (chapter === 0) events.hover(null);
       };
       path.onclick = () => {
-        if (active && !drag?.moved && chapter === 0) {
+        if (active && !visiting && !drag?.moved && chapter === 0) {
           focus = path;
           events.select({ index, floor });
         }
@@ -455,37 +457,30 @@ export function overview(el, events) {
     const travel = Math.max(0, (target - position) * sign) + Math.abs(d);
     moveTo(position + sign * Math.min(1.6, Math.max(0.22, travel)));
   }
-  let ignoreTail = false;
-  let lastStep = -Infinity,
-    stepDelta = 0;
   function wheel(e) {
-    if (!active || e.ctrlKey || !e.deltaY || e.target.closest("dialog,details"))
+    if (
+      !active ||
+      visiting ||
+      lastPhase === "finish" ||
+      e.defaultPrevented ||
+      e.ctrlKey ||
+      Math.abs(e.deltaY) <= Math.abs(e.deltaX) ||
+      e.target.closest("dialog,details")
+    )
       return;
     e.preventDefault();
     const d =
       e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-    if (ignoreTail) {
-      const now = performance.now();
-      ignoreTail = now - lastStep < 160 && d > 0;
-      lastStep = now;
-      if (ignoreTail) return;
-    }
-    if (visiting) {
-      const now = performance.now();
-      if (now - lastStep > 180 || stepDelta * d < 0) stepDelta = 0;
-      lastStep = now;
-      stepDelta += d;
-      if (Number.isFinite(stepDelta) && Math.abs(stepDelta) > 45) {
-        stepDelta = Math.sign(stepDelta) * Infinity;
-        events.step(Math.sign(d));
-      }
-      return;
-    }
     if (Math.abs(d) >= 1) nudge(d / 145);
   }
   document.addEventListener("wheel", wheel, { passive: false });
   wrap.onpointerdown = (e) => {
-    if (!active || e.target.closest("button")) return;
+    if (
+      !active ||
+      (!visiting && lastPhase === "finish") ||
+      e.target.closest("button")
+    )
+      return;
     if (!visiting && (auto || target !== position)) {
       takeControl();
       target = position;
@@ -525,6 +520,7 @@ export function overview(el, events) {
     if (
       !active ||
       visiting ||
+      lastPhase === "finish" ||
       document.querySelector("dialog[open]") ||
       e.altKey ||
       e.metaKey ||
@@ -561,10 +557,6 @@ export function overview(el, events) {
   return {
     tour,
     scrub,
-    blockGesture() {
-      lastStep = performance.now();
-      ignoreTail = true;
-    },
     light(h, f) {
       for (const p of paths)
         p.path.classList.toggle("lit", p.index === h && p.floor === f);
@@ -586,8 +578,6 @@ export function overview(el, events) {
           visible = null;
         }
         seek(at - Math.min(1.6, roomsAt[room]), 1);
-        lastStep = performance.now();
-        stepDelta = Infinity;
       }
       moveTo(at);
     },

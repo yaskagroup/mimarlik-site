@@ -84,7 +84,7 @@ for (const h of houses)
             for (const clip of takes)
               assert.match(
                 clip,
-                /^(room-(living|dining|bed2|kitchen|bath)|project-(bed|hall|bath))$/,
+                /^(room-(living|dining|bed2|kitchen|bath)|project-(bed|hall|bath)|bed-ground|dining-upper)$/,
               );
         }
         return roomTake(id, number, room);
