@@ -21,15 +21,20 @@ assert.equal(wheel(1200, -3, { deltaMode: 1 }), -1);
 assert.equal(wheel(1500, -60, { deltaX: 130 }), 0);
 assert.equal(wheel(1600, 100, { ctrlKey: true }), 0);
 assert.equal(wheel(1800, 1, { deltaMode: 2 }), 1);
-assert.equal(roomTake(128, 3, "bed"), "bed-ground");
-assert.equal(roomTake(128, 3, "dining"), "room-dining");
-assert.equal(roomTake(28, 3, "dining"), "dining-upper");
+assert.equal(roomTake(128, 3, "bed", 0), "bed-ground");
+assert.equal(roomTake(128, 3, "dining", 0), "room-dining");
+assert.equal(roomTake(28, 3, "dining", 1), "dining-og1");
+assert.equal(roomTake(28, 3, "dining", 2), "dining-og2");
+assert.equal(roomTake(29, 1, "dining", 3), "dining-dg");
+assert.equal(roomTake(28, 3, "dining", 0), undefined);
+assert.equal(roomTake(128, 3, "dining", 2), undefined);
+assert.equal(roomTake(29, 1, "dining", 2), undefined);
 const set = new Set();
 let checked = 0;
 for (const [h, house] of houses.entries()) {
   for (const [f, [key, plan]] of Object.entries(house.floors).entries()) {
     const film = floorFilm(h, f);
-    assert.equal(film, `level-${house.key}-${key}`);
+    assert.equal(film, `approach-${house.key}-${key}`);
     set.add(film);
     const base = "media/rooms/" + film;
     assert.ok(existsSync(base + ".webp"));
@@ -52,7 +57,23 @@ for (const [h, house] of houses.entries()) {
       assert.deepEqual(selection(h, f, u), { house: h, floor: f, unit: u });
       const [first, ...route] = itinerary(h, f, u);
       assert.equal(first, "floor");
-      for (const room of route) assert.ok(roomTake(plan, u, room));
+      for (const room of route) {
+        const clip = roomTake(plan, u, room, f);
+        assert.ok(clip);
+        if (f === 2) assert.notEqual(clip, roomTake(plan, u, room, 1));
+        if (f === 1 && room !== "bath" && room !== "balcony")
+          assert.notEqual(clip, roomTake(house.floors.eg, u, room, 0));
+        if (f > 0)
+          assert.ok(
+            ![
+              "room-dining",
+              "room-kitchen",
+              "hall-eg",
+              "living-eg",
+              "bed-ground",
+            ].includes(clip),
+          );
+      }
       if (plan === 29)
         assert.ok(
           route.every((r, i) => !i || roomsAt[r] > roomsAt[route[i - 1]]),

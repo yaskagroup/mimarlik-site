@@ -14,6 +14,9 @@ import {
 } from "./timeline";
 
 const backwards = (delta) => delta < 0;
+// Scale the travel and playback together so faster scrolling doesn't leave
+// a longer queue of movement after the user releases the trackpad.
+const manualSpeed = 1.35;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (t) => Math.min(duration, Math.max(0, t));
 const cue = (n) => times.findIndex((t) => t >= n) / 60;
@@ -202,7 +205,10 @@ export function overview(el, events) {
       const speed = Math.min(2, 1 + Math.max(0, Math.abs(diff) - 1) * 0.17);
       if (Math.abs(speed - video.playbackRate) > 0.065)
         video.playbackRate = speed;
-    } else if (video.playbackRate !== 1) video.playbackRate = 1;
+    } else {
+      const rate = auto ? 1 : manualSpeed;
+      if (video.playbackRate !== rate) video.playbackRate = rate;
+    }
     if (video.paused) {
       if (video.ended) {
         position = part.reverse ? part.offset : part.end;
@@ -455,7 +461,11 @@ export function overview(el, events) {
     takeControl();
     const sign = Math.sign(d);
     const travel = Math.max(0, (target - position) * sign) + Math.abs(d);
-    moveTo(position + sign * Math.min(1.6, Math.max(0.22, travel)));
+    moveTo(
+      position +
+        sign *
+          Math.min(1.6 * manualSpeed, Math.max(0.22 * manualSpeed, travel)),
+    );
   }
   function wheel(e) {
     if (
@@ -471,7 +481,7 @@ export function overview(el, events) {
     e.preventDefault();
     const d =
       e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-    if (Math.abs(d) >= 1) nudge(d / 145);
+    if (Math.abs(d) >= 1) nudge((d * manualSpeed) / 145);
   }
   document.addEventListener("wheel", wheel, { passive: false });
   wrap.onpointerdown = (e) => {
@@ -504,7 +514,8 @@ export function overview(el, events) {
     }
     if (drag.moved) {
       if (position === duration && !desired) seek(duration, -1);
-      moveTo(drag.t + (Math.abs(x) > Math.abs(y) ? x : y) / 84);
+      const distance = Math.abs(x) > Math.abs(y) ? x : y;
+      moveTo(drag.t + (distance * manualSpeed) / 84);
     }
   };
   wrap.onpointercancel = () => {

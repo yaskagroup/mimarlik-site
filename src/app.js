@@ -153,7 +153,7 @@ function selectLevel(index, level) {
 }
 let guided = false;
 const take = (id) =>
-  id === "floor" ? floorFilm(house, floor) : roomTake(plan(), unit, id);
+  id === "floor" ? floorFilm(house, floor) : roomTake(plan(), unit, id, floor);
 const pad = (n) => String(n).padStart(2, "0");
 stage.innerHTML = '<div id="scene"></div><div id="ui"></div>';
 const ui = $("#ui");
@@ -201,6 +201,7 @@ function nextIndoor() {
 }
 function stopGuide() {
   guided = false;
+  ui.querySelector(".take-progress")?.remove();
   const url = new URL(location.href);
   url.searchParams.delete("auto");
   history.replaceState(null, "", url);
@@ -386,7 +387,7 @@ function residence(angle = 0) {
     .join("");
   if (mode === "plan") return showFloor(filters, buttons, meta);
   const variants =
-    room === "floor" ? [take(room)] : roomTakes(plan(), unit, room);
+    room === "floor" ? [take(room)] : roomTakes(plan(), unit, room, floor);
   if (plan() === 29 && roomsAt[room] != null) variants.unshift(null);
   const angleControl =
     variants.length < 2
@@ -413,9 +414,17 @@ function residence(angle = 0) {
     engine.visit(room);
   } else {
     engine.show("room");
+    let progress;
+    if (guided) {
+      progress = document.createElement("div");
+      progress.className = "take-progress";
+      progress.setAttribute("aria-hidden", "true");
+      chosen.append(progress);
+    }
     player.show(
       variants[angle],
       guided && plan() !== 29 && nextIndoor() ? take(nextIndoor()) : null,
+      progress,
     );
   }
 }
@@ -432,7 +441,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Wählen Sie unter Grundrisse das Haus, die Etage und die Wohnung. Bewegen Sie den Zeiger über den Plan oder öffnen Sie eine Aufnahme direkt aus der Raumliste.</p><p>Die Raumfilme zeigen beispielhafte Ausstattungen. Projektaufnahmen und KI-generierte Szenen werden für ähnliche Wohnungen wiederverwendet. Der Etagenfilm markiert das gewählte Geschoss an der Fassade. Die möblierten Ansichten zeigen beispielhafte Grundrisse, die sich über mehrere Etagen wiederholen können. Entwürfe beruhen auf abgeleiteten Grundrissen.</p><p>Scrollen Sie durch den Rundgang oder wählen Sie „Automatisch erkunden“. Nach dem Rundgang wählen Sie die Etage an der Fassade oder unter dem Hausnamen. Der Projektfilm zeigt die Dachterrasse. Die Raumtour folgt der gewählten Wohnung. Aufnahmen sind beispielhaft. Weitere Aufnahmen finden Sie unter „Ansicht“. In der Raumansicht wechseln Sie mit einer Wischbewegung oder den Pfeiltasten den Raum.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Wählen Sie unter Grundrisse das Haus, die Etage und die Wohnung. Bewegen Sie den Zeiger über den Plan oder öffnen Sie eine Aufnahme direkt aus der Raumliste.</p><p>Die Raumfilme zeigen beispielhafte Ausstattungen. Die Fensterausblicke veranschaulichen die Höhe der Etage. Sie zeigen nicht die genaue Aussicht jeder Wohnung. Projektaufnahmen und KI-generierte Szenen werden für ähnliche Wohnungen wiederverwendet. Der Etagenfilm markiert das gewählte Geschoss an der Fassade. Die möblierten Ansichten zeigen beispielhafte Grundrisse, die sich über mehrere Etagen wiederholen können. Entwürfe beruhen auf abgeleiteten Grundrissen.</p><p>Scrollen Sie durch den Rundgang oder wählen Sie „Automatisch erkunden“. Nach dem Rundgang wählen Sie die Etage an der Fassade oder unter dem Hausnamen. Der Projektfilm zeigt die Dachterrasse. Die Raumtour folgt der gewählten Wohnung. Aufnahmen sind beispielhaft. Weitere Aufnahmen finden Sie unter „Ansicht“. In der Raumansicht wechseln Sie mit einer Wischbewegung oder den Pfeiltasten den Raum.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();

@@ -1,20 +1,41 @@
 import { plans } from "./plans.js";
 
-// Only the Dachgeschoss has a continuous camera path to the roof.
-// Every alternate angle and cover has to respect the same restriction.
-const interior = {
-  living: ["room-living"],
+// An architectural plan can repeat across storeys. Always select the film by
+// storey as well, including thumbnails, alternate angles and preloading.
+const ground = {
+  living: ["living-eg"],
   dining: ["room-dining"],
   kitchen: ["room-kitchen"],
-  bed: ["project-bed"],
+  bed: ["bed-ground"],
   bed2: ["room-bed2"],
+  bath: ["room-bath"],
+  hall: ["hall-eg"],
+  // No verified ground-level patio shot.
+  balcony: [],
+};
+const first = {
+  living: ["room-living"],
+  dining: ["dining-og1"],
+  kitchen: ["kitchen-og1"],
+  bed: ["main-og1"],
+  bed2: ["bed-og1"],
   bath: ["room-bath", "project-bath"],
-  hall: ["project-hall"],
+  hall: ["hall-og1"],
   balcony: ["room-balcony"],
+};
+const second = {
+  living: ["living-og2"],
+  dining: ["dining-og2"],
+  kitchen: ["kitchen-og2"],
+  bed: ["project-bed"],
+  bed2: ["bed-og2"],
+  bath: ["project-bath"],
+  hall: ["project-hall"],
+  balcony: ["balcony-og2"],
 };
 const roof = {
   living: ["tour-living", "project-living"],
-  dining: ["room-dining"],
+  dining: ["dining-dg"],
   kitchen: ["tour-kitchen", "project-kitchen"],
   bed: ["tour-bed", "project-bed"],
   bath: ["tour-bath", "project-bath"],
@@ -30,20 +51,22 @@ export function apartmentRooms(plan, unit) {
   return [...(plan === 29 ? ["stairs"] : []), ...Object.keys(flat)];
 }
 
-export function roomTakes(plan, unit, room) {
+const storeys = [ground, first, second, roof];
+
+export function roomTakes(plan, unit, room, floor) {
   if (!apartmentRooms(plan, unit).includes(room)) return [];
-  // There is no verified ground-level terrace shot in the archive.
-  if (plans[plan].ground && room === "balcony") return [];
-  if (plan !== 29 && room === "bed" && !plans[plan].units[unit - 1].bed2)
-    return ["room-bed2"];
-  if (plans[plan].ground && room === "bed") return ["bed-ground"];
-  if (!plans[plan].ground && plan !== 29 && room === "dining")
-    return ["dining-upper"];
-  return [...(plan === 29 ? roof : interior)[room]];
+  const shots = storeys[floor];
+  if (
+    !shots ||
+    Boolean(plans[plan].ground) !== (floor === 0) ||
+    (plan === 29) !== (floor === 3)
+  )
+    return [];
+  return [...(shots[room] ?? [])];
 }
 
-export function roomTake(plan, unit, room) {
-  return roomTakes(plan, unit, room)[0];
+export function roomTake(plan, unit, room, floor) {
+  return roomTakes(plan, unit, room, floor)[0];
 }
 
 export function indoorTour(plan, unit) {
@@ -58,7 +81,7 @@ export function roomPlayer(scene, step, finished) {
   layer.className = "room-film";
   layer.hidden = true;
   scene.append(layer);
-  let active, queued, swipe;
+  let active, queued, outgoing, swipe;
   function create(key) {
     const video = document.createElement("video");
     video.playsInline = video.muted = video.defaultMuted = true;
@@ -70,13 +93,18 @@ export function roomPlayer(scene, step, finished) {
   }
   function discard(v) {
     if (!v) return;
-    v.onended = v.onplaying = v.onerror = null;
+    v.onended = v.onplaying = v.onerror = v.ontimeupdate = null;
     v.pause();
     v.remove();
     v.removeAttribute("src");
     v.load();
   }
+  function releaseOutgoing() {
+    discard(outgoing);
+    outgoing = null;
+  }
   function hide() {
+    releaseOutgoing();
     discard(active);
     discard(queued);
     active = queued = null;
@@ -87,19 +115,35 @@ export function roomPlayer(scene, step, finished) {
     const v = active;
     if (!v) return;
     v.play().catch(() => {
-      if (v === active && v.paused) finished();
+      if (v === active && v.paused) {
+        releaseOutgoing();
+        finished();
+      }
     });
   }
-  function show(key, next) {
+  function show(key, next, progress) {
     const v = queued?.dataset.take === key ? queued : create(key);
+    // Hold the last decoded frame over a preloaded successor until playback
+    // starts. A manual jump or interrupted tour must release both layers.
+    releaseOutgoing();
+    if (v === queued && active?.ended) outgoing = active;
+    else discard(active);
     if (queued !== v) discard(queued);
     queued = next ? create(next) : null;
-    discard(active);
     active = v;
     layer.hidden = false;
-    layer.append(v);
+    layer.prepend(v);
+    v.onplaying = releaseOutgoing;
+    if (progress)
+      v.ontimeupdate = () => {
+        if (v.duration)
+          progress.style.transform = `scaleX(${v.currentTime / v.duration})`;
+      };
     v.onended = () => finished(true);
-    v.onerror = () => finished(false);
+    v.onerror = () => {
+      releaseOutgoing();
+      finished(false);
+    };
     play();
   }
   layer.onpointerdown = (e) => {

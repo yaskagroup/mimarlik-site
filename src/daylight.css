@@ -194,6 +194,34 @@ dialog .circle,
 #stage.room .contact-sheet button[aria-pressed="true"] {
   font-weight: 800;
 }
+#stage.room .contact-sheet button:has(.take-progress) img {
+  border-bottom-color: var(--line);
+}
+.take-progress {
+  position: absolute;
+  inset: auto 0 23px;
+  height: 3px;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .take-progress {
+    transition: transform 240ms linear;
+  }
+}
+/* Keep the film and its controls together when the frame is width-limited. */
+@media (max-aspect-ratio: 11/10) and (min-height: 550px) {
+  #stage.room {
+    --letterbox: max(0px, (100svh - var(--room-top) - var(--dock) - 56.25vw) / 2);
+  }
+  #stage.room .room-footer {
+    bottom: max(12px, var(--letterbox));
+  }
+  #stage.room :is(.filters, .angle) {
+    translate: 0 var(--letterbox);
+  }
+}
 .passage {
   position: absolute;
   inset: 0;

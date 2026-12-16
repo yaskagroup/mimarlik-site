@@ -6,7 +6,7 @@ import { roomsAt } from "./timeline.js";
 export function floorFilm(house, floor) {
   const building = houses[house];
   const level = Object.keys(building?.floors ?? {})[floor];
-  return level && `level-${building.key}-${level}`;
+  return level && `approach-${building.key}-${level}`;
 }
 
 export function selection(house, floor, unit) {
@@ -25,7 +25,7 @@ export function itinerary(house, floor, unit) {
   return [
     "floor",
     ...inside,
-    ...(roomTake(plan, unit, "balcony") ? ["balcony"] : []),
+    ...(roomTake(plan, unit, "balcony", floor) ? ["balcony"] : []),
   ];
 }
 

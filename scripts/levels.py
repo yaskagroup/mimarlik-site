@@ -53,11 +53,28 @@ def frames(start, end, length):
     cap.release()
 
 
+def framing(house, level, p):
+    # Track the centre of the visible facade, not the centre of the property.
+    # Coordinates in the 1600 x 900 survey. The road camera descends quickly,
+    # so its roof and the lower storeys have separate vertical tracks.
+    push = .5 - .5 * np.cos(np.pi * p)
+    if house == "haus-a":
+        x, y = {"eg": (485,305), "og1": (516,265), "og2": (561,204)}[level]
+        return x + 10*p, y + 29*p*p, 2.13 + (1.24 if level != "og2" else .86)*push
+    if house == "haus-b":
+        x, y = {"eg": (744,461), "og1": (769,416), "og2": (775,337)}[level]
+        return x - 10*p, y + 12*p*p, 1.96 + 1.03*push
+    first, middle, last = {"eg": (671,677,651), "og1": (611,589,514),
+                           "og2": (537,483,348), "dg": (426,346,257)}[level]
+    y = first + (last-first)*p + (middle-(first+last)/2)*4*p*(1-p)
+    return 866 - 96*p, y, 1.48 + .46*push
+
+
 def render(house, keys, length=180):
     levels = list(keys[0]["p"][house])
     films = {}
     for level in levels:
-        name = media / "rooms" / f"level-{house}-{level}.mp4"
+        name = media / "rooms" / f"approach-{house}-{level}.mp4"
         films[level] = subprocess.Popen([
             "ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-s", "1920x1080",
             "-pix_fmt", "bgr24", "-r", "60", "-i", "-", "-an", "-c:v", "libx264",
@@ -79,26 +96,23 @@ def render(house, keys, length=180):
             # Ease the framing towards this floor while following the original
             # camera. Keep the neighbouring storeys visible for context.
             p = n / (length - 1)
-            ease = p * p * (3 - 2*p)
-            x, y = {"haus-a": (566, 245), "haus-b": (776, 390),
-                    "haus-c": (822 - 80*p, 490)}[house]
-            y += (len(levels) - 1 - levels.index(level) * 2) * (15 + ease * 10)
-            zoom = 1.34 + .37 * ease if house != "haus-c" else 1.08 + .13 * ease
+            x, y, zoom = framing(house, level, p)
             w, h = 1600 / zoom, 900 / zoom
             x, y = np.clip(x, w/2, 1600-w/2), np.clip(y, h/2, 900-h/2)
             matrix = np.array([[zoom, 0, W/2 - x*1.2*zoom],
                                [0, zoom, H/2 - y*1.2*zoom]])
             scene = cv.warpAffine(frame, matrix, (W, H), flags=cv.INTER_CUBIC,
                                   borderMode=cv.BORDER_REPLICATE)
+            scene = cv.addWeighted(scene, 1.36, cv.GaussianBlur(scene, (7, 7), 1.55), -.36, 0)
             matrix[:, :2] *= 1.2
             dist = cv.warpAffine(d, matrix, (W, H))
-            result = cv.convertScaleAbs(scene, alpha=.68)
-            lit = cv.addWeighted(scene, .76, np.full_like(scene, (125, 201, 255)), .24, 0)
+            result = cv.convertScaleAbs(scene, alpha=.78)
+            lit = cv.addWeighted(scene, .84, np.full_like(scene, (134, 208, 255)), .16, 0)
             cv.copyTo(lit, cv.compare(dist, 0, cv.CMP_GT), result)
-            edge = cv.convertScaleAbs(dist, alpha=170 * zoom)
+            edge = cv.convertScaleAbs(dist, alpha=110 * zoom)
             result = cv.add(result, cv.cvtColor(255 - edge, cv.COLOR_GRAY2BGR))
             if n == 0:
-                cv.imwrite(str(media / "rooms" / f"level-{house}-{level}.webp"),
+                cv.imwrite(str(media / "rooms" / f"approach-{house}-{level}.webp"),
                            result, [cv.IMWRITE_WEBP_QUALITY, 90])
             films[level].stdin.write(result.tobytes())
     for film in films.values():
