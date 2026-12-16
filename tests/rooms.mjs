@@ -83,11 +83,15 @@ for (const h of houses)
               floor === 1 ? "room-balcony" : "balcony-og2",
             ]);
           else
-            for (const clip of takes)
+            for (const clip of takes) {
               assert.match(
                 clip,
-                /^(room-(living|dining|bed2|kitchen|bath)|project-(bed|hall|bath)|bed-ground|(living|dining|kitchen|bed|main|hall)-(eg|og1|og2))$/,
+                /^(room-(dining|bed2|kitchen|bath)|project-(bed|hall|bath)|bed-ground|(garten|mitte|strasse|line|passage|vanity|dining|kitchen|bed|main|hall)-(eg|og1|og2))$/,
               );
+              const suffix = clip.match(/-(eg|og1|og2)$/);
+              if (suffix) assert.equal(suffix[1], ["eg", "og1", "og2"][floor]);
+              else assert.equal(floor, clip.startsWith("project-") ? 2 : 0);
+            }
         }
         return roomTake(id, number, room, floor);
       });

@@ -1,3 +1,9 @@
+import {
+  manualSpeed,
+  openingTime,
+  playbackSpeed,
+  travelTarget,
+} from "./motion.js";
 import { views } from "../data/floors.json";
 import times from "../media/timing.json";
 import { filmZones } from "./film-zones";
@@ -14,9 +20,6 @@ import {
 } from "./timeline";
 
 const backwards = (delta) => delta < 0;
-// Scale the travel and playback together so faster scrolling doesn't leave
-// a longer queue of movement after the user releases the trackpad.
-const manualSpeed = 1.35;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (t) => Math.min(duration, Math.max(0, t));
 const cue = (n) => times.findIndex((t) => t >= n) / 60;
@@ -58,6 +61,63 @@ export function overview(el, events) {
     lastPhase,
     failed = false;
   const players = new Map();
+  let lastFrame = 0,
+    rate = 1,
+    ceiling = 1,
+    fastFrames = 0,
+    idle = false;
+  const preview = document.createElement("video");
+  preview.muted =
+    preview.defaultMuted =
+    preview.playsInline =
+    preview.loop =
+      true;
+  preview.hidden = true;
+  preview.setAttribute("aria-hidden", "true");
+  reel.insertBefore(preview, svg);
+  function cancelPreview() {
+    idle = false;
+    preview.pause();
+    preview.hidden = true;
+  }
+  function idlePlayback() {
+    if (!idle) return;
+    if (reduced.matches || document.hidden) {
+      preview.pause();
+      preview.hidden = true;
+      sync();
+      return;
+    }
+    preview.play().catch(() => {
+      if (idle && !document.hidden && !reduced.matches) cancelPreview();
+    });
+  }
+  preview.onplaying = () => {
+    if (!idle) return;
+    preview.hidden = false;
+    sync();
+  };
+  preview.ontimeupdate = () => {
+    if (idle && !preview.hidden) sync();
+  };
+  document.addEventListener("visibilitychange", idlePlayback);
+  reduced.addEventListener("change", idlePlayback);
+  function startPreview() {
+    if (reduced.matches || navigator.connection?.saveData) return;
+    idle = true;
+    if (!preview.hasAttribute("src")) preview.src = "media/opening.mp4";
+    else preview.currentTime = 0;
+    idlePlayback();
+  }
+  function resumeFilm() {
+    if (!idle) return;
+    idle = false;
+    preview.pause();
+    if (preview.hidden) return;
+    // Hold the exact preview frame until the matching master frame is decoded.
+    target = openingTime(preview.currentTime);
+    seek(target, 1);
+  }
   // Keep the forward and reverse edits separate. A direction change is one
   // seek, never an endless series of seeks for every wheel event.
   function prepare(part) {
@@ -111,6 +171,7 @@ export function overview(el, events) {
     if (active && !tick) tick = requestAnimationFrame(update);
   }
   function present(item) {
+    if (!idle) preview.hidden = true;
     if (visible !== item) {
       if (visible) {
         visible.video.pause();
@@ -152,6 +213,10 @@ export function overview(el, events) {
       desired = null;
     }
     if (!visible) return;
+    if (idle) {
+      sync();
+      return;
+    }
     const { video, part } = visible;
     if (stats && now - lastStats > 350) {
       lastStats = now;
@@ -178,6 +243,7 @@ export function overview(el, events) {
       (!video.paused && part.reverse !== backwards(diff))
     ) {
       video.pause();
+      lastFrame = 0;
       if (target === duration || target === 0) position = target;
       else target = position;
       auto = false;
@@ -206,8 +272,26 @@ export function overview(el, events) {
       if (Math.abs(speed - video.playbackRate) > 0.065)
         video.playbackRate = speed;
     } else {
-      const rate = auto ? 1 : manualSpeed;
-      if (video.playbackRate !== rate) video.playbackRate = rate;
+      if (auto) rate = 1;
+      else {
+        if (!lastFrame || now - lastFrame > 130 || video.paused) rate = 0.84;
+        // A 60 fps source at 1.35x needs 81 display frames per second.
+        // Unlock that rate only after sustained high-refresh rendering.
+        const elapsed = lastFrame ? now - lastFrame : 16;
+        if (lastFrame && elapsed < 12.3) {
+          if (++fastFrames >= 5) ceiling = manualSpeed;
+        } else if (lastFrame && elapsed > 14) {
+          fastFrames = 0;
+          ceiling = 1;
+        }
+        rate = playbackSpeed(diff, rate, elapsed, ceiling);
+      }
+      lastFrame = now;
+      if (
+        Math.abs(video.playbackRate - rate) > 0.035 ||
+        (auto && video.playbackRate !== 1)
+      )
+        video.playbackRate = rate;
     }
     if (video.paused) {
       if (video.ended) {
@@ -244,6 +328,7 @@ export function overview(el, events) {
     target = position;
   }
   function tour(start = "full") {
+    cancelPreview();
     if (start === "finish") {
       stop();
       if (visible) {
@@ -268,6 +353,7 @@ export function overview(el, events) {
     sync();
   }
   function advance() {
+    resumeFilm();
     if (failed) {
       seek(position, 1);
       auto = true;
@@ -410,10 +496,12 @@ export function overview(el, events) {
   );
   function sync() {
     if (!active || visiting) return;
+    const camera =
+      idle && !preview.hidden ? openingTime(preview.currentTime) : position;
     const t =
       position >= duration - 0.009
         ? 0
-        : times[Math.min(times.length - 1, Math.round(position * 60))] / 60;
+        : times[Math.min(times.length - 1, Math.round(camera * 60))] / 60;
     const i = t < 1.06 ? 0 : 1;
     if (chapter !== i) {
       chapter = i;
@@ -443,10 +531,12 @@ export function overview(el, events) {
       wrap.dataset.phase = phase;
       events.phase(phase);
     }
-    events.progress(position / duration, auto);
+    if (!idle) events.progress(position / duration, auto);
   }
   function scrub(fraction) {
     if (!active) return;
+    idle = false;
+    preview.pause();
     auto = false;
     target = clamp(fraction * duration);
     seek(target, 1);
@@ -459,13 +549,9 @@ export function overview(el, events) {
       seek(position, -1);
     }
     takeControl();
-    const sign = Math.sign(d);
-    const travel = Math.max(0, (target - position) * sign) + Math.abs(d);
-    moveTo(
-      position +
-        sign *
-          Math.min(1.6 * manualSpeed, Math.max(0.22 * manualSpeed, travel)),
-    );
+    if (idle && d < 0) return;
+    resumeFilm();
+    moveTo(travelTarget(position, target, d));
   }
   function wheel(e) {
     if (
@@ -505,6 +591,10 @@ export function overview(el, events) {
     const x = drag.x - e.clientX,
       y = drag.y - e.clientY;
     if (!drag.moved && Math.hypot(x, y) > 5) {
+      if (idle) {
+        resumeFilm();
+        drag.t = position;
+      }
       drag.moved = true;
       wrap.setPointerCapture(e.pointerId);
     }
@@ -554,7 +644,11 @@ export function overview(el, events) {
     }[e.key];
     if (step) {
       e.preventDefault();
-      nudge(step);
+      if (Math.abs(step) > 1) {
+        takeControl();
+        resumeFilm();
+        moveTo(position + step);
+      } else nudge(step);
     }
     if (e.key === "End" || e.key === "Home") {
       e.preventDefault();
@@ -573,6 +667,7 @@ export function overview(el, events) {
         p.path.classList.toggle("lit", p.index === h && p.floor === f);
     },
     visit(room) {
+      cancelPreview();
       const at = join + roomsAt[room];
       const continuous = visiting && !failed;
       visiting = active = true;
@@ -594,6 +689,7 @@ export function overview(el, events) {
     },
     advance,
     show(mode, start) {
+      cancelPreview();
       visiting = false;
       stop();
       if (mode === "plan" && start === "rooms") prepare(streamAt(join, 1));
@@ -618,6 +714,7 @@ export function overview(el, events) {
       if (!visible) present(first);
       seek(0, 1);
       sync();
+      startPreview();
     },
   };
 }

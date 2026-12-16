@@ -4,6 +4,7 @@ The views illustrate height. They do not survey the sightlines of individual fla
 """
 
 import sys
+from residences import compose
 import subprocess
 from pathlib import Path
 
@@ -38,6 +39,13 @@ views = [
 yard = source(rooms / "room-kitchen.mp4", 0, (662, 105, 265, 155))
 
 
+landscapes = [
+    source(rooms / "room-kitchen.mp4", 0, (660, 105, 188, 150)),
+    source(rooms / "room-balcony.mp4", 239, (412, 70, 492, 201)),
+    source("media/sections/tour.mp4", 69, (169, 8, 520, 366)),
+]
+
+
 def track(*keys):
     return PchipInterpolator(ticks, keys, axis=0)
 
@@ -69,15 +77,6 @@ hall = track(
     (371, 441, 122, 322),
     (371, 446, 119, 327),
     (385, 461, 116, 326),
-)
-living = track(
-    (346, 466, 473, 621, 167, 170),
-    (351, 470, 477, 628, 167, 169),
-    (359, 476, 483, 635, 167, 168),
-    (369, 486, 493, 647, 167, 166),
-    (380, 495, 502, 657, 168, 164),
-    (389, 504, 511, 669, 168, 162),
-    (395, 509, 516, 674, 169, 161),
 )
 bed = track(
     (495, 114, 125),
@@ -184,23 +183,8 @@ def composite(kind, frame, n, level):
         frame = cv.resize(
             frame[90:990, 320:], (1920, 1080), interpolation=cv.INTER_CUBIC
         )
-    elif kind == "living":
-        l, a, b, r, t, u = living(n)
-        # Protect the sofa back, dining table and centre post.
-        for poly in [
-            [(l, t), (a, t - 1), (a, 278), (l, 278)],
-            [(b, t - 1), (r, u), (r, 277), (b, 277)],
-        ]:
-            pane(
-                frame,
-                poly,
-                level,
-                (486 + 26 * p, 222),
-                407,
-                0.54,
-                30 if not level else 42,
-                3.2,
-            )
+    elif kind in ("garten", "mitte", "strasse"):
+        return compose(kind, frame, n, level, landscapes)
     elif kind == "main":
         polygon = main_window(n).reshape(-1, 2)
         pane(frame, polygon, level, (657 + 95 * p, 183), 759, 0.52, 68, 5)
@@ -298,7 +282,9 @@ if __name__ == "__main__":
         ("dining", "room-dining", [1, 2]),
         ("kitchen", "room-kitchen", [1, 2]),
         ("hall", "project-hall", [0, 1]),
-        ("living", "room-living", [0, 2]),
+        ("garten", "room-living", [0, 1, 2]),
+        ("mitte", "project-living", [0, 1, 2]),
+        ("strasse", "tour-living", [0, 1, 2]),
         ("bed", "room-bed2", [1, 2]),
         ("main", "project-bed", [1]),
     ]:

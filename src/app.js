@@ -2,7 +2,13 @@ import { enterFromPlan } from "./entrance";
 import { roomsAt } from "./timeline";
 import { houses, names, plans, source } from "./plans";
 import { overview } from "./overview";
-import { apartmentRooms, roomPlayer, roomTake, roomTakes } from "./rooms";
+import {
+  layout,
+  apartmentRooms,
+  roomPlayer,
+  roomTake,
+  roomTakes,
+} from "./rooms";
 import { floorFilm, itinerary, selection, wheelGesture } from "./navigation.js";
 import { plate, section } from "./sections";
 import "./style.css";
@@ -369,6 +375,49 @@ function showFloor(filters, buttons, meta) {
     }
   }
 }
+// Use the same room boundaries in the locator and in the full-size plan.
+function locator() {
+  const id = plan(),
+    view = section(id);
+  const floorView = room === "floor";
+  const content =
+    view.units
+      .map((flat, j) =>
+        Object.entries(flat)
+          .map(([key, points]) => {
+            const selected = unit === j + 1;
+            const state = !selected
+              ? "other"
+              : floorView || room === key
+                ? "here"
+                : "nearby";
+            return `<polygon class="${state}" points="${points}"/>`;
+          })
+          .join(""),
+      )
+      .join("") +
+    (room === "stairs" ? `<polygon class="here" points="${view.core}"/>` : "");
+  const flat = plans[id].units[unit - 1];
+  const amenities = flat.garden
+    ? "Dachgarten · Terrasse"
+    : flat.balcony && floor > 0
+      ? "Balkon"
+      : "";
+  const note = plans[id].draft
+    ? "Entwurf"
+    : id === 29
+      ? "Dachgeschoss"
+      : "Typengrundriss";
+  return `<div class="locator">
+    <button class="location-plate" data-go="plan" aria-label="Wohnung ${unit} im Grundriss öffnen">${plate(id, "locator", content)}</button>
+    <div class="location-text">
+    <small>${note}</small>
+    <strong>Wohnung ${pad(unit)}</strong>
+    <div>${flat.bed2 ? "3" : "2"} Zimmer${amenities ? " · " + amenities : ""}</div>
+    <p>${layout(id, unit).detail}</p>
+    </div>
+  </div>`;
+}
 function residence(angle = 0) {
   const list = mode === "plan" ? ["floor", ...rooms()] : route(),
     i = list.indexOf(room),
@@ -395,7 +444,7 @@ function residence(angle = 0) {
       : `<button class="angle" data-go="angle" title="Weitere Beispielaufnahme" aria-label="Weitere Beispielaufnahme">${icon("RotateCcw", 14)} Ansicht ${angle + 1}/${variants.length}</button>`;
   ui.innerHTML =
     filters +
-    `<div class="shade"></div>${angleControl}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? names[house] : room === "stairs" ? "Dachgeschoss" : "Beispielaufnahme"}</small><h2>${room === "floor" ? levels[floor] : labels[room]}</h2></div><button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
+    `<div class="shade"></div>${locator()}${angleControl}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? names[house] : room === "stairs" ? "Dachgeschoss" : "Beispielaufnahme"}</small><h2>${room === "floor" ? levels[floor] : labels[room]}</h2></div><button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
   $('[data-go="next"]').disabled = i === list.length - 1;
   if (!i) $('[data-go="prev"]').setAttribute("aria-label", "Zum Grundriss");
   const alternative = $(".angle");
@@ -441,7 +490,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Wählen Sie unter Grundrisse das Haus, die Etage und die Wohnung. Bewegen Sie den Zeiger über den Plan oder öffnen Sie eine Aufnahme direkt aus der Raumliste.</p><p>Die Raumfilme zeigen beispielhafte Ausstattungen. Die Fensterausblicke veranschaulichen die Höhe der Etage. Sie zeigen nicht die genaue Aussicht jeder Wohnung. Projektaufnahmen und KI-generierte Szenen werden für ähnliche Wohnungen wiederverwendet. Der Etagenfilm markiert das gewählte Geschoss an der Fassade. Die möblierten Ansichten zeigen beispielhafte Grundrisse, die sich über mehrere Etagen wiederholen können. Entwürfe beruhen auf abgeleiteten Grundrissen.</p><p>Scrollen Sie durch den Rundgang oder wählen Sie „Automatisch erkunden“. Nach dem Rundgang wählen Sie die Etage an der Fassade oder unter dem Hausnamen. Der Projektfilm zeigt die Dachterrasse. Die Raumtour folgt der gewählten Wohnung. Aufnahmen sind beispielhaft. Weitere Aufnahmen finden Sie unter „Ansicht“. In der Raumansicht wechseln Sie mit einer Wischbewegung oder den Pfeiltasten den Raum.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Wählen Sie unter Grundrisse das Haus, die Etage und die Wohnung. Bewegen Sie den Zeiger über den Plan oder öffnen Sie eine Aufnahme direkt aus der Raumliste.</p><p>Die Raumfilme zeigen beispielhafte Ausstattungen. Die Fensterausblicke veranschaulichen die Höhe der Etage. Sie zeigen nicht die genaue Aussicht jeder Wohnung. Projektaufnahmen und KI-generierte Szenen werden für ähnliche Wohnungen wiederverwendet. Der Etagenfilm markiert das gewählte Geschoss an der Fassade. Die möblierten Ansichten zeigen beispielhafte Grundrisse, die sich über mehrere Etagen wiederholen können. Entwürfe beruhen auf abgeleiteten Grundrissen.</p><p>Scrollen Sie durch den Rundgang oder wählen Sie „Automatisch erkunden“. Nach dem Rundgang wählen Sie die Etage an der Fassade oder unter dem Hausnamen. Der Projektfilm zeigt die Dachterrasse. Die Raumtour folgt der gewählten Wohnung. Die Markierung zeigt die aktuelle Position im Plan. Aufnahmen sind beispielhaft. Weitere Aufnahmen finden Sie unter „Ansicht“. In der Raumansicht wechseln Sie mit einer Wischbewegung oder den Pfeiltasten den Raum.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();

@@ -148,6 +148,7 @@ dialog .circle,
 }
 #stage.room :is(.overview, .room-film) {
   inset: var(--room-top) 0 var(--dock);
+  background: white;
 }
 #stage.room .overview .reel {
   width: min(100vw, calc((100svh - var(--room-top) - var(--dock)) * 16 / 9));
@@ -213,7 +214,10 @@ dialog .circle,
 /* Keep the film and its controls together when the frame is width-limited. */
 @media (max-aspect-ratio: 11/10) and (min-height: 550px) {
   #stage.room {
-    --letterbox: max(0px, (100svh - var(--room-top) - var(--dock) - 56.25vw) / 2);
+    --letterbox: max(
+      0px,
+      (100svh - var(--room-top) - var(--dock) - 56.25vw) / 2
+    );
   }
   #stage.room .room-footer {
     bottom: max(12px, var(--letterbox));
@@ -475,5 +479,129 @@ body:has(#stage.home[data-phase="opening"]) header {
   }
   .plan-caption small {
     max-width: 42vw;
+  }
+}
+
+/* Keep the plan visible alongside the film without covering the windows. */
+.locator {
+  display: none;
+  position: absolute;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.location-plate {
+  width: 100%;
+  min-height: 0;
+}
+.location-plate .plate {
+  overflow: hidden;
+}
+.location-plate .other {
+  fill: #fff;
+  fill-opacity: 0.75;
+}
+.location-plate .nearby {
+  fill: transparent;
+}
+.location-plate .here {
+  fill: #946125;
+  fill-opacity: 0.48;
+  stroke: #814f19;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.location-text {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.location-text small {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #616460;
+  margin: 0;
+}
+.location-text strong {
+  display: block;
+  font: 400 clamp(24px, 2.05vw, 35px)/1.2 var(--serif);
+  letter-spacing: -0.04em;
+  margin: 6px 0;
+}
+.location-text p {
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: #5c605b;
+  margin: 12px 0 0;
+  max-width: 31ch;
+}
+@media (min-width: 930px) and (min-height: 621px) and (min-aspect-ratio: 13/10) {
+  #stage.room {
+    --rail: clamp(182px, 17.5vw, 310px);
+    --stage-side: calc(2 * var(--pad) + var(--rail));
+  }
+  #stage.room :is(.overview, .room-film) {
+    left: var(--stage-side);
+    right: var(--pad);
+  }
+  #stage.room .overview .reel {
+    max-width: 100%;
+  }
+  .locator {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    inset: var(--room-top) auto var(--dock) var(--pad);
+    width: var(--rail);
+    gap: clamp(12px, 3vh, 42px);
+  }
+  .location-plate {
+    height: min(50%, 18vw);
+  }
+}
+@media (max-aspect-ratio: 11/10) and (min-height: 620px) {
+  #stage.room {
+    --guide-height: clamp(0px, calc(var(--letterbox) - 6px), 160px);
+  }
+  .locator {
+    inset: var(--room-top) var(--pad) auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--guide-height);
+    container-type: size;
+    gap: 5vw;
+    overflow: hidden;
+  }
+  .location-plate {
+    height: 85%;
+    width: min(36vw, 200px);
+  }
+  .location-text {
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+  }
+  .location-text p {
+    display: none;
+  }
+  #stage.room :is(.filters, .angle) {
+    translate: none;
+  }
+}
+@container (max-height: 82px) {
+  .location-text small {
+    display: none;
+  }
+}
+@container (max-height: 62px) {
+  .location-text,
+  .location-plate {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-height: 900px) and (max-aspect-ratio: 11/10) {
+  .locator {
+    display: none;
   }
 }
