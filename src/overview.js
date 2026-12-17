@@ -119,7 +119,9 @@ export function overview(el, events) {
   }
   // The whole route is a single stream in each direction.
   function prepare(part) {
-    const url = part.reverse ? "media/film-back.mp4" : "media/film-forward.mp4";
+    const url = part.reverse
+      ? "media/film-back.mp4?v=31"
+      : "media/film-forward.mp4?v=31";
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };

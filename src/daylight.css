@@ -712,3 +712,10 @@ body:has(#stage.home[data-phase="opening"]) header {
     font-size: 11px;
   }
 }
+#stage .room-switch [data-go="play-room"] {
+  padding: 0;
+  margin-left: 3px;
+  width: 32px;
+  display: grid;
+  place-items: center;
+}

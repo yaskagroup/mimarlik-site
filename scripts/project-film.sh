@@ -42,4 +42,4 @@ ffmpeg -v error -i "$work/film-forward.mp4" -frames:v 4884 -c copy "$work/body.m
 ffmpeg -v error -i "$work/film-back.mp4" -frames:v 1 -c copy "$work/arrival.mp4"
 printf "file 'body.mp4'\nfile 'arrival.mp4'\n" > "$work/end.txt"
 ffmpeg -v error -y -f concat -safe 0 -i "$work/end.txt" -c copy -movflags +faststart "$work/film-forward.mp4"
-mv "$work"/film-*.mp4 media/
+bash scripts/repair-intro.sh "$work" media

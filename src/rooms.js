@@ -9,11 +9,13 @@ import {
 export function apartmentRooms(plan, unit) {
   return Object.keys(section(plan).units[unit - 1] ?? {});
 }
-export function roomTake(plan, unit, room, overhead = false) {
+export function roomTake(plan, unit, room, overhead = false, floor = 0) {
   if (apartmentRooms(plan, unit).includes(room))
-    return overhead ? modelMovie(plan, unit) : interiorMovie(plan, unit);
+    return overhead
+      ? modelMovie(plan, unit)
+      : interiorMovie(plan, unit, room, floor);
 }
-export function roomPlayer(scene, step, finished) {
+export function roomPlayer(scene, step, finished, playback) {
   const layer = document.createElement("div");
   layer.className = "room-film";
   layer.hidden = true;
@@ -40,7 +42,8 @@ export function roomPlayer(scene, step, finished) {
   let cached;
   function releaseMovie() {
     cached?.request.abort();
-    if (cached?.objectURL) URL.revokeObjectURL(cached.objectURL);
+    if (cached?.objectURL && cached.objectURL !== source)
+      URL.revokeObjectURL(cached.objectURL);
     cached = null;
   }
   function movieURL(url) {
@@ -66,7 +69,12 @@ export function roomPlayer(scene, step, finished) {
     task++;
     canvas.getAnimations().forEach((a) => a.cancel());
     cancelAnimationFrame(frame);
-    video.onplaying = video.onended = video.onerror = null;
+    video.onplay =
+      video.onpause =
+      video.onplaying =
+      video.onended =
+      video.onerror =
+        null;
     if (!continuous) video.pause();
   }
   function hide() {
@@ -78,11 +86,14 @@ export function roomPlayer(scene, step, finished) {
     video.removeAttribute("src");
     video.load();
     releaseMovie();
+    if (source?.startsWith("blob:")) URL.revokeObjectURL(source);
     source = null;
     preload = null;
   }
   function load(url) {
     if (source === url) return;
+    if (source?.startsWith("blob:") && source !== cached?.objectURL)
+      URL.revokeObjectURL(source);
     source = url;
     if (preload?.getAttribute("src") === url) {
       preload.hidden = video.hidden;
@@ -132,16 +143,11 @@ export function roomPlayer(scene, step, finished) {
     layer.hidden = video.hidden = false;
     canvas.hidden = !held;
     load("media/rooms/" + key + ".mp4?v=29");
+    video.loop = false;
     if (held) video.onplaying = () => reveal(id);
     video.poster = "media/rooms/" + key + ".webp?v=29";
     video.currentTime = 0;
-    if (next && local) movieURL(next);
-    if (next && !local) {
-      preload = document.createElement("video");
-      preload.muted = preload.playsInline = preload.defaultMuted = true;
-      preload.preload = "auto";
-      preload.src = versioned(next);
-    }
+    prime(next);
     video.onended = () => finished(true);
     video.onerror = () => finished(false);
     video.play().catch(() => {
@@ -154,6 +160,15 @@ export function roomPlayer(scene, step, finished) {
       frame = requestAnimationFrame(track);
     }
     if (progress) track();
+  }
+  function prime(next) {
+    if (next && local) movieURL(next);
+    if (next && !local) {
+      preload = document.createElement("video");
+      preload.muted = preload.playsInline = preload.defaultMuted = true;
+      preload.preload = "auto";
+      preload.src = versioned(next);
+    }
   }
   // Use the identical source framing for native video and arbitrary jumps.
   // The canvas also holds a decoded frame while a new clip buffers.
@@ -193,13 +208,21 @@ export function roomPlayer(scene, step, finished) {
     if (!layer.hidden && !heldFrame) fit();
   }).observe(layer);
   function versioned(url) {
-    return !local && url.includes("interior-") ? url + "?v=30" : url;
+    return !local && url.includes("/source/rooms/") ? url + "?v=31" : url;
   }
-  function focus(plan, unit, key, origin, progress, overhead = false) {
+  function focus(
+    plan,
+    unit,
+    key,
+    origin,
+    progress,
+    overhead = false,
+    floor = 0,
+  ) {
     const list = apartmentRooms(plan, unit);
     const index = list.indexOf(key);
     const { start, seconds, end } = shotRange(list, index, overhead);
-    const urlForRoom = versioned(roomTake(plan, unit, key, overhead));
+    const urlForRoom = versioned(roomTake(plan, unit, key, overhead, floor));
     let movie = cached?.url === urlForRoom ? cached.objectURL : urlForRoom;
     const continuous =
       overhead &&
@@ -294,12 +317,23 @@ export function roomPlayer(scene, step, finished) {
       load(movie);
       if (!continuous && Math.abs(video.currentTime - start) > 0.001)
         video.currentTime = start;
+      video.loop = !overhead && !reduced;
+      if (!overhead) {
+        video.onplay = video.onpause = () => {
+          if (task === id) playback(video.paused);
+        };
+      }
       let failed = false;
       const fallback = () => {
         if (task !== id || failed) return;
         failed = true;
         cancelAnimationFrame(frame);
         video.onerror = video.onended = null;
+        if (!overhead) {
+          playback(true);
+          finished(false);
+          return;
+        }
         glide();
       };
       video.onerror = fallback;
@@ -316,6 +350,8 @@ export function roomPlayer(scene, step, finished) {
           if (!presented) {
             presented = true;
             reveal(id);
+            if (!overhead && progress?.isConnected && index + 1 < list.length)
+              prime(roomTake(plan, unit, list[index + 1], false, floor));
           }
           const time = video.currentTime;
           const t = Math.min(1, Math.max(0, ((time - start) * 60) / 88));
@@ -323,6 +359,9 @@ export function roomPlayer(scene, step, finished) {
           current = overhead
             ? from.map((v, i) => v + (target[i] - v) * k)
             : target;
+          // Once revealed, native playback handles the whole manual loop.
+          // A cancelled tour must keep the selected room running too.
+          if (!overhead && !progress?.isConnected) return;
           if (progress)
             progress.style.transform = `scaleX(${Math.min(1, (time - start) / seconds)})`;
           if (time !== lastTime) {
@@ -335,7 +374,7 @@ export function roomPlayer(scene, step, finished) {
             video.ended
           ) {
             current = target;
-            if (!running || !overhead) {
+            if (overhead && !running) {
               video.pause();
               // A delayed rAF must never leave the next room on screen.
               if (time >= end && index < list.length - 1)
@@ -345,14 +384,22 @@ export function roomPlayer(scene, step, finished) {
             return;
           }
         }
-        if (!document.hidden && now - lastChange > 8000) return fallback();
+        if (document.hidden || video.paused) lastChange = now;
+        if (now - lastChange > 8000) return fallback();
         frame = requestAnimationFrame(track);
       }
       frame = requestAnimationFrame(track);
       // Safari can suspend playback for a hidden element. The old shot
       // covers it until the requested frame is decoded.
       video.hidden = false;
-      if (video.paused) video.play().catch(fallback);
+      if (video.paused)
+        video.play().catch((error) => {
+          if (task !== id) return;
+          if (!overhead && error.name === "NotAllowedError") {
+            playback(true);
+            finished(false);
+          } else fallback();
+        });
     }
     if (continuous) return run();
     if (origin) {
@@ -390,5 +437,11 @@ export function roomPlayer(scene, step, finished) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) > 35)
       step(Math.sign(Math.abs(dx) > Math.abs(dy) ? dx : dy));
   };
-  return { hide, show, focus };
+  function toggle() {
+    if (video.error) return false;
+    if (video.paused) video.play().catch(() => playback(true));
+    else video.pause();
+    return true;
+  }
+  return { hide, show, focus, toggle };
 }

@@ -8,11 +8,15 @@ Almanca mimari sunum. Cephe, mobilyalı kat kesitleri ve oda filmleri WebGL gere
 
 ## Görüntüleme ve kaynaklar
 
-Ana film 81,4 saniyedir. İki Higgsfield çekimi 39. saniyede aynı pencere karesinde birleşir. İleri ve geri oynatma ayrı birer 1080p 60 fps dosya kullanır. `bash scripts/project-film.sh` ile dosyaları oluşturun. `npm run test:story` iki yöndeki kareleri karşılaştırır.
+Ana film 71,6 saniyedir. Modelde doğrulanmayan korkuluklu geçit çıkarıldı. 38,2–38,6 saniye arasında iki iç çekim birbirine bağlanır. İleri ve geri oynatma için ayrı birer 1080p 60 fps dosya kullanılır. `bash scripts/project-film.sh` iki filmi oluşturur. `npm run test:story` iki yöndeki 4.297 kareyi karşılaştırır.
 
 Ana sayfa beklerken ilk 34 kare aralığını 6,4 saniyede ileri geri izler. İlk kaydırma o anki kamera konumunu devralır. Hareket azaltma veya veri tasarrufu etkinse döngü başlamaz. Ana film değiştiğinde `uv run --with opencv-python-headless --with scipy scripts/opening.py` ile açılışı yenileyin. `src/motion.js` ve `scripts/opening.py` aynı zaman eğrisini kullanır.
 
-`src/sections.js` içindeki her dairenin oda sırası iki videonun da bölüm sırasıdır. `media/source/interior-*.mp4` içinde banyo ve ek yatak odaları 3 saniye, diğer çekimler 4 saniye (24 fps), `media/source/tour-*.mp4` içinde kuşbakışı bölüm 2 saniye (60 fps) sürer. Kamera hareketleri iç.max geometrisinden üretildi. 49 çekim Higgsfield ile 1080p olarak işlendi. Işık, malzeme ve küçük ayrıntılar görselleştirme amaçlıdır. Üç tip plan ve dokuz daire düzeni var. Kat ve daire numaraları doğrulanmış birebir eşleşmeler değildir. Çatı katında yalnızca dış çekim vardır.
+`media/source/rooms/` içindeki 49 Higgsfield çekimi 1080p 24 fps olarak işlenir. 17 çekimde kat bazında üç ayrı pencere görünümü vardır. Toplam 83 dosya bulunur. Dairelerdeki manzara mevcut temsili bahçe panoramasından yansıtılır. Otomatik tur banyo ve ek yatak odalarında 3 saniye, diğer odalarda 4 saniye ilerler. Tek odada kamera aynı yolu geri izleyerek döngüyü tamamlar. Hareket azaltma tercihinde döngü kapalıdır. `media/source/tour-*.mp4` dosyalarındaki kuşbakışı bölümler 2 saniyedir (60 fps).
+
+Yeniden işleme için `python3 scripts/daylight.py /path/to/ic-max/repaired` çalıştırılır. Var olan dosyaları yenilemek için sona çekim numaraları eklenir. Kamera anahtarları (`tools/keys`), model videoları (`clips`), onaylı Higgsfield videoları (`higgsfield/approved`), 29. çekimin 96 karelik 1920×1080 gri derinlik maskesi (`higgsfield/29-matte.gray`, açık alan 255), `media/landscape.webp`, FFmpeg, cwebp ve C++17 gerekir. Kaynaklar yerel çalışma arşivindedir. Önceki birleşik iç çekimler, eski oda varyantları ve ters kurgu kaynağı Git geçmişinde `74c313e` sürümündedir.
+
+Kamera hareketleri iç.max geometrisinden üretildi. Işık, malzeme ve küçük ayrıntılar görselleştirme amaçlıdır. Üç tip plan ve dokuz daire düzeni var. Kat ve daire numaraları doğrulanmış birebir eşleşmeler değildir. Çatı katında yalnızca dış çekim vardır.
 
 - `/?tour=full` proje filmini, `/?tour=inside` mobilyalı kat kesitini, `/?tour=finish` kat seçimini açar.
 - `/?house=Gartenhaus&floor=0&unit=3&room=living` salonu açar. Kuşbakışı için `&view=plan` ekleyin.

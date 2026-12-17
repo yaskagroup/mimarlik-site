@@ -88,16 +88,36 @@ export function roomSeconds(key) {
   return ["bath", "bed2", "bed3"].includes(key) ? 3 : 4;
 }
 
-// The interior reels keep the original 24 fps shot lengths.
+// A room has its own continuous loop. The guided tour uses the
+// outbound half only. The overhead film still has one chapter per room.
 export function shotRange(keys, index, overhead = false) {
   const seconds = overhead ? segment : roomSeconds(keys[index]);
-  const start = overhead
-    ? index * segment
-    : keys.slice(0, index).reduce((sum, key) => sum + roomSeconds(key), 0);
+  const start = overhead ? index * segment : 0;
   return { start, seconds, end: start + seconds };
 }
-export const interiorMovie = (id, unit) =>
-  `media/source/interior-${modelIndex(id)}-${unit}.mp4`;
+const withView = new Set([
+  "01-living",
+  "01-bed",
+  "02-living",
+  "02-bed",
+  "03-hall",
+  "03-dining",
+  "03-living",
+  "03-bed",
+  "03-bed2",
+  "11-dining",
+  "12-dining",
+  "13-living",
+  "14-bed",
+  "21-bath",
+  "22-bed",
+  "22-bed2",
+  "22-bed3",
+]);
+export function interiorMovie(id, unit, key, floor = 0) {
+  const name = `${modelIndex(id)}${unit}-${key}`;
+  return `media/source/rooms/${name}${withView.has(name) ? "-" + floor : ""}.mp4`;
+}
 export function camera(id, unit, key) {
   const shape = section(id).units[unit - 1]?.[key];
   if (!shape) return [250, 250, 500];
@@ -114,5 +134,5 @@ export function plate(id, key, content = "", box = "0 0 500 500") {
   return `<svg class="plate" preserveAspectRatio="${key === "thumbnail" ? "xMidYMid slice" : "xMidYMid meet"}" viewBox="${box}" ${content ? 'aria-label="Typengrundriss aus iç.max"' : 'aria-hidden="true"'}><image width="500" height="500" href="${modelURL(id)}"/>${content}</svg>`;
 }
 export function thumbnail(id, unit, key) {
-  return `<img alt="" src="media/source/previews/${modelIndex(id)}${unit}-${key}.webp?v=30">`;
+  return `<img alt="" src="media/source/previews/${modelIndex(id)}${unit}-${key}.webp?v=31">`;
 }

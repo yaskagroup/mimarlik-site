@@ -1,0 +1,195 @@
+// 1920x1080 RGB24 stream in/out. The key uses the unlit background of
+// the matching model pass, constrained to panes in the finished shot.
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+#include <string>
+using namespace std;
+constexpr int W = 1920, H = 1080, P = 3840, Q = 1920;
+struct Pixel {
+  unsigned char c[3];
+};
+static Pixel pano[Q][P], frame[H][W];
+static unsigned char reference[H][W], mask[H][W];
+float mix(float a, float b, float t) { return a + (b - a) * t; }
+float ramp(float a, float b, float t) {
+  float f = clamp((t - a) / (b - a), 0.f, 1.f);
+  return f * f * (3 - 2 * f);
+}
+unsigned char clipChannel(float x) { return clamp(x + .5f, 0.f, 255.f); }
+// Shot mattes in units of 10px. No sky key on mirrors or closed curtains.
+bool pane(int n, float x, float y, float u) {
+  switch (n) {
+  case 1:
+    return x > 138 + 12 * u && y < 72;
+  case 4:
+    return x < 34 || (x > 110 && y < 78);
+  case 6:
+    return (x > 28 && x < 86 && y < 68) || (x > 115 && y < 67);
+  case 10:
+    return x > 128 && y < 93;
+  case 12:
+    return (x < 40 && y < 84) || (x > 102 && y > 7 && y < 77);
+  case 14:
+    return (x < 55 && y < 91) || (x >= 55 && x < 89 && y > 13 && y < 70);
+  case 15:
+    return x > 122 && x < 169 && y < 72;
+  case 17:
+    return x < 48 && y < 91;
+  case 18:
+    return x < 27;
+  case 20:
+    return x > 143 && x < 157 && y < 76;
+  case 26:
+    return x > 65 && x < 84 && y < 56;
+  case 29:
+    return x > 86 && x < 166 && y > 6 && y < 72;
+  case 37:
+    return x > 44 && x < 90 && y < 97;
+  case 41:
+    return x > 169 && y < 28;
+  case 47:
+    return (x > 98 && x < 125 && y < 81) || x > 158;
+  case 48:
+    return x > 182 && y < 93;
+  case 49:
+    return x > 82 && x < 109 && y > 13 && y < 71;
+  default:
+    return false;
+  }
+}
+int main(int argc, char **argv) {
+  if (argc != 7)
+    return 1;
+  int n = atoi(argv[1]), floor = atoi(argv[2]), count = atoi(argv[3]);
+  ifstream keys(argv[4]);
+  string line, unit, room;
+  for (int i = 0; i < n; i++)
+    getline(keys, line);
+  float x0, y0, x1, y1, tx, ty, z = 54, fov = 83, shift = .25;
+  istringstream row(line);
+  if (!(row >> unit >> room >> x0 >> y0 >> x1 >> y1 >> tx >> ty))
+    return 2;
+  row >> z >> fov >> shift;
+  bool useRef = string(argv[6]) != "-";
+  if (floor >= 0 &&
+      !ifstream(argv[5], ios::binary).read((char *)pano, sizeof(pano)))
+    return 3;
+  ifstream pass;
+  if (useRef)
+    pass.open(argv[6], ios::binary);
+  float lens = tanf(fov * M_PI / 360),
+        scale = (unit[0] == '2' ? 1.7 : 2.22) * .0254 / 18;
+  float grade[256];
+  for (int i = 0; i < 256; i++)
+    grade[i] = mix(-8, 11, ramp(56, 192, i)) - 9 * ramp(215, 255, i);
+  for (int f = 0; f < count; f++) {
+    if (fread(frame, 1, sizeof(frame), stdin) != sizeof(frame))
+      return 4;
+    if (useRef) {
+      if (!pass.read((char *)reference, sizeof(reference)))
+        return 5;
+      // Allow for subpixel antialiasing and slight motion of the final render.
+      for (int j = 0; j < H; j++)
+        for (int i = 0; i < W; i++) {
+          unsigned char v = reference[j][i];
+          if (v < 243 && i >= 5 && i < W - 5)
+            v = max(reference[j][i - 5], reference[j][i + 5]);
+          mask[j][i] = v;
+        }
+    }
+    // Edge-on panes enter frame behind a dark jamb. Follow the jamb
+    // on every scanline, including the sloping sill. Bright wall is outside.
+    if (n == 18 || n == 48 || n == 41) {
+      for (int j = 0; j < H; j++) {
+        bool inside = false;
+        for (int k = 0; k < 340; k++) {
+          int i = n == 18 ? 339 - k : W - 340 + k;
+          const auto p = frame[j][i].c;
+          if (p[1] < 88)
+            inside = true;
+          mask[j][i] = inside ? 255 : 0;
+        }
+      }
+    }
+    if (n == 48) {
+      // The bedside cabinet is also dark. Keep only pixels past the
+      // vertical frame and above the sloping dark sill.
+      for (int i = 1820; i < W; i++) {
+        bool above = false;
+        for (int j = H - 1; j >= 0; j--) {
+          if (frame[j][i].c[1] < 100)
+            above = true;
+          if (!above || !mask[240][i])
+            mask[j][i] = 0;
+        }
+      }
+    }
+    float t = float(f) / (count - 1), u = t * .32f + t * t * (3 - 2 * t) * .68f;
+    float x = mix(x0, x1, u), y = mix(y0, y1, u), yaw = atan2f(ty - y, tx - x);
+    float pan[W], vertical[W];
+    for (int i = 0; i < W; i++) {
+      float r = (2 * (i + .5f) / W - 1) * lens, angle = yaw + atanf(r);
+      float a = cosf(angle) + (x - x0) * scale,
+            b = sinf(angle) + (y - y0) * scale;
+      float s = .426f + .055f * (unit[0] - '0') + atan2f(b, a) / (2 * M_PI);
+      pan[i] = P * (s - floorf(s));
+      vertical[i] = .5625f * lens / sqrtf((1 + r * r) * (a * a + b * b));
+    }
+    for (int j = 0; j < H; j++)
+      for (int i = 0; i < W; i++) {
+        auto p = frame[j][i].c;
+        int r = p[0], g = p[1], b = p[2], lum = (r + 2 * g + b) >> 2;
+        float adj = grade[lum], shadow = 1 - ramp(45, 175, lum);
+        float out[] = {r + adj + .19f * (r - lum) - 3 * shadow,
+                       g + adj + .19f * (g - lum),
+                       b + adj + .19f * (b - lum) + 7 * shadow + 2};
+        if (floor >= 0 && lum > 160 && pane(n, i * .1f, j * .1f, u)) {
+          int m = (useRef || n == 18 || n == 48 || n == 41) ? mask[j][i] : 255;
+          if (useRef && m < 243 && j >= 5 && j < H - 5)
+            m = max(mask[j - 5][i], mask[j + 5][i]);
+          if (n == 10 && i > 1810)
+            m = 255;
+          bool soft = n == 4 || n == 17 || n == 18 || n == 29 || n == 37 ||
+                      n == 47 || n == 48;
+          float low = soft ? 152 : (n == 12 ? 208 : 192);
+          float high = soft ? 186 : (n == 6 || n == 10 ? 237 : 222);
+          float alpha = ramp(234, 248, m) * ramp(low, high, min({r, g, b})) *
+                        (1 - ramp(29, 43, r - b));
+          if (n == 29 && j > 500 && b < 193)
+            alpha *= ramp(180, 193, b);
+          if (n == 41)
+            alpha *= ramp(227, 242, b);
+          if (n == 18 || n == 48)
+            alpha *= 1 - ramp(11, 19, r - b);
+          if (n == 12)
+            alpha *= 1 - ramp(8, 16, r - b);
+          if (n == 4 && i > 1000 && j < 530 && r > 235)
+            alpha *= 1 - ramp(16, 24, r - b);
+          if (alpha > 0) {
+            float slope = (1 - 2 * (j + .5f) / H - shift) * vertical[i];
+            float v = .498f - .25f * atanf(slope + .093f * floor);
+            float py = clamp(v * Q, 0.f, float(Q - 2)), px = pan[i];
+            int a = int(px) % P, c = (a + 1) % P, h = int(py);
+            float fx = px - int(px), fy = py - h;
+            for (int k = 0; k < 3; k++) {
+              auto sample = [&](int l) {
+                return mix(pano[l][a].c[k], pano[l][c].c[k], fx);
+              };
+              float env = mix(sample(h), sample(h + 1), fy);
+              float glass = 55 + .84f * env + .08f * (lum - 220);
+              glass -= .52f * max(0.f, glass - 233);
+              out[k] = mix(out[k], glass, alpha);
+            }
+          }
+        }
+        for (int k = 0; k < 3; k++)
+          p[k] = clipChannel(out[k]);
+      }
+    if (fwrite(frame, 1, sizeof(frame), stdout) != sizeof(frame))
+      return 6;
+  }
+}

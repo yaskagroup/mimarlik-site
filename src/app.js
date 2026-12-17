@@ -12,6 +12,8 @@ import {
   Maximize,
   Minimize,
   RotateCcw,
+  Play,
+  Pause,
   Route,
   X,
   Check,
@@ -27,6 +29,8 @@ const icons = {
   Maximize,
   Minimize,
   RotateCcw,
+  Play,
+  Pause,
 
   Route,
   X,
@@ -151,7 +155,7 @@ let guided = false,
 const take = (id) =>
   id === "floor"
     ? floorFilm(house, floor)
-    : roomTake(plan(), unit, id, overhead);
+    : roomTake(plan(), unit, id, overhead, floor);
 const pad = (n) => String(n).padStart(2, "0");
 stage.innerHTML = '<div id="scene"></div><div id="ui"></div>';
 const ui = $("#ui");
@@ -177,7 +181,16 @@ const engine = overview($("#scene"), {
     selectLevel(hit.index, hit.floor);
   },
 });
-const player = roomPlayer($("#scene"), step, onRoomEnd);
+const player = roomPlayer($("#scene"), step, onRoomEnd, showPlayback);
+function showPlayback(paused) {
+  const button = $('[data-go="play-room"]');
+  if (!button) return;
+  button.disabled = false;
+  const label = paused ? "Video abspielen" : "Video pausieren";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.innerHTML = icon(paused ? "Play" : "Pause", 15);
+}
 function onRoomEnd(ended) {
   if (mode !== "room" || !guided) return;
   const next = nextIndoor();
@@ -401,7 +414,7 @@ function residence(originBox) {
   const switcher =
     room === "floor"
       ? ""
-      : `<div class="room-switch" role="group" aria-label="Raumansicht"><button data-go="top-view" aria-pressed="${overhead}">Draufsicht</button><button data-go="walk-view" aria-pressed="${!overhead}">3D-Video</button></div>`;
+      : `<div class="room-switch" role="group" aria-label="Raumansicht"><button data-go="top-view" aria-pressed="${overhead}">Draufsicht</button><button data-go="walk-view" aria-pressed="${!overhead}">3D-Video</button>${overhead ? "" : `<button data-go="play-room" disabled aria-label="Video laden">${icon("Play", 15)}</button>`}</div>`;
   ui.innerHTML =
     filters +
     `<div class="shade"></div>${locator()}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? names[house] : overhead ? "Modellschnitt" : "3D · Typengrundriss"}</small><h2>${room === "floor" ? levels[floor] : labels[room]}</h2></div>${switcher}<button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
@@ -424,7 +437,7 @@ function residence(originBox) {
       progress,
       guided && nextIndoor() ? take(nextIndoor()) : null,
     );
-  else player.focus(plan(), unit, room, originBox, progress, overhead);
+  else player.focus(plan(), unit, room, originBox, progress, overhead, floor);
 }
 document.onclick = (e) => {
   const b = e.target.closest("[data-go]"),
@@ -439,7 +452,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien und Beleuchtung sind vereinfacht. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -469,6 +482,10 @@ document.onclick = (e) => {
     ui.querySelectorAll(".filters summary")[
       ["Haus", "Etage", "Wohnung"].indexOf(key)
     ]?.focus({ preventScroll: true });
+    return;
+  }
+  if (a === "play-room") {
+    if (!player.toggle()) open("room", room);
     return;
   }
   if (a === "top-view" || a === "walk-view") {

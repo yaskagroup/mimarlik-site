@@ -1,8 +1,27 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { existsSync, openSync, closeSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import times from "../media/timing.json" with { type: "json" };
 import { filmZones } from "../src/film-zones.js";
 
+// The superseded reverse master is too large to include in Pages.
+let reversePath = "media/walk-1080-reverse.mp4";
+if (!existsSync(reversePath)) {
+  const dir = mkdtempSync(join(tmpdir(), "reel-test-"));
+  process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+  const archived = "74c313e:" + reversePath;
+  reversePath = join(dir, "reverse.mp4");
+  const fd = openSync(reversePath, "wx");
+  try {
+    execFileSync("git", ["show", archived], {
+      stdio: ["ignore", fd, "inherit"],
+    });
+  } finally {
+    closeSync(fd);
+  }
+}
 assert.equal(times[0], 0);
 assert.equal(times.at(-1), 2682);
 let tracked = 0;
@@ -17,7 +36,7 @@ times.forEach((f, i) => {
   }
 });
 console.log(tracked + " output frames with room tracking");
-for (const file of ["media/walk-1080.mp4", "media/walk-1080-reverse.mp4"]) {
+for (const file of ["media/walk-1080.mp4", reversePath]) {
   const {
     streams: [stream],
   } = JSON.parse(
@@ -87,7 +106,7 @@ function checkJoin(file, frame) {
 }
 for (const [frame] of joins) {
   checkJoin("media/walk-1080.mp4", frame);
-  checkJoin("media/walk-1080-reverse.mp4", times.length - 1 - frame);
+  checkJoin(reversePath, times.length - 1 - frame);
 }
 
 // Detect short freezes between camera moves even when the file clock reads 60 fps.
@@ -129,7 +148,7 @@ function checkCadence(file, reverse) {
   console.log(file, "terrace cadence passed");
 }
 checkCadence("media/walk-1080.mp4", false);
-checkCadence("media/walk-1080-reverse.mp4", true);
+checkCadence(reversePath, true);
 
 // The old master flashed a band of sunlight across a stationary wall.
 // Sample the same patch of plaster, away from both moving door frames.
@@ -174,7 +193,7 @@ function checkLighting(file, reverse) {
   assert.ok(Math.abs(after - before) < 40, "Hallway flash in " + file);
 }
 checkLighting("media/walk-1080.mp4", false);
-checkLighting("media/walk-1080-reverse.mp4", true);
+checkLighting(reversePath, true);
 
 // The previous master eased to an almost complete stop on BOTH sides of
 // the aerial join. Check motion through it, not just the absence of a cut.
@@ -219,13 +238,13 @@ function checkOrbit(file, frame) {
   );
 }
 checkOrbit("media/walk-1080.mp4", 2770);
-checkOrbit("media/walk-1080-reverse.mp4", times.length - 1 - 2770);
+checkOrbit(reversePath, times.length - 1 - 2770);
 
 // The orbit must retain its original studio backdrop in both directions.
 // Inspect the upper left throughout the rotating plan, including the return.
 for (const [file, reverse] of [
   ["media/walk-1080.mp4", false],
-  ["media/walk-1080-reverse.mp4", true],
+  [reversePath, true],
 ]) {
   const first = 876,
     last = 1162,

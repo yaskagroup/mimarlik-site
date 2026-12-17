@@ -12,3 +12,14 @@ __pycache__/
 
 /media/visit-forward.mp4
 /media/visit-back.mp4
+
+# Previous camera reels remain local and in the archive at 74c313e.
+/media/source/interior-*.mp4
+/media/walk-1080-reverse.mp4
+/media/rooms/*.mp4
+/media/rooms/*.webp
+!/media/rooms/approach-*.mp4
+!/media/rooms/approach-*.webp
+!/media/rooms/project-balcony.*
+!/media/rooms/project-garden.*
+!/media/rooms/project-dining.*
