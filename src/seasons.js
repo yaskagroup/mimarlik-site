@@ -101,6 +101,7 @@ const fragment = `
 precision highp float;
 varying vec2 uv;
 uniform sampler2D source, panes;
+uniform vec2 crop;
 uniform float season, night, exterior, t, hasPanes, snow;
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 float flakes(float frequency,float speed){
@@ -112,7 +113,7 @@ float flakes(float frequency,float speed){
  return (1.-smoothstep(.002,.023+z*.025,length(q)))*smoothstep(.55,.98,z);
 }
 void main(){
- vec3 c=texture2D(source,uv).rgb;
+ vec3 c=texture2D(source,(uv-.5)*crop+.5).rgb;
  float y=dot(c,vec3(.24,.68,.08));
  float chroma=max(c.g,c.r)-c.b;
  float green=c.g-c.r;
@@ -197,7 +198,15 @@ function setup(canvas) {
   gl.enableVertexAttribArray(pos);
   gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
   const uniform = {};
-  for (const name of ["season", "night", "exterior", "t", "snow", "hasPanes"])
+  for (const name of [
+    "season",
+    "night",
+    "exterior",
+    "t",
+    "snow",
+    "hasPanes",
+    "crop",
+  ])
     uniform[name] = gl.getUniformLocation(p, name);
   const mask = document.createElement("canvas");
   mask.width = 960;
@@ -232,6 +241,10 @@ function setup(canvas) {
       gl.activeTexture(gl.TEXTURE1);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
     }
+    // The turn surface includes the white margins of its container.
+    const ratio =
+      v instanceof HTMLCanvasElement ? (v.width * 9) / (v.height * 16) : 1;
+    gl.uniform2f(uniform.crop, Math.min(1, 1 / ratio), Math.min(1, ratio));
     gl.uniform1f(uniform.season, season);
     gl.uniform1f(uniform.night, +night);
     gl.uniform1f(uniform.exterior, outside);
@@ -323,7 +336,14 @@ export function installWeather(stage) {
             ? panes[Math.min(idx, 5430 - idx)]
             : null
         : null;
-    const current = flakes ? Math.floor(now / 33) : Math.round(t * 60);
+    const turn =
+      !home && room.querySelector("canvas:not(.weather-layer):not([hidden])");
+    if (turn && turn.width && turn.height) v = turn;
+    const current = turn
+      ? now
+      : flakes
+        ? Math.floor(now / 33)
+        : Math.round(t * 60);
     if (v === previous && current === stamp && !layer.hidden) return;
     previous = v;
     stamp = current;
