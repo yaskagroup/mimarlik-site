@@ -148,7 +148,7 @@ export function roomPlayer(scene, step, finished, playback) {
     if (canvas.hidden || !heldFrame || reducedMotion.matches) return complete();
     cancelTurn = cameraTurn(canvas, video, direction, complete);
   }
-  function show(key, progress, next) {
+  function show(path, progress, next) {
     layer.dataset.mode = "floor";
     cancel();
     const id = task;
@@ -157,10 +157,12 @@ export function roomPlayer(scene, step, finished, playback) {
     current = null;
     layer.hidden = video.hidden = false;
     canvas.hidden = !held;
-    load("media/rooms/" + key + ".mp4?v=38");
+    load(path + ".mp4?v=38");
     video.loop = false;
     if (held) video.onplaying = () => reveal(id);
-    video.poster = "media/rooms/" + key + ".webp?v=38";
+    video.poster = path + ".webp?v=38";
+    video.onplay = () => playback(false);
+    video.onpause = () => playback(true);
     video.currentTime = 0;
     prime(next);
     video.onended = () => finished(true);
@@ -500,20 +502,5 @@ export function roomPlayer(scene, step, finished, playback) {
     } else video.pause();
     return true;
   }
-  function suspend() {
-    const id = task;
-    let restart = !video.paused;
-    function hold() {
-      restart = true;
-      video.pause();
-    }
-    video.addEventListener("play", hold);
-    video.pause();
-    return () => {
-      video.removeEventListener("play", hold);
-      if (restart && id === task && !video.ended)
-        video.play().catch(() => playback(true));
-    };
-  }
-  return { hide, show, focus, toggle, suspend };
+  return { hide, show, focus, toggle };
 }

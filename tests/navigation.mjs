@@ -32,7 +32,7 @@ assert.equal(openingTime(3.2), 34 / 60);
 assert.equal(openingTime(6.4), 0);
 assert.ok(Math.abs(openingTime(1.6) - openingTime(4.8)) < 1e-9);
 assert.equal(travelTarget(5, 6, -0.3), 4.7);
-assert.equal(travelTarget(5, 5.6, 8), 6.08);
+assert.equal(travelTarget(5, 5.6, 8), 8.2);
 assert.ok(travelTarget(5, 5, 0.001) > 5);
 const halfStep = playbackSpeed(1, 0.84, 1000 / 120);
 assert.ok(
@@ -42,6 +42,11 @@ assert.ok(
 );
 assert.ok(playbackSpeed(1, 0.84, 16, 1) < 1);
 assert.ok(playbackSpeed(0.02, 1, 16) < 1);
+let rate = 1.2;
+for (let i = 0; i < 10; i++) rate = playbackSpeed(2, rate, 1000 / 60);
+assert.ok(rate > 3.5 && rate <= 3.8);
+assert.ok(playbackSpeed(0.1, rate, 16) < rate);
+assert.equal(travelTarget(8, 10, -1), 7);
 const gesture = wheelGesture();
 const wheel = (time, deltaY, extra = {}) =>
   gesture({ deltaY, deltaX: 0, deltaMode: 0, ...extra }, time, 740);

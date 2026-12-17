@@ -4,14 +4,14 @@ export function openingTime(seconds) {
   return (17 / 60) * (1 - Math.cos((2 * Math.PI * seconds) / 6.4));
 }
 
-export const manualSpeed = 1.35;
+export const manualSpeed = 3.8;
 export function travelTarget(position, target, amount) {
   const sign = Math.sign(amount);
   const queued = Math.max(0, (target - position) * sign);
   // Small trackpad events accumulate without repeatedly adding a minimum
   // step. A reversal immediately discards momentum in the other direction.
   const travel = Math.max(0.055, queued + Math.abs(amount));
-  return position + sign * Math.min(1.08, travel);
+  return position + sign * Math.min(3.2, travel);
 }
 
 export function playbackSpeed(
@@ -22,8 +22,8 @@ export function playbackSpeed(
 ) {
   // Limit acceleration by wall time, independent of display refresh rate.
   // Brake over the last few frames without crawling towards a stop.
-  const t = Math.min(1, Math.abs(distance) / 0.24);
-  const goal = 0.52 + (ceiling - 0.52) * t * t * (3 - 2 * t);
-  const change = 1 - Math.exp(-Math.min(60, elapsedMs) / 62);
+  const t = Math.min(1, Math.abs(distance) / 0.56);
+  const goal = 0.78 + (ceiling - 0.78) * t * t * (3 - 2 * t);
+  const change = 1 - Math.exp(-Math.min(60, elapsedMs) / 48);
   return previous + (goal - previous) * change;
 }

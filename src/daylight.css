@@ -131,10 +131,10 @@ dialog .circle,
   display: none;
 }
 #stage.home[data-phase="finish"] {
-  --dock: clamp(156px, 21svh, 210px);
+  --dock: clamp(224px, 28svh, 252px);
 }
 #stage .house-index {
-  bottom: 50px;
+  bottom: 123px;
 }
 .house-column h2 {
   font-size: clamp(25px, 2.4vw, 43px);
@@ -256,9 +256,6 @@ dialog .circle,
   #stage .house-column h2 {
     font-size: 18px;
   }
-  #stage.home[data-phase="finish"] {
-    --dock: 182px;
-  }
   #stage.room .room-info h2 {
     font-size: clamp(21px, 5.8vw, 32px);
   }
@@ -314,10 +311,10 @@ dialog .circle,
     --dock: 46px;
   }
   #stage.home[data-phase="finish"] {
-    --dock: 108px;
+    --dock: 148px;
   }
   #stage .house-index {
-    bottom: 32px;
+    bottom: 78px;
   }
   #stage .house-column h2 {
     font-size: 19px;
@@ -727,211 +724,84 @@ body:has(#stage.home[data-phase="opening"]) header {
   place-items: center;
 }
 
-#utilities [data-go="surroundings"] {
+.weather {
+  position: relative;
+  font-size: 13px;
+  color: #191c18;
+}
+.weather summary {
   display: flex;
+  list-style: none;
   align-items: center;
   gap: 7px;
-  padding: 0 8px;
-  height: 36px;
-  font-size: 13px;
-  color: var(--ink-studio);
-}
-#utilities [data-go="surroundings"]:hover {
-  background: #f0f2ef;
-}
-dialog.surroundings {
-  width: min(94vw, calc((100dvh - 170px) * 16 / 9), 1600px);
-  max-width: 96vw;
-  max-height: 98dvh;
-  padding: 0;
-  border: none;
-  background: white;
-  color: var(--ink-studio);
-}
-.landscape-header,
-.landscape-films,
-.landscape-films button,
-.landscape-header button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.landscape-header {
-  height: 60px;
-  justify-content: space-between;
-  padding: 0 15px 0 23px;
-}
-.landscape-header h2 {
-  margin: 0 auto 0 0;
-  font:
-    400 30px/1 Georgia,
-    serif;
-  letter-spacing: -0.05em;
-}
-.landscape-header button {
-  width: 38px;
-  height: 38px;
-}
-.landscape-screen {
-  aspect-ratio: 16/9;
-  background: #191c18;
-  position: relative;
-}
-.landscape-screen video {
   cursor: pointer;
-  border: 0;
-  padding: 0;
-  max-width: none;
-  max-height: none;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 6px;
 }
-.landscape-header button:not([hidden]):hover {
-  background: #eef0eb;
-}
-.landscape-header button:focus-visible,
-.landscape-films button:focus-visible {
-  outline: 1px dotted currentColor;
-  outline-offset: -4px;
-}
-.landscape-header button[hidden] {
+.weather summary::-webkit-details-marker {
   display: none;
 }
-.landscape-screen input {
-  appearance: none;
+.weather summary:hover,
+.weather[open] summary {
+  background: #f0f2ef;
+}
+.weather-options {
   position: absolute;
-  z-index: 1;
-  left: 0;
-  bottom: -7px;
-  width: 100%;
+  max-height: calc(100dvh - var(--bar) - 16px);
+  overflow: auto;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 204px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #20271e1c;
+}
+#utilities .weather-options button {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
   margin: 0;
-  height: 16px;
-  background: linear-gradient(to right, #181b17 var(--progress, 0%), #dee0dc 0)
-    center / 100% 3px no-repeat;
-  cursor: pointer;
+  width: 100%;
+  height: 36px;
+  gap: 10px;
+  padding: 0 10px;
+  justify-content: flex-start;
+  border-radius: 6px;
+  color: #494e49;
 }
-.landscape-screen input::-webkit-slider-thumb {
-  appearance: none;
-  width: 10px;
-  height: 10px;
-  background: #181b17;
-  border-radius: 50%;
-  opacity: 0;
+#utilities .weather-options button:hover {
+  background: #f5f6f4;
 }
-.landscape-screen input:is(:hover, :focus-visible)::-webkit-slider-thumb {
-  opacity: 1;
+#utilities .weather-options button[aria-pressed="true"] {
+  color: #141713;
+  background: #eef1ec;
 }
-.landscape-screen input::-moz-range-thumb {
-  background: #181b17;
-  border: none;
-  height: 8px;
-  width: 8px;
-}
-.landscape-screen p {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  height: fit-content;
-  text-align: center;
-  color: white;
-  background: #191c18;
-  padding: 16px;
-}
-.landscape-screen button {
-  text-decoration: underline;
-}
-.landscape-films {
-  padding: 0 3%;
-  gap: 4%;
-  border-bottom: 1px solid var(--line);
-}
-.landscape-films button {
-  padding: 0 4px;
-  gap: 7px;
-  color: #646963;
-  min-height: 52px;
-  font:
-    600 14px Manrope,
-    sans-serif;
-  border-bottom: 2px solid transparent;
-}
-.landscape-films button:is(:hover, [aria-pressed="true"]) {
-  color: #171a17;
-}
-.landscape-films button[aria-pressed="true"] {
-  border-color: currentColor;
-}
-dialog .landscape-note {
-  justify-content: center;
-  line-height: 1.4;
-  text-align: center;
-  font-size: 12px;
-  color: #636862;
-  margin: 12px 6px;
+.weather-options button svg:nth-child(2) {
+  margin-left: auto;
 }
 @media (max-width: 1050px) {
-  #utilities [data-go="surroundings"] span {
+  .weather summary span,
+  .weather summary svg:last-child {
     display: none;
   }
-  #utilities [data-go="surroundings"] {
-    padding: 0 5px;
+  .weather summary {
+    padding: 0 6px;
   }
 }
-@media (max-width: 710px), (max-height: 550px) {
-  .landscape-films {
-    gap: 0;
-    padding: 0;
-  }
-  .landscape-films button {
-    flex: 1;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 11px;
-    min-height: 54px;
-    padding: 0;
-  }
-  dialog .landscape-note {
-    font-size: 10px;
-  }
-  .landscape-header {
-    height: 46px;
-    padding: 0 6px 0 14px;
-  }
-  .landscape-header h2 {
-    font-size: 24px;
+@media (max-width: 680px) {
+  #utilities .weather summary {
+    padding: 0 4px;
   }
   #utilities {
     gap: 1px;
   }
-}
-@media (max-height: 550px) and (orientation: landscape) {
-  dialog.surroundings {
-    width: min(96vw, calc((97dvh - 46px) * 16 / 9));
-  }
-  .landscape-note,
-  .landscape-header h2,
-  .landscape-films svg {
-    display: none;
-  }
-  .landscape-header {
-    position: absolute;
-    right: 6px;
-    top: 6px;
-    z-index: 2;
-    padding: 0;
-    height: auto;
-  }
-  .landscape-header button {
-    background: #fff;
-    border-radius: 50%;
-    height: 32px;
-    width: 32px;
-  }
-  .landscape-films button {
-    min-height: 42px;
+  .weather-options {
+    position: fixed;
+    top: calc(var(--bar) - 3px);
+    right: 12px;
   }
 }
 @media (max-width: 510px) {
@@ -950,5 +820,118 @@ dialog .landscape-note {
   }
   header #utilities .circle {
     width: 23px;
+  }
+}
+#stage .levels button[aria-pressed="true"] {
+  box-shadow: inset 0 2px currentColor;
+  font-weight: 800;
+}
+.apartments {
+  position: absolute;
+  bottom: 46px;
+  left: var(--pad);
+  right: var(--pad);
+  border-block: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 3vw, 58px);
+  height: 70px;
+  font-size: 13px;
+}
+.selected-level {
+  font-weight: 650;
+  min-width: 18%;
+}
+#stage .apartments button {
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  white-space: nowrap;
+  font-size: inherit;
+}
+#stage .apartments .to-plan {
+  margin-left: auto;
+}
+.apartments img {
+  width: 72px;
+  height: 100%;
+  object-fit: cover;
+}
+.apartments button:is(:hover, :focus-visible, [aria-pressed="true"]) img {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+.apartments button[aria-pressed="true"] {
+  font-weight: 800;
+}
+@media (max-width: 1050px) {
+  .apartments {
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .selected-level {
+    display: none;
+  }
+  #stage .apartments .to-plan {
+    margin-left: 0;
+  }
+}
+@media (max-width: 840px) {
+  .apartments button:not(.to-plan) svg {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  #stage .apartments button {
+    height: auto;
+    gap: 5px;
+    flex-direction: column;
+  }
+  .apartments img {
+    width: clamp(48px, 14vw, 86px);
+    height: clamp(26px, 8vw, 42px);
+  }
+  .apartments button:not(.to-plan) svg {
+    display: none;
+  }
+  .apartments {
+    font-size: 11px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #stage.home[data-phase="finish"] {
+    --dock: 270px;
+  }
+  #stage .house-index {
+    bottom: 128px;
+  }
+  #stage .apartments {
+    bottom: 46px;
+    height: 79px;
+  }
+  #stage .levels button[aria-pressed="true"] {
+    box-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  #stage .apartments {
+    bottom: 32px;
+    height: 42px;
+  }
+  #stage .apartments button {
+    height: 28px;
+    flex-direction: row;
+  }
+  .apartments img {
+    width: 46px;
+    height: 26px;
+  }
+  .apartments button:not(.to-plan) svg {
+    display: none;
   }
 }

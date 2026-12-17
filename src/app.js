@@ -1,4 +1,4 @@
-import { surroundingsButton, surroundings } from "./seasons.js";
+import { seasonFilm, weatherMenu } from "./seasons.js";
 import { houses, names, plans, source } from "./plans";
 import { overview } from "./overview";
 import { apartmentRooms, roomPlayer, roomTake } from "./rooms";
@@ -87,15 +87,16 @@ function home() {
             .join("")}</div></div>`,
       )
       .join("")}</div>
+     <div class="apartments" role="group" hidden></div>
      <button class="again" data-go="replay" hidden>${icon("RotateCcw", 14)} Rundgang wiederholen</button>
-     <button class="again neighbourhood" data-go="surroundings" aria-haspopup="dialog" hidden>Umgebung ${icon("ArrowUpRight", 14)}</button>`;
+     <button class="again neighbourhood" data-go="surroundings" hidden>Jahreszeiten ${icon("ArrowUpRight", 14)}</button>`;
   progressBar = $(".film-track div");
   scrubber = $(".film-track input");
   scrubber.oninput = () => engine.scrub(scrubber.valueAsNumber / 10000);
   for (const button of ui.querySelectorAll(".levels button")) {
     const [, h, f] = button.dataset.go.split("-");
     button.onpointerenter = button.onfocus = () => engine.light(+h, +f);
-    button.onpointerleave = button.onblur = () => engine.light();
+    button.onpointerleave = button.onblur = () => engine.light(house, floor);
   }
   playControl = $('[data-go="explore"]');
 }
@@ -104,7 +105,8 @@ function setPhase(next) {
   stage.dataset.phase = next;
   const done = next === "finish";
   $(".opening-title").hidden = done;
-  if (done) history.replaceState(null, "", "?tour=finish");
+  $(".apartments").hidden = !done;
+  if (done) showApartments();
   else if (new URLSearchParams(location.search).get("tour") === "finish")
     history.replaceState(null, "", location.pathname);
   $(".house-index").hidden = !done;
@@ -135,6 +137,9 @@ document.addEventListener("focusin", (e) => {
   if (open && !open.contains(e.target)) open.open = false;
 });
 const params = new URLSearchParams(location.search);
+let season = seasonFilm(
+  params.get("time") === "night" ? "evening" : params.get("season"),
+);
 let house = 0,
   floor = 0,
   unit = 1,
@@ -144,19 +149,58 @@ const storeys = () => Object.values(houses[house].floors);
 const plan = () => source(house, floor);
 const rooms = () => apartmentRooms(plan(), unit);
 const route = () => itinerary(house, floor, unit);
+function selectionParams() {
+  const query = new URLSearchParams({ house: names[house], floor, unit });
+  if (season) query.set("season", season.key);
+  return query;
+}
+function showApartments() {
+  const query = selectionParams();
+  query.set("tour", "finish");
+  history.replaceState(null, "", "?" + query);
+  const panel = $(".apartments");
+  const where = names[house] + " · " + levels[floor];
+  panel.setAttribute("aria-label", where);
+  for (const button of ui.querySelectorAll(".levels button")) {
+    button.setAttribute(
+      "aria-pressed",
+      button.dataset.go === "level-" + house + "-" + floor,
+    );
+  }
+  engine.light(house, floor);
+  panel.innerHTML =
+    `<div class="selected-level">${where}</div>` +
+    (plan() === 29
+      ? '<button data-go="visit-floor">Nur Außenansicht ' +
+        icon("ArrowUpRight", 15) +
+        "</button>"
+      : plans[plan()].units
+          .map(
+            (_, j) =>
+              `<button data-go="flat-${j + 1}" aria-label="${where} · Wohnung ${j + 1} · Raumtour" aria-pressed="${j + 1 === unit}">${thumbnail(plan(), j + 1, "living", floor)}<span>Whg. ${pad(j + 1)}</span>${icon("ArrowUpRight", 14)}</button>`,
+          )
+          .join("") +
+        `<button class="to-plan" data-go="plan" aria-label="Grundriss öffnen">${icon("Map", 16)}<span>Grundriss</span></button>`);
+}
+function enterApartment() {
+  overhead = false;
+  open("room", route()[1] ?? "floor", true);
+}
 function selectLevel(index, level) {
   ({ house, floor, unit } = selection(
     index,
     level,
     index === house ? unit : 1,
   ));
+  if (mode === "room") return enterApartment();
+  if (mode === "home") return phase === "finish" ? showApartments() : finish();
   open("plan", "living");
 }
 let guided = false,
   overhead = params.get("view") === "plan";
 const take = (id) =>
   id === "floor"
-    ? floorFilm(house, floor)
+    ? (season?.path ?? "media/rooms/" + floorFilm(house, floor))
     : roomTake(plan(), unit, id, overhead, floor);
 const pad = (n) => String(n).padStart(2, "0");
 stage.innerHTML = '<div id="scene"></div><div id="ui"></div>';
@@ -195,6 +239,18 @@ function showPlayback(paused) {
 }
 function onRoomEnd(ended) {
   if (mode !== "room" || !guided) return;
+  // Keep the menu stable while a visitor is choosing a new floor or flat.
+  const menu = ui.querySelector(".filters details[open]");
+  if (ended && menu) {
+    menu.addEventListener(
+      "toggle",
+      () => {
+        if (menu.isConnected && !menu.open) onRoomEnd(true);
+      },
+      { once: true },
+    );
+    return;
+  }
   const next = nextIndoor();
   if (ended && next) return open("room", next, true);
   stopGuide();
@@ -207,7 +263,7 @@ function stopGuide() {
   guided = false;
   ui.querySelector(".take-progress")?.remove();
   const url = new URL(location.href);
-  url.searchParams.delete("auto");
+  url.searchParams.set("auto", "0");
   history.replaceState(null, "", url);
   refreshToggle();
 }
@@ -241,7 +297,7 @@ function header() {
     .map(([id, name]) => '<button data-go="' + id + '">' + name + "</button>")
     .join("");
   $("#utilities").innerHTML =
-    surroundingsButton() +
+    weatherMenu(season) +
     btn("info", "Info", "Projektinformationen") +
     btn(
       "full",
@@ -259,6 +315,7 @@ function refreshToggle() {
       (guided ? " Tour beenden" : plan() === 29 ? " Wiederholen" : " Raumtour");
 }
 function open(next, id = room, auto, start) {
+  if (id === "floor") overhead = false;
   if (next === "room" && !take(id)) next = "plan";
   const advance =
     auto ??
@@ -278,16 +335,15 @@ function open(next, id = room, auto, start) {
 
   stage.className = mode;
   if (mode !== "home") {
-    const query = new URLSearchParams({ house: names[house], floor, unit });
+    const query = selectionParams();
     if (mode === "plan") query.set("plan", "1");
     else {
       query.set("room", room);
       if (overhead) query.set("view", "plan");
-      if (guided) query.set("auto", "1");
+      if (guided || !overhead) query.set("auto", guided ? "1" : "0");
     }
     history.replaceState(null, "", "?" + query);
-  } else if (from !== "home")
-    history.replaceState(null, "", location.pathname);
+  } else if (from !== "home") history.replaceState(null, "", location.pathname);
   if (mode !== "room") player.hide();
   if (mode === "home") {
     home();
@@ -304,7 +360,7 @@ function step(d) {
   const next = list[list.indexOf(room) + d];
   if (next) return open("room", next);
   if (d < 0) return open("plan");
-  if (guided) stopGuide();
+  return finish();
 }
 function finish() {
   if (mode !== "home") open("home", room, false, "finish");
@@ -379,7 +435,7 @@ function locator() {
       Object.entries(flat)
         .map(([key, points]) => {
           if (j + 1 !== unit)
-            return `<polygon class="other" points="${points}"/>`;
+            return `<g role="button" tabindex="0" data-go="visit-${key}" data-unit="${j + 1}" aria-label="Whg. ${j + 1} · ${labels[key]}"><title>Whg. ${j + 1} · ${labels[key]}</title><polygon class="other" points="${points}"/></g>`;
           const [x, y] = camera(id, unit, key);
           return `<g data-go="visit-${key}" role="button" tabindex="0" aria-label="${labels[key]}" aria-pressed="${key === room}">
       <title>${labels[key]}</title><polygon points="${points}"/>
@@ -411,22 +467,34 @@ function residence(originBox) {
           unit - 1,
         )
   }</div>`;
+  const outside = season;
+  const floorTitle = outside ? outside.title : levels[floor];
   const buttons = list
-    .map((id, j) =>
-      mode === "plan"
-        ? `<button class="room-choice" data-go="visit-${id}">${labels[id]}${take(id) ? "" : " · nur im Plan"}</button>`
-        : `<button class="room-choice" data-go="visit-${id}" aria-label="${labels[id]}" aria-pressed="${mode === "room" && id === room}">${id === "floor" ? `<img src="media/rooms/${take(id)}.webp?v=38" alt="">` : thumbnail(plan(), unit, id, floor)}<span>${pad(j + 1)}</span>${labels[id]}${icon("ArrowUpRight", 15)}</button>`,
-    )
+    .map((id, j) => {
+      const title = id === "floor" && outside ? outside.title : labels[id];
+      if (mode === "plan")
+        return `<button class="room-choice" data-go="visit-${id}">${title}${take(id) ? "" : " · nur im Plan"}</button>`;
+      const preview =
+        id === "floor"
+          ? `<img src="${take(id)}.webp?v=38" alt="">`
+          : thumbnail(plan(), unit, id, floor);
+      return `<button class="room-choice" data-go="visit-${id}" aria-label="${title}" aria-pressed="${id === room}">${preview}<span>${pad(j + 1)}</span>${title}${icon("ArrowUpRight", 15)}</button>`;
+    })
     .join("");
   if (mode === "plan") return showFloor(filters, buttons);
   const switcher =
     room === "floor"
-      ? ""
+      ? `<div class="room-switch"><button data-go="play-room" disabled aria-label="Video laden">${icon("Play", 15)}</button></div>`
       : `<div class="room-switch" role="group" aria-label="Raumansicht"><button data-go="top-view" aria-pressed="${overhead}">Draufsicht</button><button data-go="walk-view" aria-pressed="${!overhead}">3D-Video</button>${overhead ? "" : `<button data-go="play-room" disabled aria-label="Video laden">${icon("Play", 15)}</button>`}</div>`;
   ui.innerHTML =
     filters +
-    `<div class="shade"></div>${locator()}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? names[house] : overhead ? "Modellschnitt" : "3D · Typengrundriss"}</small><h2>${room === "floor" ? levels[floor] : labels[room]}</h2></div>${switcher}<button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
-  $('[data-go="next"]').disabled = i === list.length - 1;
+    `<div class="shade"></div>${locator()}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? (outside ? "Umgebung" : names[house]) : overhead ? "Modellschnitt" : "3D · Typengrundriss"}</small><h2>${room === "floor" ? floorTitle : labels[room]}</h2></div>${switcher}<button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
+  if (i === list.length - 1) {
+    const last = $('[data-go="next"]');
+    last.setAttribute("aria-label", "Zur Wohnungsauswahl");
+    last.title = "Zur Wohnungsauswahl";
+    last.innerHTML = icon("ArrowUpRight", 17);
+  }
   if (!i) $('[data-go="prev"]').setAttribute("aria-label", "Zum Grundriss");
   refreshToggle();
   const chosen = $(".room-choice[aria-pressed=true]");
@@ -452,7 +520,22 @@ document.onclick = (e) => {
     a = b?.dataset.go;
   if (e.target === dialog || a === "close") return dialog.close();
   if (!a) return;
-  if (a === "surroundings") return landscape.open();
+  if (a === "surroundings") {
+    $(".weather").open = true;
+    $(".weather summary").focus();
+    return;
+  }
+  if (a.startsWith("season-")) {
+    season = seasonFilm(a.slice(7));
+    header();
+    startGuide();
+    $(".weather summary").focus({ preventScroll: true });
+    return;
+  }
+  if (a.startsWith("flat-")) {
+    unit = Number(a.slice(5));
+    return enterApartment();
+  }
 
   if (a === "finish") return finish();
   if (a.startsWith("level-")) {
@@ -461,7 +544,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Im Projektfilm führt der zweite Besuch ins 2. OG des Mittelhauses (Beispielwohnung 02). Unter „Umgebung“ zeigen fünf Filme die Nachbarschaft im Lauf der Jahreszeiten und am Abend. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Im Projektfilm führt der zweite Besuch ins 2. OG des Mittelhauses (Beispielwohnung 02). Wählen Sie oben eine Jahreszeit oder den Abend. Nach der Außenaufnahme beginnt die Raumtour der gewählten Wohnung bei Tageslicht. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -480,7 +563,8 @@ document.onclick = (e) => {
       value = Number(n);
     if (key === "Wohnung") {
       unit = value + 1;
-      open("plan", "living");
+      if (mode === "room") enterApartment();
+      else open("plan", "living");
     } else
       selectLevel(
         key === "Haus" ? value : house,
@@ -509,11 +593,6 @@ document.onclick = (e) => {
   if (a === "prev" || a === "next") return step(a === "prev" ? -1 : 1);
   if (a === "auto") return guided ? stopGuide() : startGuide();
   if (a === "room") return mode === "room" ? open("room", room) : startGuide();
-  if (a === "plan" && mode === "home" && phase !== "finish") {
-    house = 0;
-    floor = 0;
-    unit = 1;
-  }
   if (a === "home" || a === "plan") return open(a);
   if (a === "tour") {
     if (mode !== "home") return open("home", room, false, "full");
@@ -621,16 +700,7 @@ document.onkeydown = (e) => {
   }
 };
 header();
-const landscape = surroundings(dialog, () => {
-  if (mode === "home") return engine.suspend();
-  return player.suspend();
-});
-if (
-  params.has("room") ||
-  params.has("plan") ||
-  params.has("house") ||
-  params.has("floor")
-) {
+if (params.has("house") || params.has("floor") || params.has("unit")) {
   const idx = houses.findIndex(
     (h) =>
       h.name.toLowerCase().replace("ß", "ss") ===
@@ -645,11 +715,19 @@ if (
     plans[plan()].units.length,
     Math.max(1, parseInt(params.get("unit")) || 1),
   );
+}
+if (params.has("room") || params.has("plan")) {
   open(
     params.has("room") ? "room" : "plan",
     params.get("room"),
     params.has("auto") ? params.get("auto") === "1" : undefined,
   );
+} else if (params.get("tour") === "finish" && params.has("house")) {
+  open("home", room, false, "finish");
+} else if (season) {
+  startGuide();
+} else if (params.has("house") || params.has("floor")) {
+  open("plan");
 } else {
   const start = params.get("tour");
   open(
@@ -673,4 +751,3 @@ if (
       : null,
   );
 }
-landscape.start();

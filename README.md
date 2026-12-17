@@ -64,7 +64,9 @@ PREVIEW_OUTPUT="$work/out" bash scripts/room-previews.sh "$work/out/12-living.mp
 
 ### Çevre filmleri
 
-**Umgebung** menüsü dört mevsim ile akşam için ayrı 1080p dış çekimleri açar. `?season=winter` ile kış filmi açılır. Diğer seçenekler `spring`, `summer`, `autumn` ve `evening` değerleridir. Eski bağlantılardaki `time=night` akşam filmine yönlendirir. Ana tur ve odalar kendi ışıklarını korur. Kamera rotaları ve komşu yapıların yerleşimi temsilidir.
+**Jahreszeit** açılır menüsünden bir mevsim veya akşam seçildiğinde önce ilgili 1080p çevre filmi, ardından seçili dairenin gün ışığında çekilmiş oda videoları oynar. `?season=winter` ile kış turu açılır. Diğer seçenekler `spring`, `summer`, `autumn` ve `evening` değerleridir. Eski bağlantılardaki `time=night` akşam filmine yönlendirir. Kamera rotaları ve komşu yapıların yerleşimi temsilidir.
+
+**Häuser** ekranında cepheden veya listeden katı, ardından önizlemeden daireyi seçin. Örneğin `?tour=finish&house=Mittelhaus&floor=2&unit=2&season=winter` seçimi geri yükler. Aynı adresi `tour=finish` olmadan açmak, kış filminden seçili daireye geçer. Straßenhaus çatı katında yalnızca dış görünüm bulunur.
 
 Kling 3.0 Omni Pro filmlerinin sunum kopyalarını ve kapaklarını oluşturmak için `bash scripts/season-films.sh /path/to/{spring,summer,autumn,winter,evening}.mp4` komutunu kullanın. Bu adım ffmpeg ile cwebp gerektirir. `npm run test:seasons` her filmin zamanlamasını, boyutlarını ve hareketini denetler.
 

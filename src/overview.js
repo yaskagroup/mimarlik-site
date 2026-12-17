@@ -46,7 +46,6 @@ export function overview(el, events) {
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   let retry,
     reverseRequested = false;
-  let suspended = false;
   let active = false,
     frame = -1,
     chapter = -1,
@@ -65,8 +64,6 @@ export function overview(el, events) {
   const players = new Map();
   let lastFrame = 0,
     rate = 1,
-    ceiling = 1,
-    fastFrames = 0,
     idle = false;
   const preview = document.createElement("video");
   preview.muted =
@@ -83,7 +80,7 @@ export function overview(el, events) {
     preview.hidden = true;
   }
   function idlePlayback() {
-    if (!idle || suspended) return;
+    if (!idle) return;
     if (reduced.matches || document.hidden) {
       preview.pause();
       preview.hidden = true;
@@ -200,7 +197,6 @@ export function overview(el, events) {
   }
   function update(now) {
     tick = 0;
-    if (suspended) return;
     if (
       !active ||
       failed ||
@@ -281,17 +277,9 @@ export function overview(el, events) {
     {
       if (auto) rate = 1;
       else {
-        if (!lastFrame || now - lastFrame > 130 || video.paused) rate = 0.84;
-        // A 60 fps source at 1.35x needs 81 display frames per second.
-        // Unlock that rate only after sustained high-refresh rendering.
+        if (!lastFrame || now - lastFrame > 130 || video.paused) rate = 1.2;
         const elapsed = lastFrame ? now - lastFrame : 16;
-        if (lastFrame && elapsed < 12.3) {
-          if (++fastFrames >= 5) ceiling = manualSpeed;
-        } else if (lastFrame && elapsed > 14) {
-          fastFrames = 0;
-          ceiling = 1;
-        }
-        rate = playbackSpeed(diff, rate, elapsed, ceiling);
+        rate = playbackSpeed(diff, rate, elapsed);
       }
       lastFrame = now;
       if (
@@ -543,7 +531,7 @@ export function overview(el, events) {
       e.altKey ||
       e.metaKey ||
       e.ctrlKey ||
-      e.target.closest?.("details[open],input")
+      e.target.closest?.("details,input")
     )
       return;
     if (e.key === " " && !e.target.closest("button")) {
@@ -584,16 +572,6 @@ export function overview(el, events) {
         p.path.classList.toggle("lit", p.index === h && p.floor === f);
     },
     advance,
-    suspend() {
-      suspended = true;
-      preview.pause();
-      visible?.video.pause();
-      return () => {
-        suspended = false;
-        if (idle) idlePlayback();
-        else schedule();
-      };
-    },
     show(mode, start) {
       cancelPreview();
 
