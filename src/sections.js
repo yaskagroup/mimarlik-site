@@ -84,7 +84,18 @@ export const modelURL = (id) => `media/source/house-${modelIndex(id)}.webp`;
 export const modelMovie = (id, unit) =>
   `media/source/tour-${modelIndex(id)}-${unit}.mp4`;
 export const segment = 2;
-export const roomSeconds = 4;
+export function roomSeconds(key) {
+  return ["bath", "bed2", "bed3"].includes(key) ? 3 : 4;
+}
+
+// The interior reels keep the original 24 fps shot lengths.
+export function shotRange(keys, index, overhead = false) {
+  const seconds = overhead ? segment : roomSeconds(keys[index]);
+  const start = overhead
+    ? index * segment
+    : keys.slice(0, index).reduce((sum, key) => sum + roomSeconds(key), 0);
+  return { start, seconds, end: start + seconds };
+}
 export const interiorMovie = (id, unit) =>
   `media/source/interior-${modelIndex(id)}-${unit}.mp4`;
 export function camera(id, unit, key) {
@@ -103,5 +114,5 @@ export function plate(id, key, content = "", box = "0 0 500 500") {
   return `<svg class="plate" preserveAspectRatio="${key === "thumbnail" ? "xMidYMid slice" : "xMidYMid meet"}" viewBox="${box}" ${content ? 'aria-label="Typengrundriss aus iç.max"' : 'aria-hidden="true"'}><image width="500" height="500" href="${modelURL(id)}"/>${content}</svg>`;
 }
 export function thumbnail(id, unit, key) {
-  return `<img alt="" src="media/source/previews/${modelIndex(id)}${unit}-${key}.webp">`;
+  return `<img alt="" src="media/source/previews/${modelIndex(id)}${unit}-${key}.webp?v=30">`;
 }

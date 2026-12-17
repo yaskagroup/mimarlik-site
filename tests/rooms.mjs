@@ -9,6 +9,7 @@ import {
   modelURL,
   segment,
   roomSeconds,
+  shotRange,
   interiorMovie,
   thumbnail,
 } from "../src/sections.js";
@@ -54,7 +55,7 @@ for (const h of houses)
       assert.match(movie, /^media\/source\/tour-[012]-[1-4]\.mp4$/);
       for (const k of keys) {
         const preview = thumbnail(plan, i + 1, k).match(/src="([^"]+)"/)?.[1];
-        assert(preview && existsSync(preview), preview);
+        assert(preview && existsSync(preview.split("?")[0]), preview);
         previews.add(preview);
         assert.equal(roomTake(plan, i + 1, k, true), movie);
         assert.equal(roomTake(plan, i + 1, k), interior);
@@ -63,9 +64,20 @@ for (const h of houses)
       for (const k of ["stairs", "balcony", "deck", "garden", "bogus"])
         assert.equal(roomTake(plan, i + 1, k), undefined);
       movies.set(movie, keys.length * segment * 60);
-      movies.set(interior, keys.length * roomSeconds * 30);
+      let cursor = 0;
+      keys.forEach((key, index) => {
+        const range = shotRange(keys, index);
+        assert.equal(range.start, cursor);
+        assert.equal(shotRange(keys, index, true).start, index * segment);
+        cursor += roomSeconds(key);
+        assert.equal(range.end, cursor);
+      });
+      movies.set(interior, cursor * 24);
     });
   }
+assert.deepEqual(shotRange(apartmentRooms(128, 3), 5), {
+  start: 19, seconds: 4, end: 23,
+});
 assert.equal(movies.size, 18);
 assert.equal(previews.size, 49);
 for (const [movie, frames] of movies) {
@@ -86,7 +98,7 @@ for (const [movie, frames] of movies) {
   ).trim();
   assert.equal(
     meta,
-    "1920,1080," + (movie.includes("interior-") ? 30 : 60) + "/1," + frames,
+    "1920,1080," + (movie.includes("interior-") ? 24 : 60) + "/1," + frames,
     movie,
   );
 }

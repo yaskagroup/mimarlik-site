@@ -1,11 +1,10 @@
 import {
   interiorMovie,
-  roomSeconds,
+  shotRange,
   camera,
   section,
   modelMovie,
   modelURL,
-  segment,
 } from "./sections.js";
 export function apartmentRooms(plan, unit) {
   return Object.keys(section(plan).units[unit - 1] ?? {});
@@ -194,14 +193,12 @@ export function roomPlayer(scene, step, finished) {
     if (!layer.hidden && !heldFrame) fit();
   }).observe(layer);
   function versioned(url) {
-    return !local && url.includes("interior-") ? url + "?v=29" : url;
+    return !local && url.includes("interior-") ? url + "?v=30" : url;
   }
   function focus(plan, unit, key, origin, progress, overhead = false) {
     const list = apartmentRooms(plan, unit);
-    const seconds = overhead ? segment : roomSeconds;
-    const index = list.indexOf(key),
-      start = index * seconds,
-      end = start + seconds;
+    const index = list.indexOf(key);
+    const { start, seconds, end } = shotRange(list, index, overhead);
     const urlForRoom = versioned(roomTake(plan, unit, key, overhead));
     let movie = cached?.url === urlForRoom ? cached.objectURL : urlForRoom;
     const continuous =

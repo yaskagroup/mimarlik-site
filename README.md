@@ -12,7 +12,7 @@ Ana film 81,4 saniyedir. İki Higgsfield çekimi 39. saniyede aynı pencere kare
 
 Ana sayfa beklerken ilk 34 kare aralığını 6,4 saniyede ileri geri izler. İlk kaydırma o anki kamera konumunu devralır. Hareket azaltma veya veri tasarrufu etkinse döngü başlamaz. Ana film değiştiğinde `uv run --with opencv-python-headless --with scipy scripts/opening.py` ile açılışı yenileyin. `src/motion.js` ve `scripts/opening.py` aynı zaman eğrisini kullanır.
 
-`src/sections.js` içindeki her dairenin oda sırası iki videonun da bölüm sırasıdır. `media/source/interior-*.mp4` içinde her oda 4 saniye (30 fps), `media/source/tour-*.mp4` içinde kuşbakışı bölüm 2 saniye (60 fps) sürer. Oda kamerası iç.max geometrisini kullanır. Işık ve malzemeler sadeleştirilmiştir. Üç tip plan ve dokuz daire düzeni var. Kat ve daire numaraları doğrulanmış birebir eşleşmeler değildir. Çatı katında yalnızca dış çekim vardır.
+`src/sections.js` içindeki her dairenin oda sırası iki videonun da bölüm sırasıdır. `media/source/interior-*.mp4` içinde banyo ve ek yatak odaları 3 saniye, diğer çekimler 4 saniye (24 fps), `media/source/tour-*.mp4` içinde kuşbakışı bölüm 2 saniye (60 fps) sürer. Kamera hareketleri iç.max geometrisinden üretildi. 49 çekim Higgsfield ile 1080p olarak işlendi. Işık, malzeme ve küçük ayrıntılar görselleştirme amaçlıdır. Üç tip plan ve dokuz daire düzeni var. Kat ve daire numaraları doğrulanmış birebir eşleşmeler değildir. Çatı katında yalnızca dış çekim vardır.
 
 - `/?tour=full` proje filmini, `/?tour=inside` mobilyalı kat kesitini, `/?tour=finish` kat seçimini açar.
 - `/?house=Gartenhaus&floor=0&unit=3&room=living` salonu açar. Kuşbakışı için `&view=plan` ekleyin.
