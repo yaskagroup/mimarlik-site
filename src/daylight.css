@@ -672,7 +672,7 @@ body:has(#stage.home[data-phase="opening"]) header {
     font-size: 11px;
     gap: 4px;
   }
-  #stage.room .room-film:has(canvas:not(.weather-layer):not([hidden])) {
+  #stage.room .room-film[data-mode="plan"] {
     top: calc(var(--room-top) + var(--guide-height, 0px));
   }
 }
