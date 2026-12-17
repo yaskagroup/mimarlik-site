@@ -500,5 +500,20 @@ export function roomPlayer(scene, step, finished, playback) {
     } else video.pause();
     return true;
   }
-  return { hide, show, focus, toggle };
+  function suspend() {
+    const id = task;
+    let restart = !video.paused;
+    function hold() {
+      restart = true;
+      video.pause();
+    }
+    video.addEventListener("play", hold);
+    video.pause();
+    return () => {
+      video.removeEventListener("play", hold);
+      if (restart && id === task && !video.ended)
+        video.play().catch(() => playback(true));
+    };
+  }
+  return { hide, show, focus, toggle, suspend };
 }

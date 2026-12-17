@@ -1,9 +1,4 @@
-import {
-  weatherURL,
-  installWeather,
-  weatherMenu,
-  selectWeather,
-} from "./seasons.js";
+import { surroundingsButton, surroundings } from "./seasons.js";
 import { houses, names, plans, source } from "./plans";
 import { overview } from "./overview";
 import { apartmentRooms, roomPlayer, roomTake } from "./rooms";
@@ -92,7 +87,8 @@ function home() {
             .join("")}</div></div>`,
       )
       .join("")}</div>
-     <button class="again" data-go="replay" hidden>${icon("RotateCcw", 14)} Rundgang wiederholen</button>`;
+     <button class="again" data-go="replay" hidden>${icon("RotateCcw", 14)} Rundgang wiederholen</button>
+     <button class="again neighbourhood" data-go="surroundings" aria-haspopup="dialog" hidden>Umgebung ${icon("ArrowUpRight", 14)}</button>`;
   progressBar = $(".film-track div");
   scrubber = $(".film-track input");
   scrubber.oninput = () => engine.scrub(scrubber.valueAsNumber / 10000);
@@ -108,11 +104,11 @@ function setPhase(next) {
   stage.dataset.phase = next;
   const done = next === "finish";
   $(".opening-title").hidden = done;
-  if (done) history.replaceState(null, "", weatherURL("?tour=finish"));
+  if (done) history.replaceState(null, "", "?tour=finish");
   else if (new URLSearchParams(location.search).get("tour") === "finish")
-    history.replaceState(null, "", weatherURL(location.pathname));
+    history.replaceState(null, "", location.pathname);
   $(".house-index").hidden = !done;
-  $(".again").hidden = !done;
+  for (const action of ui.querySelectorAll(".again")) action.hidden = !done;
   $(".film-dock").hidden = done;
   navState();
 }
@@ -245,7 +241,7 @@ function header() {
     .map(([id, name]) => '<button data-go="' + id + '">' + name + "</button>")
     .join("");
   $("#utilities").innerHTML =
-    weatherMenu() +
+    surroundingsButton() +
     btn("info", "Info", "Projektinformationen") +
     btn(
       "full",
@@ -289,9 +285,9 @@ function open(next, id = room, auto, start) {
       if (overhead) query.set("view", "plan");
       if (guided) query.set("auto", "1");
     }
-    history.replaceState(null, "", weatherURL("?" + query));
+    history.replaceState(null, "", "?" + query);
   } else if (from !== "home")
-    history.replaceState(null, "", weatherURL(location.pathname));
+    history.replaceState(null, "", location.pathname);
   if (mode !== "room") player.hide();
   if (mode === "home") {
     home();
@@ -456,7 +452,7 @@ document.onclick = (e) => {
     a = b?.dataset.go;
   if (e.target === dialog || a === "close") return dialog.close();
   if (!a) return;
-  if (a.startsWith("season-") || a.startsWith("time-")) return selectWeather(a);
+  if (a === "surroundings") return landscape.open();
 
   if (a === "finish") return finish();
   if (a.startsWith("level-")) {
@@ -465,7 +461,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Im Projektfilm führt der zweite Besuch ins 2. OG des Mittelhauses (Beispielwohnung 02). Mit der Auswahl im Kopfbereich können Sie Jahreszeit und Tageslicht simulieren. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Im Projektfilm führt der zweite Besuch ins 2. OG des Mittelhauses (Beispielwohnung 02). Unter „Umgebung“ zeigen fünf Filme die Nachbarschaft im Lauf der Jahreszeiten und am Abend. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -625,7 +621,10 @@ document.onkeydown = (e) => {
   }
 };
 header();
-installWeather(stage);
+const landscape = surroundings(dialog, () => {
+  if (mode === "home") return engine.suspend();
+  return player.suspend();
+});
 if (
   params.has("room") ||
   params.has("plan") ||
@@ -674,3 +673,4 @@ if (
       : null,
   );
 }
+landscape.start();

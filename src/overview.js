@@ -46,6 +46,7 @@ export function overview(el, events) {
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   let retry,
     reverseRequested = false;
+  let suspended = false;
   let active = false,
     frame = -1,
     chapter = -1,
@@ -82,7 +83,7 @@ export function overview(el, events) {
     preview.hidden = true;
   }
   function idlePlayback() {
-    if (!idle) return;
+    if (!idle || suspended) return;
     if (reduced.matches || document.hidden) {
       preview.pause();
       preview.hidden = true;
@@ -199,6 +200,7 @@ export function overview(el, events) {
   }
   function update(now) {
     tick = 0;
+    if (suspended) return;
     if (
       !active ||
       failed ||
@@ -582,6 +584,16 @@ export function overview(el, events) {
         p.path.classList.toggle("lit", p.index === h && p.floor === f);
     },
     advance,
+    suspend() {
+      suspended = true;
+      preview.pause();
+      visible?.video.pause();
+      return () => {
+        suspended = false;
+        if (idle) idlePlayback();
+        else schedule();
+      };
+    },
     show(mode, start) {
       cancelPreview();
 

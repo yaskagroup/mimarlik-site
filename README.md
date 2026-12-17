@@ -50,7 +50,23 @@ uv run --with opencv-python-headless --with scipy scripts/mittelhaus.py "$stage/
 uv run --with opencv-python-headless --with scipy scripts/night_windows.py "$stage/scratch"
 ```
 
-Mevsim ve gece görünümleri WebGL ile görüntü üzerinde hesaplanır. `?tour=finish&season=winter&time=night` kış gecesini gösterir. Diğer mevsimler `spring`, `summer` ve `autumn` değerleridir. Gece ışıkları için kullanılan `data/panes.bin` dosyası film zamanlamasına bağlıdır.
+### Mittelhaus salonu
+
+Salondaki tablo ve gölgesi, pencere önünden başlayarak yemek alanına dönene kadar her iki oynatma yönünde temizlendi. Aynı işlem oda filmine de uygulanır. Ham girişler için e8ffde1 sürümünü kullanın.
+
+```bash
+work=$(mktemp -d)
+git archive e8ffde1 media/film-forward.mp4 media/film-back.mp4 media/source/rooms/12-living.mp4 | tar -x -C "$work"
+cp "$work/media/source/rooms/12-living.mp4" "$work/media/"
+python3 scripts/restore_salon.py "$work/media" "$work/out"
+PREVIEW_OUTPUT="$work/out" bash scripts/room-previews.sh "$work/out/12-living.mp4"
+```
+
+### Çevre filmleri
+
+**Umgebung** menüsü dört mevsim ile akşam için ayrı 1080p dış çekimleri açar. `?season=winter` ile kış filmi açılır. Diğer seçenekler `spring`, `summer`, `autumn` ve `evening` değerleridir. Eski bağlantılardaki `time=night` akşam filmine yönlendirir. Ana tur ve odalar kendi ışıklarını korur. Kamera rotaları ve komşu yapıların yerleşimi temsilidir.
+
+Kling 3.0 Omni Pro filmlerinin sunum kopyalarını ve kapaklarını oluşturmak için `bash scripts/season-films.sh /path/to/{spring,summer,autumn,winter,evening}.mp4` komutunu kullanın. Bu adım ffmpeg ile cwebp gerektirir. `npm run test:seasons` her filmin zamanlamasını, boyutlarını ve hareketini denetler.
 
 ### Önceki kurgular
 
