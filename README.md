@@ -8,7 +8,16 @@ Almanca mimari sunum. Cephe, mobilyalı kat kesitleri ve oda filmleri WebGL gere
 
 ## Görüntüleme ve kaynaklar
 
-Ana film 82 saniyedir. Mutfaktaki duvar düzeltmesi için `?tour=kitchen`, terastan sokağa ve tekrar evlere dönüş için `?tour=street` kullanılabilir. Son çekimde özgün görüntü 4,5 saniye uzatılır. 39,5–44,5 saniye arasında kamera yatak odasından çıkar, cepheye döner ve diğer açıklıktan salona girer. Higgsfield Kling 3.0 Omni Pro çekiminin uç kareleri orijinal filmin 2370. ve 2904. karelerine hizalanır. Cephe geçişi temsilidir. İleri ve geri oynatma için iki ayrı 1080p 60 fps dosya kullanılır. `bash scripts/project-film.sh` 77,5 saniyelik ara kurguları oluşturur. 82 saniyelik çıktı için `bash scripts/garden_final.sh /path/to/masters media` çalıştırılır. Girdi olarak 3849ebe sürümündeki film-forward.mp4 ve film-back.mp4 kullanılır. Yaklaşık 7 GB geçici alan gerekir. `npm run test:story` iki yöndeki 4.921 kareyi karşılaştırır.
+Ana film 88,5 saniyedir. Mutfaktaki duvar düzeltmesi için `?tour=kitchen`, terastan sokağa ve tekrar evlere dönüş için `?tour=street` kullanılabilir. 77,05–85,05 saniye arasında kamera havadan caddeyi ve cepheyi izler. Ardından seçim açısına geri döner. Sokak ve çevre temsili olarak canlandırılmıştır. 39,5–44,5 saniye arasında kamera yatak odasından çıkar, cepheye döner ve diğer açıklıktan salona girer. Higgsfield Kling 3.0 Omni Pro çekiminin uç kareleri orijinal filmin 2370. ve 2904. karelerine hizalanır. Cephe geçişi temsilidir. İleri ve geri oynatma için iki ayrı 1080p 60 fps dosya kullanılır. `bash scripts/project-film.sh` 77,5 saniyelik ara kurguları oluşturur. 82 saniyelik ara çıktı için `bash scripts/garden_final.sh /path/to/masters media` çalıştırılır. Girdi olarak 3849ebe sürümündeki film-forward.mp4 ve film-back.mp4 kullanılır. Yaklaşık 7 GB geçici alan gerekir. `npm run test:story` iki yöndeki 5.311 kareyi karşılaştırır.
+
+Son düzenlemeleri üretmek için ca96f53 sürümünün media klasörünü ayrı bir dizine açın. Aşağıdaki komutlar proje kökünden çalıştırılır. Sokak çekimi için `media/masters/street-flight.mp4` kullanılır. Kamera yön değiştirirken yavaşlar. Oda işlemi videolarda nesneleri izleyerek yüzeyleri renklendirir ve Mittelhaus 1 yemek alanının tavanını tamamlar. Bu işlemler 3B modeli değiştirmez. Renkleri üst üste uygulamamak için başlangıç dosyalarını koruyun.
+
+```bash
+base=/path/to/ca96f53/media
+uv run --with opencv-python-headless scripts/street_finish.py "$base" media
+uv run --with opencv-python-headless scripts/room_finish.py "$base/source/rooms" media/source/rooms {01,02,03,13}-living-{0,1,2}.mp4 {11,12,14}-living.mp4 11-dining-{0,1,2}.mp4
+bash scripts/room-previews.sh media/source/rooms/{01,02,03,11,12,13,14}-living*.mp4 media/source/rooms/11-dining-*.mp4
+```
 
 Ana sayfa beklerken ilk 34 kare aralığını 6,4 saniyede ileri geri izler. İlk kaydırma o anki kamera konumunu devralır. Hareket azaltma veya veri tasarrufu etkinse döngü başlamaz. Ana film değiştiğinde `uv run --with opencv-python-headless --with scipy scripts/opening.py` ile açılışı yenileyin. `src/motion.js` ve `scripts/opening.py` aynı zaman eğrisini kullanır.
 

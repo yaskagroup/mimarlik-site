@@ -234,6 +234,8 @@ export function roomPlayer(scene, step, finished, playback) {
   }).observe(layer);
   function versioned(url) {
     if (local || !url.includes("/source/rooms/")) return url;
+    if (/\/(?:0[1-3]-living|1[1-4]-living|11-dining)(?:-[012])?\.mp4$/.test(url))
+      return url + "?v=35";
     if (/-[12]\.mp4$/.test(url)) return url + "?v=34";
     return url + (/\/rooms\/0/.test(url) ? "?v=33" : "?v=32");
   }
