@@ -64,9 +64,11 @@ PREVIEW_OUTPUT="$work/out" bash scripts/room-previews.sh "$work/out/12-living.mp
 
 ### Çevre filmleri
 
-**Jahreszeit** açılır menüsünden bir mevsim veya akşam seçildiğinde önce ilgili 1080p çevre filmi, ardından seçili dairenin gün ışığında çekilmiş oda videoları oynar. `?season=winter` ile kış turu açılır. Diğer seçenekler `spring`, `summer`, `autumn` ve `evening` değerleridir. Eski bağlantılardaki `time=night` akşam filmine yönlendirir. Kamera rotaları ve komşu yapıların yerleşimi temsilidir.
+**Jahreszeit → Winter** veya `?season=winter` ile 90,5 saniyelik ana tur açılır. İki daireyi ve sokağa dönüşü ileri ve geri kaydırarak izleyebilirsiniz. Her yönde 2173 kare bulunur (1080p, 24 fps). İkinci dairenin 55–65. saniyeleri orijinal iç çekimdir. `node tests/winter.mjs` iki yönde kare eşleşmesini ve hareketi denetler.
 
-**Häuser** ekranında cepheden veya listeden katı, ardından önizlemeden daireyi seçin. Örneğin `?tour=finish&house=Mittelhaus&floor=2&unit=2&season=winter` seçimi geri yükler. Aynı adresi `tour=finish` olmadan açmak, kış filminden seçili daireye geçer. Straßenhaus çatı katında yalnızca dış görünüm bulunur.
+Diğer seçeneklerde (`spring`, `summer`, `autumn`, `evening`) kısa çevre filminden sonra seçili dairenin gün ışığında çekilmiş oda videoları oynar. Eski `time=night` bağlantıları akşam filmine yönlendirir. Çevre ve komşu yapıların yerleşimi temsilidir.
+
+**Häuser** ekranında cepheden veya listeden katı, ardından önizlemeden daireyi seçin. Örneğin `?tour=finish&house=Mittelhaus&floor=2&unit=2&season=winter` seçimi geri yükler. Aynı adresi `tour=finish` olmadan açmak, kış ana turunu açar. Straßenhaus çatı katında yalnızca dış görünüm bulunur.
 
 Kling 3.0 Omni Pro filmlerinin sunum kopyalarını ve kapaklarını oluşturmak için `bash scripts/season-films.sh /path/to/{spring,summer,autumn,winter,evening}.mp4` komutunu kullanın. Bu adım ffmpeg ile cwebp gerektirir. `npm run test:seasons` her filmin zamanlamasını, boyutlarını ve hareketini denetler.
 

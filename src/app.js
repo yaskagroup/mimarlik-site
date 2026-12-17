@@ -108,7 +108,7 @@ function setPhase(next) {
   $(".apartments").hidden = !done;
   if (done) showApartments();
   else if (new URLSearchParams(location.search).get("tour") === "finish")
-    history.replaceState(null, "", location.pathname);
+    setFilmUrl();
   $(".house-index").hidden = !done;
   for (const action of ui.querySelectorAll(".again")) action.hidden = !done;
   $(".film-dock").hidden = done;
@@ -145,6 +145,18 @@ let house = 0,
   unit = 1,
   mode = "home",
   room = "living";
+const winterTour = () => season?.key === "winter";
+function setFilmUrl() {
+  history.replaceState(
+    null,
+    "",
+    winterTour() ? "?" + selectionParams() : location.pathname,
+  );
+}
+function playSeason() {
+  if (!season || winterTour()) open("home", room, false, "full");
+  else startGuide();
+}
 const storeys = () => Object.values(houses[house].floors);
 const plan = () => source(house, floor);
 const rooms = () => apartmentRooms(plan(), unit);
@@ -205,10 +217,6 @@ const take = (id) =>
 const pad = (n) => String(n).padStart(2, "0");
 stage.innerHTML = '<div id="scene"></div><div id="ui"></div>';
 const ui = $("#ui");
-stage.style.setProperty(
-  "--arrival",
-  `url("${new URL("media/arrival.webp?v=38", document.baseURI).href}")`,
-);
 const engine = overview($("#scene"), {
   phase: setPhase,
   progress,
@@ -343,11 +351,22 @@ function open(next, id = room, auto, start) {
       if (guided || !overhead) query.set("auto", guided ? "1" : "0");
     }
     history.replaceState(null, "", "?" + query);
-  } else if (from !== "home") history.replaceState(null, "", location.pathname);
+  } else setFilmUrl();
   if (mode !== "room") player.hide();
   if (mode === "home") {
     home();
-    engine.show(mode, start);
+    stage.style.setProperty(
+      "--arrival",
+      winterTour()
+        ? 'url("' +
+            new URL("media/seasons/winter-arrival.webp?v=44", document.baseURI)
+              .href +
+            '")'
+        : 'url("' +
+            new URL("media/arrival.webp?v=38", document.baseURI).href +
+            '")',
+    );
+    engine.show(mode, start, winterTour());
   } else {
     engine.show(mode);
     residence(originBox);
@@ -528,7 +547,7 @@ document.onclick = (e) => {
   if (a.startsWith("season-")) {
     season = seasonFilm(a.slice(7));
     header();
-    startGuide();
+    playSeason();
     $(".weather summary").focus({ preventScroll: true });
     return;
   }
@@ -544,7 +563,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Im Projektfilm führt der zweite Besuch ins 2. OG des Mittelhauses (Beispielwohnung 02). Wählen Sie oben eine Jahreszeit oder den Abend. Nach der Außenaufnahme beginnt die Raumtour der gewählten Wohnung bei Tageslicht. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Im Projektfilm führt der zweite Besuch ins 2. OG des Mittelhauses (Beispielwohnung 02). Wählen Sie oben eine Jahreszeit oder den Abend. Im Winter zeigt der Projektfilm beide Wohnungsbesuche und die Rückkehr zur Straße. Die einzeln wählbaren Raumtouren zeigen die Wohnungen bei Tageslicht. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -724,8 +743,10 @@ if (params.has("room") || params.has("plan")) {
   );
 } else if (params.get("tour") === "finish" && params.has("house")) {
   open("home", room, false, "finish");
+} else if (winterTour() && params.has("tour")) {
+  open("home", room, false, params.get("tour"));
 } else if (season) {
-  startGuide();
+  playSeason();
 } else if (params.has("house") || params.has("floor")) {
   open("plan");
 } else {

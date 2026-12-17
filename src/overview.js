@@ -62,6 +62,7 @@ export function overview(el, events) {
     lastPhase,
     failed = false;
   const players = new Map();
+  let winter = false;
   let lastFrame = 0,
     rate = 1,
     idle = false;
@@ -101,10 +102,17 @@ export function overview(el, events) {
   };
   document.addEventListener("visibilitychange", idlePlayback);
   reduced.addEventListener("change", idlePlayback);
+  function previewTime() {
+    const t = preview.currentTime;
+    return winter ? Math.min(t, Math.max(0, 28 / 24 - t)) : openingTime(t);
+  }
   function startPreview() {
     if (reduced.matches || navigator.connection?.saveData) return;
     idle = true;
-    if (!preview.hasAttribute("src")) preview.src = "media/opening.mp4?v=38";
+    const url = winter
+      ? "media/seasons/winter-opening.mp4?v=44"
+      : "media/opening.mp4?v=38";
+    if (preview.getAttribute("src") !== url) preview.src = url;
     else preview.currentTime = 0;
     idlePlayback();
   }
@@ -114,14 +122,18 @@ export function overview(el, events) {
     preview.pause();
     if (preview.hidden) return;
     // Hold the exact preview frame until the matching master frame is decoded.
-    target = openingTime(preview.currentTime);
+    target = previewTime();
     seek(target, 1);
   }
   // The whole route is a single stream in each direction.
   function prepare(part) {
-    const url = part.reverse
-      ? "media/film-back.mp4?v=40"
-      : "media/film-forward.mp4?v=40";
+    const url = winter
+      ? "media/seasons/winter-" +
+        (part.reverse ? "back" : "forward") +
+        ".mp4?v=44"
+      : part.reverse
+        ? "media/film-back.mp4?v=40"
+        : "media/film-forward.mp4?v=40";
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };
@@ -415,7 +427,7 @@ export function overview(el, events) {
   function sync() {
     if (!active) return;
     const camera =
-      idle && !preview.hidden ? openingTime(preview.currentTime) : position;
+      idle && !preview.hidden ? previewTime() : position;
     const t =
       position >= duration - 0.009
         ? 0
@@ -572,7 +584,7 @@ export function overview(el, events) {
         p.path.classList.toggle("lit", p.index === h && p.floor === f);
     },
     advance,
-    show(mode, start) {
+    show(mode, start, winterTour = false) {
       cancelPreview();
 
       stop();
@@ -582,6 +594,12 @@ export function overview(el, events) {
       auto = false;
       drag = focus = null;
       if (!active) return;
+      if (winter !== winterTour) {
+        winter = winterTour;
+        reverseRequested = false;
+        preview.removeAttribute("src");
+        preview.load();
+      }
       chapter = -1;
       lastPhase = null;
       position = target = 0;

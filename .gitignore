@@ -23,3 +23,6 @@ __pycache__/
 !/media/rooms/project-balcony.*
 !/media/rooms/project-garden.*
 !/media/rooms/project-dining.*
+
+# Local reference footage for seasonal edits
+/.local-edits/
