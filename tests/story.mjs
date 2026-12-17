@@ -31,7 +31,7 @@ for (const url of [path, reverse]) {
       stream.r_frame_rate,
       Number(stream.nb_frames),
     ],
-    [1920, 1080, "60/1", 4651],
+    [1920, 1080, "60/1", 4921],
   );
   assert.equal(duration, (stream.nb_frames - 1) / 60);
   assert.equal(closing, 66.1);
@@ -41,7 +41,7 @@ for (const url of [path, reverse]) {
       const part = streamAt(time, sign);
       assert.equal(part.reverse, sign === -1);
       const local = localTime(time, part);
-      assert.equal(Math.round(local * 60), sign === 1 ? frame : 4650 - frame);
+      assert.equal(Math.round(local * 60), sign === 1 ? frame : 4920 - frame);
       assert(Math.abs(globalTime(local, part) - time) < 1e-9);
     }
   }
@@ -68,17 +68,17 @@ const decode = (url, n) =>
     ],
     { maxBuffer: 14000000 },
   );
-const frames = decode(path, 4651),
-  original = decode(reverse, 4651),
+const frames = decode(path, 4921),
+  original = decode(reverse, 4921),
   size = 64 * 36;
-assert.equal(frames.length, size * 4651);
-for (let f = 0; f < 4651; f++) {
+assert.equal(frames.length, size * 4921);
+for (let f = 0; f < 4921; f++) {
   let diff = 0;
-  const index = 4650 - f;
+  const index = 4920 - f;
   for (let i = 0; i < size; i++)
     diff += Math.abs(frames[f * size + i] - original[index * size + i]);
   assert(diff / size < 2, "Unexpected content at frame " + f);
 }
 console.log(
-  "All 4651 frames match across the exterior and indoor shots, forward and back.",
+  "All 4921 frames match across the exterior and indoor shots, forward and back.",
 );

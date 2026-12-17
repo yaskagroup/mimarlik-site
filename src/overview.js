@@ -28,6 +28,8 @@ const stops = {
   outlook: cue(2065),
   floors: closing,
   entry: join,
+  street: 73.1,
+  kitchen: 48.5,
   exit: closing,
   rooms: interiors,
   finish: duration,
@@ -120,8 +122,8 @@ export function overview(el, events) {
   // The whole route is a single stream in each direction.
   function prepare(part) {
     const url = part.reverse
-      ? "media/film-back.mp4?v=32"
-      : "media/film-forward.mp4?v=32";
+      ? "media/film-back.mp4?v=33"
+      : "media/film-forward.mp4?v=33";
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };

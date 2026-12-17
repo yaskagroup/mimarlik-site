@@ -178,6 +178,11 @@ export function roomPlayer(scene, step, finished, playback) {
   function prime(next) {
     if (next && local) movieURL(next);
     if (next && !local) {
+      if (preload?.getAttribute("src") === versioned(next)) return;
+      if (preload) {
+        preload.removeAttribute("src");
+        preload.load();
+      }
       preload = document.createElement("video");
       preload.muted = preload.playsInline = preload.defaultMuted = true;
       preload.preload = "auto";
@@ -209,7 +214,13 @@ export function roomPlayer(scene, step, finished, playback) {
     ctx.restore();
   }
   function fit() {
-    const ratio = Math.min(devicePixelRatio, 2);
+    // Keep the held surface at source resolution on large Retina displays.
+    // Anything larger makes the decoder copy and rescale pixels twice.
+    const ratio = Math.min(
+      devicePixelRatio,
+      2,
+      Math.max(1920 / layer.clientWidth, 1080 / layer.clientHeight),
+    );
     const w = Math.round(layer.clientWidth * ratio);
     const h = Math.round(layer.clientHeight * ratio);
     if (!w || !h || (canvas.width === w && canvas.height === h)) return;
@@ -222,7 +233,9 @@ export function roomPlayer(scene, step, finished, playback) {
     if (!layer.hidden && !heldFrame) fit();
   }).observe(layer);
   function versioned(url) {
-    return !local && url.includes("/source/rooms/") ? url + "?v=32" : url;
+    return !local && url.includes("/source/rooms/")
+      ? url + (/\/rooms\/0/.test(url) ? "?v=33" : "?v=32")
+      : url;
   }
   function focus(
     plan,

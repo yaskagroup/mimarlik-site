@@ -33,6 +33,7 @@ assert.deepEqual(
   "Do not reintroduce the WebGL viewer in the film app",
 );
 
+const fps = (path) => (/\/rooms\/[12]/.test(path) ? 24 : 60);
 const movies = new Map();
 const previews = new Set();
 for (const h of houses)
@@ -62,7 +63,7 @@ for (const h of houses)
           interior,
           /^media\/source\/rooms\/[012][1-4]-[a-z0-9]+(-[0-2])?\.mp4$/,
         );
-        movies.set(interior, roomSeconds(k, plan, i + 1) * 24);
+        movies.set(interior, roomSeconds(k, plan, i + 1) * fps(interior));
         assert(camera(plan, i + 1, k).every((v) => v > 0 && v < 500));
       }
       for (const k of ["stairs", "balcony", "deck", "garden", "bogus"])
@@ -112,11 +113,7 @@ for (const [movie, frames] of movies) {
     ],
     { encoding: "utf8" },
   ).trim();
-  assert.equal(
-    meta,
-    "1920,1080," + (movie.includes("/rooms/") ? 24 : 60) + "/1," + frames,
-    movie,
-  );
+  assert.equal(meta, "1920,1080," + fps(movie) + "/1," + frames, movie);
 }
 assert.equal(roomTake(128, 3, "living"), "media/source/rooms/03-living-0.mp4");
 console.log("83 indoor videos covering 49 rooms and 9 overhead tours verified");

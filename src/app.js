@@ -654,6 +654,8 @@ if (
       "outlook",
       "floors",
       "entry",
+      "street",
+      "kitchen",
       "exit",
       "rooms",
       "finish",
