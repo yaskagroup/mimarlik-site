@@ -330,7 +330,7 @@ export function installWeather(stage) {
     const idx = Math.round(t * 60);
     const frame =
       night && home
-        ? idx >= 4623 && idx < 5223
+        ? idx >= 4725 && idx < 5223
           ? panes[686 + idx - 4623]
           : idx >= 5223 || idx < 686
             ? panes[Math.min(idx, 5430 - idx)]

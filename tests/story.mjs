@@ -34,6 +34,10 @@ for (const url of [path, reverse]) {
     [1920, 1080, "60/1", 5431],
   );
   assert.equal(duration, (stream.nb_frames - 1) / 60);
+  assert(
+    Math.abs(Number(stream.duration) * 60 - Number(stream.nb_frames)) < 0.01,
+    "Discontinuous timestamps in " + url,
+  );
   assert.equal(closing, 70);
   for (let frame = 0; frame < stream.nb_frames; frame++) {
     const time = frame / 60;
@@ -87,17 +91,17 @@ function change(a, b) {
     sum += Math.abs(frames[a * size + i] - frames[b * size + i]);
   return sum / size;
 }
-// Doorways, room inserts and the original terrace share their endpoint.
+// Check both sides of the window approaches, indoor joins and street return.
 for (const f of [
-  2370, 2670, 2970, 3068, 3248, 3345, 3525, 3623, 3803, 3900, 4200,
+  2370, 2670, 2820, 2970, 3068, 3248, 3345, 3525, 3623, 3803, 3900, 4725,
 ]) {
   assert(change(f - 1, f) < 8, "Jump entering shot " + f);
   assert(change(f, f + 1) < 8, "Jump leaving shot " + f);
   assert(change(f, f + 60) > 1, "Frozen room " + f);
 }
-const streetStart = 4623;
-const turn = streetStart + 10 * 60;
-for (let i = streetStart; i < turn; i += 60)
+const streetStart = 4725;
+const turn = 5223;
+for (let i = streetStart; i + 60 <= turn; i += 60)
   assert(change(i, i + 60) > 5, "Static street view at frame " + i);
 assert(change(streetStart - 1, streetStart) < 6);
 assert(change(turn - 1, turn) < 1 && change(turn, turn + 1) < 1);

@@ -30,9 +30,19 @@ uv run --with numpy scripts/window_trim.py "$stage/media" "$stage/new/media"
 
 ### Ana kurgu ve iç mekânlar
 
-Ana film 90,5 saniyedir. `?tour=entry` ile 39,5. saniyeden başlayarak Mittelhaus 2. OG’ye geçişi izleyebilirsiniz. Kamera ilk daireden çıkar, orta binanın geniş penceresine yaklaşır ve 49,5. saniyede salona ulaşır. Daire 02’nin tip planı temsilidir. Yemek alanı, mutfak (`?tour=kitchen`) ve yatak odasından sonra kamera terasa çıkar. `?tour=street` ile açılan bölümde 77,05–87,05 saniyeleri arasında caddeyi ve çevreyi havadan izler, ardından evlere döner. İleri ve geri oynatma için iki ayrı 1080p 60 fps dosya kullanılır. `npm run test:story` her iki yöndeki 5.431 kareyi karşılaştırır.
+Ana film 90,5 saniyedir. `?tour=entry` ile 39,5. saniyeden başlayarak Mittelhaus 2. OG’ye geçişi izleyebilirsiniz. Kamera ilk daireden çıkar, orta binanın geniş penceresine yaklaşır ve 49,5. saniyede salona ulaşır. Daire 02’nin tip planı temsilidir. Yemek alanı, mutfak (`?tour=kitchen`) ve yatak odasından sonra kamera 65. saniyede açık pencereye yönelir (`?tour=exit`). Plan 27’de yatak odasından geniş bir terasa çıkış görünmediği için bu sahne kaldırıldı. `?tour=street` ile açılan bölümde kamera 78,75–87,05 saniyeleri arasında caddeyi ve çevreyi havadan izler, ardından evlere döner. Dışarıdan ve içeriden görülen çevre ile uçuş yolu temsilidir. İleri ve geri oynatma için iki ayrı 1080p 60 fps dosya kullanılır. `npm run test:story` her iki yöndeki 5.431 kareyi karşılaştırır.
 
-Yukarıdaki hazırlıktan sonra yedi Kling 3.0 Omni Pro kaydını (`clip0.mp4` ile `clip6.mp4` arası) içeren arşiv dizinini belirtin. Girişteki kamera yolu, öndeki terasa yönelmemesi için orta binanın cephesine göre yeniden hesaplanır. Son iki ana film `$stage/final` altına yazılır. Açılış ve kat videoları `$stage/new/media` içindedir. Girdiler değişirse yeni bir geçici dizin kullanın.
+44,5–49,5 ve 65–78,75 saniye aralıklarındaki yeni uçuşları üretmek için proje kökünde aşağıdaki komutları çalıştırın. Üç Kling 3.0 Omni Pro çekimi ve iki giriş çekiminin ortak ara karesi `media/masters/mittelhaus` altındadır. Çekimler önceki filmin 2670, 2970, 3900 ve 4725 numaralı karelerine bağlanır. Kamera hızı pencere eşiğinde ve oda girişinde ayrı ayarlanır. Önceki filmin diğer bölümleri en yakın anahtar kare sınırlarından kopyalanır.
+
+```bash
+work=$(mktemp -d)
+git archive 120b270 media/film-forward.mp4 media/film-back.mp4 | tar -x -C "$work"
+uv run --with opencv-python-headless scripts/mittelhaus_flight.py "$work/media" media/masters/mittelhaus "$work/final"
+```
+
+### Önceki Mittelhaus kurgusu
+
+Yukarıdaki söve hazırlığından sonra yedi Kling 3.0 Omni Pro kaydını (`clip0.mp4` ile `clip6.mp4` arası) içeren arşiv dizinini belirtin. Girişteki kamera yolu, öndeki terasa yönelmemesi için orta binanın cephesine göre yeniden hesaplanır. Son iki ana film `$stage/final` altına yazılır. Açılış ve kat videoları `$stage/new/media` içindedir. Girdiler değişirse yeni bir geçici dizin kullanın.
 
 ```bash
 takes=/path/to/Mittelhaus-OG2/Kaynaklar
