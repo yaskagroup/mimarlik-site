@@ -138,5 +138,6 @@ export function plate(id, key, content = "", box = "0 0 500 500") {
   return `<svg class="plate" preserveAspectRatio="${key === "thumbnail" ? "xMidYMid slice" : "xMidYMid meet"}" viewBox="${box}" ${content ? 'aria-label="Typengrundriss aus iç.max"' : 'aria-hidden="true"'}><image width="500" height="500" href="${modelURL(id)}"/>${content}</svg>`;
 }
 export function thumbnail(id, unit, key, floor = 0) {
-  return `<img alt="" src="media/source/previews/${shotName(id, unit, key, floor)}.webp?v=35">`;
+  const name = shotName(id, unit, key, floor);
+  return `<img alt="" src="media/source/previews/${name}.webp?v=${name === "12-living" ? 40 : 35}">`;
 }
