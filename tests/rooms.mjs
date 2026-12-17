@@ -8,6 +8,8 @@ import {
   modelMovie,
   modelURL,
   segment,
+  roomSeconds,
+  interiorMovie,
 } from "../src/sections.js";
 
 import { apartmentRooms, roomTake } from "../src/rooms.js";
@@ -44,18 +46,22 @@ for (const h of houses)
       const keys = apartmentRooms(plan, i + 1);
       assert.deepEqual(keys, Object.keys(areas));
       assert(keys.includes("living"));
-      const movie = modelMovie(plan, i + 1);
+      const movie = modelMovie(plan, i + 1),
+        interior = interiorMovie(plan, i + 1);
+      assert.equal(interior, movie.replace("tour-", "interior-"));
       assert.match(movie, /^media\/source\/tour-[012]-[1-4]\.mp4$/);
       for (const k of keys) {
-        assert.equal(roomTake(plan, i + 1, k), movie);
+        assert.equal(roomTake(plan, i + 1, k, true), movie);
+        assert.equal(roomTake(plan, i + 1, k), interior);
         assert(camera(plan, i + 1, k).every((v) => v > 0 && v < 500));
       }
       for (const k of ["stairs", "balcony", "deck", "garden", "bogus"])
         assert.equal(roomTake(plan, i + 1, k), undefined);
       movies.set(movie, keys.length * segment * 60);
+      movies.set(interior, keys.length * roomSeconds * 30);
     });
   }
-assert.equal(movies.size, 9);
+assert.equal(movies.size, 18);
 for (const [movie, frames] of movies) {
   const meta = execFileSync(
     "ffprobe",
@@ -72,9 +78,13 @@ for (const [movie, frames] of movies) {
     ],
     { encoding: "utf8" },
   ).trim();
-  assert.equal(meta, "1920,1080,60/1," + frames, movie);
+  assert.equal(
+    meta,
+    "1920,1080," + (movie.includes("interior-") ? 30 : 60) + "/1," + frames,
+    movie,
+  );
 }
-assert.equal(roomTake(128, 3, "living"), "media/source/tour-0-3.mp4");
+assert.equal(roomTake(128, 3, "living"), "media/source/interior-0-3.mp4");
 console.log(
-  "9 model tours verified, no substitute views or missing room stops",
+  "9 interior and 9 overhead tours verified, no substitute views or missing room stops",
 );

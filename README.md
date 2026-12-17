@@ -8,13 +8,19 @@ Almanca mimari sunum. Cephe, mobilyalı kat kesitleri ve oda filmleri WebGL gere
 
 ## Görüntüleme ve kaynaklar
 
-Ana film 81,4 saniyelik bir zaman çizelgesinde ilerler. Tekerlekle, sürükleyerek veya ok tuşlarıyla iki yönde gezilebilir. İnce çizgi zaman konumunu seçer. Automatisch erkunden tüm turu oynatır. 39. saniyedeki açık pencere, Higgsfield çekimiyle köprüye ve giriş kapısına bağlanır. 46,85 ile 70. saniyeler arasında arşivdeki iç mekân çekimi izlenir. İkinci bağlantı çekimi üç evin ilk kadrajında biter. Cephe üzerindeki katlar data/floors.json verisiyle seçilir. Zur Auswahl ile doğrudan son kareye geçilebilir. Planda aşağı kaydırmak seçili katın filmini açar. Yukarı kaydırmak planı değiştirmez.
+Ana film 24,8 saniyedir. İlk 4,4 saniyede dış cepheye yaklaşır, 16 saniye boyunca iç.max modelinde koridordan salona ve mutfağa ilerler, ardından 4,4 saniyede cephe seçimine döner. İç ve dış kamera çekimleri doğrudan kurgulanmıştır. İleri ve geri oynatmada her yön tek bir 1080p 60 fps dosya kullanır. `bash scripts/project-film.sh /path/to/hall.mp4` 960 karelik iç çekimi dış cepheyle birleştirir. `npm run test:story` iki yöndeki kareleri karşılaştırır.
 
 Ana sayfa beklerken ilk 34 kare aralığını 6,4 saniyede ileri geri izler. İlk kaydırma o anki kamera konumunu devralır. Hareket azaltma veya veri tasarrufu etkinse döngü başlamaz. Ana film değiştiğinde `uv run --with opencv-python-headless --with scipy scripts/opening.py` ile açılışı yenileyin. `src/motion.js` ve `scripts/opening.py` aynı zaman eğrisini kullanır.
 
-`src/rooms.js` içindeki daire profilleri odaların sırasını, çekim açılarını ve kısa açıklamaları belirler. Pencere manzarası kat yüksekliğini temsili olarak gösterir. Görüntüler daireye özel ölçülmüş görüş açıları sunmaz. Salon varyantları için `uv run --with opencv-python-headless --with scipy scripts/outlooks.py garten mitte strasse`, ek mutfak ve banyo açıları için `sh scripts/angles.sh` çalıştırın. Bu işlem FFmpeg ve ImageMagick gerektirir. `npm run test:navigation` kat filmlerini, daire rotalarını ve kaydırma hesabını sınar.
+`src/sections.js` içindeki her dairenin oda sırası iki videonun da bölüm sırasıdır. `media/source/interior-*.mp4` içinde her oda 4 saniye (30 fps), `media/source/tour-*.mp4` içinde kuşbakışı bölüm 2 saniye (60 fps) sürer. Oda kamerası iç.max geometrisini kullanır. Işık ve malzemeler sadeleştirilmiştir. Üç tip plan ve dokuz daire düzeni var. Kat ve daire numaraları doğrulanmış birebir eşleşmeler değildir. Çatı katında yalnızca dış çekim vardır.
 
-`/?tour=full` baştan, `/?tour=terrace` terastan, `/?tour=inside` plandan, `/?tour=outlook` pencereden, `/?tour=entry` kamera dönüşünden, `/?tour=rooms` girişten, `/?tour=exit` son pencere çıkışından, `/?tour=floors` terastan cepheye dönüşten başlar. `/?tour=finish` son kareyi açar.
+- `/?tour=full` proje filmini, `/?tour=inside` koridoru, `/?tour=finish` kat seçimini açar.
+- `/?house=Gartenhaus&floor=0&unit=3&room=living` salonu açar. Kuşbakışı için `&view=plan` ekleyin.
+- `npm run test:rooms` her iki görünümdeki video dosyalarını ve kare sayılarını doğrular.
+
+### Önceki filmler için arşiv notları
+
+Aşağıdaki eski kurgu ve örnek oda çekimleri güncel turda oynatılmaz. Eski bölüm filmlerine gerek duyulursa `git show 7bc8a41:media/sections/tour.mp4 > media/sections/tour.mp4` ile geri alınabilir.
 
 İkinci filmin ara kurgusunu yeniden üretmek için özgün videoyu aşağıdaki gibi Git arşivinden çıkarın. Boş bir çalışma dizinine Higgsfield kaynaklarını entry.mp4 ve return.mp4 olarak kopyalayın. Yaklaşık 17 GB geçici alan gerekir. `uv run --with scipy --with opencv-python-headless scripts/passage.py /path/to/work --archive /tmp/yaska-project.mp4 --join` iki yönde media/sections/tour dosyalarını üretir. Süreler değişirse src/timeline.js eşleşmesini güncelleyin. `npm run test:story` giriş, çıkış, ileri ve geri oynatmayı denetler. scripts/glazing.py kaynak filmin 980–994. karelerindeki sürgülü kapı profillerini ayrı takip eder. Kaynak değişirse bu koordinatları ve tests/story.mjs içindeki pencere denetimini güncelleyin. İlk masterın 2340. karesinden sonraki eski bahçe dönüşü gösterilmez. Sol kat seçicideki Blender görselleri için `bash scripts/render-sections.sh` kullanılır.
 

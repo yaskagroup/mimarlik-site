@@ -645,58 +645,6 @@ body:has(#stage.home[data-phase="opening"]) header {
   height: 100%;
   object-fit: contain;
 }
-.street {
-  position: absolute;
-  right: var(--pad);
-  bottom: calc(var(--dock) + 16px);
-  padding: 11px 17px;
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  line-height: 1.3;
-  background: white;
-  color: #161816;
-  border: 1px solid var(--line);
-  font-weight: 650;
-  font-size: 13px;
-  border-radius: 30px;
-  box-shadow: 0 3px 14px #1b201b12;
-}
-.street:hover {
-  background: #f3f4f1;
-}
-#stage[data-phase="finish"] .street {
-  bottom: 7px;
-  background: white;
-  box-shadow: none;
-  border: 0;
-  padding: 9px 0;
-}
-dialog:has(.street-view) {
-  width: min(95vw, 1100px);
-  max-width: none;
-  padding: 0;
-}
-.street-view {
-  max-width: none;
-  padding: 24px;
-}
-.street-view h2 {
-  font-size: clamp(27px, 3vw, 42px);
-  margin: 0 0 20px;
-}
-.street-view iframe {
-  height: min(62svh, 650px);
-  width: 100%;
-  border: 0;
-}
-.street-view a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  color: inherit;
-}
 .references > img {
   display: block;
   max-width: 100%;
@@ -704,14 +652,6 @@ dialog:has(.street-view) {
   margin: auto;
 }
 @media (max-width: 620px) {
-  .street {
-    font-size: 11px;
-    padding: 9px 12px;
-    bottom: calc(var(--dock) + 4px);
-  }
-  .street-view {
-    padding: 16px;
-  }
   #stage .again {
     font-size: 11px;
     gap: 4px;
@@ -720,14 +660,42 @@ dialog:has(.street-view) {
     top: calc(var(--room-top) + var(--guide-height, 0px));
   }
 }
-@media (max-height: 620px) {
-  .street,
-  #stage[data-phase="finish"] .street {
-    font-size: 11px;
-    padding: 6px 10px;
-    bottom: calc(var(--dock) + 4px);
+.room-info > .room-switch {
+  display: flex;
+  margin-right: 8px;
+  border: 1px solid #d7dad6;
+  background: #fff;
+  border-radius: 999px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+#stage .room-switch button {
+  border-radius: 999px;
+  color: #595d59;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+#stage .room-switch button:hover {
+  background: #f2f4f1;
+  color: #171917;
+}
+#stage .room-switch button[aria-pressed="true"] {
+  background: #171917;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .room-info > .room-switch {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    right: 0;
+    margin: 0;
+    box-shadow: 0 2px 9px #14181514;
   }
-  #stage[data-phase="finish"] .street {
-    bottom: 3px;
+  #stage .room-switch button {
+    padding: 7px 11px;
+    font-size: 11px;
   }
 }

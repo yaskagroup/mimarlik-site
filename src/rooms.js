@@ -1,9 +1,18 @@
-import { camera, section, modelMovie, modelURL, segment } from "./sections.js";
+import {
+  interiorMovie,
+  roomSeconds,
+  camera,
+  section,
+  modelMovie,
+  modelURL,
+  segment,
+} from "./sections.js";
 export function apartmentRooms(plan, unit) {
   return Object.keys(section(plan).units[unit - 1] ?? {});
 }
-export function roomTake(plan, unit, room) {
-  if (apartmentRooms(plan, unit).includes(room)) return modelMovie(plan, unit);
+export function roomTake(plan, unit, room, overhead = false) {
+  if (apartmentRooms(plan, unit).includes(room))
+    return overhead ? modelMovie(plan, unit) : interiorMovie(plan, unit);
 }
 export function roomPlayer(scene, step, finished) {
   const layer = document.createElement("div");
@@ -24,6 +33,34 @@ export function roomPlayer(scene, step, finished) {
     source,
     ready,
     preload;
+  // Development servers may ignore Range and clamp all seeks to zero.
+  // Keep only one seekable local movie. Pages streams HTTP ranges directly.
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  let cached;
+  function releaseMovie() {
+    cached?.request.abort();
+    if (cached?.objectURL) URL.revokeObjectURL(cached.objectURL);
+    cached = null;
+  }
+  function movieURL(url) {
+    if (!local) return Promise.resolve(url);
+    if (cached?.url === url) return cached.ready;
+    releaseMovie();
+    const entry = { url, request: new AbortController() };
+    cached = entry;
+    entry.ready = fetch(url, { signal: entry.request.signal })
+      .then((response) => {
+        if (!response.ok) throw Error(response.status);
+        return response.blob();
+      })
+      .then((blob) => {
+        if (entry !== cached) return url;
+        entry.objectURL = URL.createObjectURL(blob);
+        return entry.objectURL;
+      })
+      .catch(() => url);
+    return entry.ready;
+  }
   function cancel(continuous = false) {
     task++;
     cancelAnimationFrame(frame);
@@ -36,6 +73,7 @@ export function roomPlayer(scene, step, finished) {
     layer.hidden = true;
     video.removeAttribute("src");
     video.load();
+    releaseMovie();
     source = null;
     preload = null;
   }
@@ -58,7 +96,8 @@ export function roomPlayer(scene, step, finished) {
     video.poster = "media/rooms/" + key + ".webp";
     load("media/rooms/" + key + ".mp4");
     video.currentTime = 0;
-    if (next) {
+    if (next && local) movieURL(next);
+    if (next && !local) {
       preload = document.createElement("video");
       preload.muted = preload.playsInline = preload.defaultMuted = true;
       preload.preload = "auto";
@@ -110,16 +149,20 @@ export function roomPlayer(scene, step, finished) {
   new ResizeObserver(() => {
     if (!layer.hidden) fit();
   }).observe(layer);
-  function focus(plan, unit, key, origin, progress) {
+  function focus(plan, unit, key, origin, progress, overhead = false) {
     const list = apartmentRooms(plan, unit);
+    const seconds = overhead ? segment : roomSeconds;
     const index = list.indexOf(key),
-      start = index * segment,
-      end = start + segment;
-    const movie = modelMovie(plan, unit);
+      start = index * seconds,
+      end = start + seconds;
+    const urlForRoom = roomTake(plan, unit, key, overhead);
+    let movie = cached?.url === urlForRoom ? cached.objectURL : urlForRoom;
     const continuous =
       source === movie &&
       !video.hidden &&
-      Math.abs(video.currentTime - start) < 0.09;
+      !!progress &&
+      !video.paused &&
+      Math.abs(video.currentTime - start) < 0.18;
     cancel(continuous);
     const id = task;
     const target = camera(plan, unit, key);
@@ -134,7 +177,7 @@ export function roomPlayer(scene, step, finished) {
       ready = still.decode();
     }
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function glide() {
+    function glide(done) {
       video.hidden = true;
       canvas.hidden = false;
       video.pause();
@@ -146,15 +189,32 @@ export function roomPlayer(scene, step, finished) {
         const k = t * t * t * (10 + t * (-15 + 6 * t));
         draw(from.map((v, i) => v + (target[i] - v) * k));
         if (t < 1) frame = requestAnimationFrame(animate);
+        else if (done) done();
         else if (progress) finished(true);
       }
       frame = requestAnimationFrame(animate);
     }
     function run() {
       if (id !== task) return;
-      if (!continuous) {
+      if (
+        !continuous &&
+        (origin || video.hidden || source !== movie || overhead)
+      ) {
         fit();
-        draw(from);
+        if (!origin && !overhead && !video.hidden && video.readyState >= 2) {
+          // Hold the exterior shot until the first interior frame is decoded.
+          const w = Math.min(canvas.width, (canvas.height * 16) / 9);
+          const h = (w * 9) / 16;
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(
+            video,
+            (canvas.width - w) / 2,
+            (canvas.height - h) / 2,
+            w,
+            h,
+          );
+        } else draw(from);
         video.hidden = true;
         canvas.hidden = false;
         if (origin && !reduced) {
@@ -176,10 +236,21 @@ export function roomPlayer(scene, step, finished) {
       }
       const previous = camera(plan, unit, list[index - 1]);
       const adjacent = from.every((v, i) => Math.abs(v - previous[i]) < 0.1);
-      if (!continuous && !progress && (!adjacent || reduced)) return glide();
+      if (overhead && !continuous && !progress && (!adjacent || reduced))
+        return glide();
+      if (!overhead && !continuous && origin && !reduced) {
+        load(movie);
+        video.currentTime = start;
+        return glide(playClip);
+      }
+      playClip();
+    }
+    function playClip() {
+      if (task !== id) return;
       video.removeAttribute("poster");
       load(movie);
-      if (!continuous) video.currentTime = start;
+      if (!continuous && Math.abs(video.currentTime - start) > 0.001)
+        video.currentTime = start;
       let failed = false;
       const fallback = () => {
         if (task !== id || failed) return;
@@ -193,36 +264,54 @@ export function roomPlayer(scene, step, finished) {
         lastChange = performance.now();
       function track(now) {
         if (task !== id) return;
-        if (!video.seeking && video.readyState >= 2) {
+        if (
+          !video.seeking &&
+          video.readyState >= 2 &&
+          video.currentTime >= start - 0.03
+        ) {
           video.hidden = false;
           canvas.hidden = true;
           const time = video.currentTime;
           const t = Math.min(1, Math.max(0, ((time - start) * 60) / 88));
           const k = t * t * t * (10 + t * (-15 + 6 * t));
-          current = from.map((v, i) => v + (target[i] - v) * k);
+          current = overhead
+            ? from.map((v, i) => v + (target[i] - v) * k)
+            : target;
           if (progress)
-            progress.style.transform = `scaleX(${Math.min(1, (time - start) / segment)})`;
+            progress.style.transform = `scaleX(${Math.min(1, (time - start) / seconds)})`;
           if (time !== lastTime) {
             lastTime = time;
             lastChange = now;
           }
-          if (time >= end - 0.012 || video.ended) {
+          const running = progress?.isConnected && index < list.length - 1;
+          if (time >= end - (running ? 0.006 : 0.055) || video.ended) {
             current = target;
-            if (!progress?.isConnected || index === list.length - 1)
+            if (!running) {
               video.pause();
+              // A delayed rAF must never leave the next room on screen.
+              if (time >= end && index < list.length - 1)
+                video.currentTime = end - 0.06;
+            }
             finished(true);
             return;
           }
         }
-        if (now - lastChange > 2500) return fallback();
+        if (!document.hidden && now - lastChange > 8000) return fallback();
         frame = requestAnimationFrame(track);
       }
       frame = requestAnimationFrame(track);
       if (video.paused) video.play().catch(fallback);
     }
-    ready.then(run, () => {
-      if (id === task) finished(false);
-    });
+    if (continuous) return run();
+    Promise.all([ready, movieURL(urlForRoom)]).then(
+      ([, url]) => {
+        movie = url;
+        run();
+      },
+      () => {
+        if (id === task) finished(false);
+      },
+    );
   }
   layer.onpointerdown = (e) => {
     swipe = [e.clientX, e.clientY];

@@ -84,6 +84,9 @@ export const modelURL = (id) => `media/source/house-${modelIndex(id)}.webp`;
 export const modelMovie = (id, unit) =>
   `media/source/tour-${modelIndex(id)}-${unit}.mp4`;
 export const segment = 2;
+export const roomSeconds = 4;
+export const interiorMovie = (id, unit) =>
+  `media/source/interior-${modelIndex(id)}-${unit}.mp4`;
 export function camera(id, unit, key) {
   const shape = section(id).units[unit - 1]?.[key];
   if (!shape) return [250, 250, 500];

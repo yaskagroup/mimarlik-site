@@ -14,13 +14,13 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (t) => Math.min(duration, Math.max(0, t));
 const stops = {
   full: 0,
-  terrace: 7,
-  inside: closing,
+  terrace: 3.6,
+  inside: 4.4,
   outlook: 15,
-  floors: 17,
+  floors: closing,
   entry: 6,
-  exit: 15,
-  rooms: closing,
+  exit: closing,
+  rooms: 10,
   finish: duration,
 };
 export function overview(el, events) {
@@ -33,7 +33,8 @@ export function overview(el, events) {
     tag = wrap.querySelector(".level-tag");
   const stats = new URLSearchParams(location.search).has("stats");
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-  let retry;
+  let retry,
+    reverseRequested = false;
   let active = false,
     frame = -1,
     chapter = -1,
@@ -107,15 +108,12 @@ export function overview(el, events) {
     target = openingTime(preview.currentTime);
     seek(target, 1);
   }
-  // A single symmetric movie supports both directions. Seek only on a
-  // direction change, never at the turnaround or on every wheel tick.
+  // The corridor and the exterior are edited into one file per direction.
   function prepare(part) {
-    const url = "media/project.mp4";
-    if (players.has(url)) {
-      const item = players.get(url);
-      item.part = part;
-      return item;
-    }
+    const url = part.reverse
+      ? "media/visit-back.mp4"
+      : "media/visit-forward.mp4";
+    if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };
     players.set(url, item);
@@ -138,8 +136,9 @@ export function overview(el, events) {
     video.onerror = () => {
       players.delete(url);
       video.remove();
-      if (visible === item) visible = null;
-      if (item === desired) {
+      const playing = visible === item;
+      if (playing) visible = null;
+      if (item === desired || (active && playing && !desired)) {
         auto = false;
         failed = true;
         desired = null;
@@ -253,6 +252,10 @@ export function overview(el, events) {
       return;
     }
     const sign = Math.sign(diff);
+    if (sign > 0 && !navigator.connection?.saveData && !reverseRequested) {
+      reverseRequested = true;
+      prepare(streamAt(position, -1));
+    }
     if (reduced.matches && !auto) {
       seek(target, sign);
       return;

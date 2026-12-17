@@ -4,3 +4,8 @@ node_modules/
 *.download/
 *.zip
 __pycache__/
+
+# Superseded films retained locally for legacy processing scripts
+/media/project.mp4
+/media/sections/tour.mp4
+/media/sections/tour-reverse.mp4
