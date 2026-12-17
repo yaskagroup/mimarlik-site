@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { houses, plans } from "../src/plans.js";
-import { section } from "../src/sections.js";
-import { zones } from "../src/zones.js";
 import {
-  apartmentRooms,
-  indoorTour,
-  roomTake,
-  roomTakes,
-} from "../src/rooms.js";
+  section,
+  camera,
+  modelMovie,
+  modelURL,
+  segment,
+} from "../src/sections.js";
+
+import { apartmentRooms, roomTake } from "../src/rooms.js";
 import { build } from "esbuild";
 const result = await build({
   entryPoints: ["src/app.js"],
@@ -27,124 +28,53 @@ assert.deepEqual(
   [],
   "Do not reintroduce the WebGL viewer in the film app",
 );
-let units = 0,
-  buttons = 0;
-const keys = new Set();
+
+const movies = new Map();
 for (const h of houses)
-  for (const [floor, id] of Object.values(h.floors).entries()) {
-    for (const [idx, unit] of plans[id].units.entries()) {
-      units++;
-      const list = [...Object.keys(unit), ...(id === 29 ? ["stairs"] : [])];
-      const number = idx + 1;
-      assert.deepEqual(
-        apartmentRooms(id, number),
-        id === 29 ? ["stairs", ...Object.keys(unit)] : Object.keys(unit),
-      );
-      const tour = indoorTour(id, number);
-      assert.deepEqual(
-        tour.slice().sort(),
-        Object.keys(unit)
-          .filter((k) => !["balcony", "deck", "garden"].includes(k))
-          .sort(),
-      );
-      for (const exterior of ["stairs", "deck", "garden", "balcony"]) {
-        if (
-          !list.includes(exterior) ||
-          (exterior === "balcony" && plans[id].ground)
-        )
-          assert.deepEqual(roomTakes(id, number, exterior, floor), []);
-      }
-      const view = section(id);
-      assert.equal(view.units.length, plans[id].units.length);
-      assert.deepEqual(
-        Object.keys(view.units[idx]).sort(),
-        Object.keys(unit).sort(),
-      );
-      assert.ok(
-        existsSync(
-          "media/kat-" + (id % 100) + (id % 100 === 30 ? ".webp" : ".jpg"),
-        ),
-      );
-      for (const region of Object.values(view.units[idx])) {
-        const coords = region.split(/[ ,]/).map(Number);
-        assert.ok(
-          coords.length >= 6 &&
-            !(coords.length % 2) &&
-            coords.every((v) => Number.isFinite(v) && v >= 0 && v <= 600),
-        );
-      }
-      const shots = list.map((room) => {
-        const takes = roomTakes(id, number, room, floor);
-        if (plans[id].ground && room === "balcony") assert.deepEqual(takes, []);
-        else assert.ok(takes.length, room);
-        if (id !== 29) {
-          if (room === "balcony" && !plans[id].ground)
-            assert.deepEqual(takes, [
-              floor === 1 ? "room-balcony" : "balcony-og2",
-            ]);
-          else
-            for (const clip of takes) {
-              assert.match(
-                clip,
-                /^(room-(dining|bed2|kitchen|bath)|project-(bed|hall|bath)|bed-ground|(garten|mitte|strasse|line|passage|vanity|dining|kitchen|bed|main|hall)-(eg|og1|og2))$/,
-              );
-              const suffix = clip.match(/-(eg|og1|og2)$/);
-              if (suffix) assert.equal(suffix[1], ["eg", "og1", "og2"][floor]);
-              else assert.equal(floor, clip.startsWith("project-") ? 2 : 0);
-            }
-        }
-        return roomTake(id, number, room, floor);
-      });
-      assert.equal(
-        new Set(shots).size,
-        list.length,
-        "Repeated room shot in " + id + " unit " + (idx + 1),
-      );
-      assert.deepEqual(
-        zones(id)
-          .filter((z) => (!z.unit && id === 29) || z.unit === idx + 1)
-          .map((z) => z.room)
-          .sort(),
-        list.sort(),
-      );
-      list.forEach((room) =>
-        roomTakes(id, idx + 1, room, floor).forEach((key) => keys.add(key)),
-      );
-      buttons += list.length;
+  for (const plan of Object.values(h.floors)) {
+    const units = section(plan).units;
+    assert.equal(units.length, plans[plan].units.length);
+    if (plan === 29) {
+      assert.deepEqual(apartmentRooms(plan, 1), []);
+      assert.equal(roomTake(plan, 1, "living"), undefined);
+      continue;
     }
+    assert(existsSync(modelURL(plan)));
+    units.forEach((areas, i) => {
+      const keys = apartmentRooms(plan, i + 1);
+      assert.deepEqual(keys, Object.keys(areas));
+      assert(keys.includes("living"));
+      const movie = modelMovie(plan, i + 1);
+      assert.match(movie, /^media\/source\/tour-[012]-[1-4]\.mp4$/);
+      for (const k of keys) {
+        assert.equal(roomTake(plan, i + 1, k), movie);
+        assert(camera(plan, i + 1, k).every((v) => v > 0 && v < 500));
+      }
+      for (const k of ["stairs", "balcony", "deck", "garden", "bogus"])
+        assert.equal(roomTake(plan, i + 1, k), undefined);
+      movies.set(movie, keys.length * segment * 60);
+    });
   }
-assert.equal(units, 28);
-assert.deepEqual(roomTakes(28, 1, "balcony", 1), []);
-assert.deepEqual(roomTakes(28, 2, "balcony", 1), ["room-balcony"]);
-assert.deepEqual(roomTakes(28, 3, "balcony", 1), []);
-assert.deepEqual(roomTakes(28, 99, "living", 1), []);
-for (const key of keys) {
-  const base = "media/rooms/" + key;
-  assert.ok(existsSync(base + ".webp"), key + " still missing");
-  const {
-    streams: [v],
-  } = JSON.parse(
-    execFileSync("ffprobe", [
+assert.equal(movies.size, 9);
+for (const [movie, frames] of movies) {
+  const meta = execFileSync(
+    "ffprobe",
+    [
       "-v",
       "error",
-      "-of",
-      "json",
+      "-select_streams",
+      "v:0",
       "-show_entries",
-      "stream=width,height,nb_frames,r_frame_rate",
-      base + ".mp4",
-    ]),
-  );
-  assert.deepEqual(
-    v,
-    { width: 1920, height: 1080, r_frame_rate: "60/1", nb_frames: "240" },
-    key,
-  );
+      "stream=width,height,r_frame_rate,nb_frames",
+      "-of",
+      "csv=p=0",
+      movie,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  assert.equal(meta, "1920,1080,60/1," + frames, movie);
 }
+assert.equal(roomTake(128, 3, "living"), "media/source/tour-0-3.mp4");
 console.log(
-  units,
-  "apartments,",
-  buttons,
-  "room and stair buttons,",
-  keys.size,
-  "individual clips, no WebGL imports",
+  "9 model tours verified, no substitute views or missing room stops",
 );

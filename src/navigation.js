@@ -1,6 +1,5 @@
 import { houses, source, plans } from "./plans.js";
-import { apartmentRooms, indoorTour, roomTake } from "./rooms.js";
-import { roomsAt } from "./timeline.js";
+import { apartmentRooms } from "./rooms.js";
 
 // Unlike the example plans, each tracked facade has a unique building + level.
 export function floorFilm(house, floor) {
@@ -18,23 +17,17 @@ export function selection(house, floor, unit) {
 
 export function itinerary(house, floor, unit) {
   const plan = source(house, floor);
-  const inside =
-    plan === 29
-      ? apartmentRooms(plan, unit).sort((a, b) => roomsAt[a] - roomsAt[b])
-      : indoorTour(plan, unit);
-  return [
-    "floor",
-    ...inside,
-    ...(roomTake(plan, unit, "balcony", floor) ? ["balcony"] : []),
-  ];
+  return ["floor", ...apartmentRooms(plan, unit)];
 }
 
-// One physical gesture can outlive the view it started on. Consume its
-// momentum (including small sign changes) until the trackpad goes quiet.
+// Momentum must not trigger the next screen, but a sustained gesture or
+// intentional reversal must still work without a second wheel gesture.
 export function wheelGesture() {
   let last = -Infinity,
     sum = 0,
-    consumed = false;
+    consumed = false,
+    advanced = -Infinity,
+    direction = 0;
   return (event, now, height) => {
     const { deltaX, deltaY, deltaMode } = event;
     if (event.ctrlKey || Math.abs(deltaX) >= Math.abs(deltaY)) return 0;
@@ -43,11 +36,20 @@ export function wheelGesture() {
       consumed = false;
     }
     last = now;
-    if (consumed) return 0;
+    const reversing = direction !== Math.sign(deltaY);
+    if (
+      consumed &&
+      (now - advanced < (reversing ? 120 : 540) ||
+        (deltaMode === 0 && Math.abs(deltaY) < 4))
+    )
+      return 0;
     if (sum * deltaY < 0) sum = 0;
     sum += deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? height : 1);
     if (Math.abs(sum) < 42) return 0;
     consumed = true;
-    return Math.sign(sum);
+    advanced = now;
+    direction = Math.sign(sum);
+    sum = 0;
+    return direction;
   };
 }

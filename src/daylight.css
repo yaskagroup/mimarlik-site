@@ -605,3 +605,129 @@ body:has(#stage.home[data-phase="opening"]) header {
     display: none;
   }
 }
+.room-film canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#stage .room-film [hidden] {
+  display: none;
+}
+#stage .cutaway .plate {
+  filter: none;
+  overflow: hidden;
+}
+#stage .cutaway g.neighbor:not(.lit, :focus-visible) polygon {
+  fill-opacity: 0.26;
+}
+#stage .cutaway g:is(.lit, :focus-visible) polygon {
+  fill: #965b20;
+  fill-opacity: 0.23;
+  stroke: #795528;
+}
+#stage.room .contact-sheet .plate {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 1;
+  z-index: -1;
+  display: block;
+  width: 100%;
+  height: calc(100% - 23px);
+  overflow: hidden;
+  border-bottom: 3px solid transparent;
+}
+#stage.room .contact-sheet button:is(:hover, [aria-pressed="true"]) .plate {
+  border-color: currentColor;
+}
+.cutaway .roof {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.street {
+  position: absolute;
+  right: var(--pad);
+  bottom: calc(var(--dock) + 16px);
+  padding: 11px 17px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  line-height: 1.3;
+  background: white;
+  color: #161816;
+  border: 1px solid var(--line);
+  font-weight: 650;
+  font-size: 13px;
+  border-radius: 30px;
+  box-shadow: 0 3px 14px #1b201b12;
+}
+.street:hover {
+  background: #f3f4f1;
+}
+#stage[data-phase="finish"] .street {
+  bottom: 7px;
+  background: white;
+  box-shadow: none;
+  border: 0;
+  padding: 9px 0;
+}
+dialog:has(.street-view) {
+  width: min(95vw, 1100px);
+  max-width: none;
+  padding: 0;
+}
+.street-view {
+  max-width: none;
+  padding: 24px;
+}
+.street-view h2 {
+  font-size: clamp(27px, 3vw, 42px);
+  margin: 0 0 20px;
+}
+.street-view iframe {
+  height: min(62svh, 650px);
+  width: 100%;
+  border: 0;
+}
+.street-view a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: inherit;
+}
+.references > img {
+  display: block;
+  max-width: 100%;
+  max-height: 72svh;
+  margin: auto;
+}
+@media (max-width: 620px) {
+  .street {
+    font-size: 11px;
+    padding: 9px 12px;
+    bottom: calc(var(--dock) + 4px);
+  }
+  .street-view {
+    padding: 16px;
+  }
+  #stage .again {
+    font-size: 11px;
+    gap: 4px;
+  }
+  #stage.room .room-film:has(canvas:not([hidden])) {
+    top: calc(var(--room-top) + var(--guide-height, 0px));
+  }
+}
+@media (max-height: 620px) {
+  .street,
+  #stage[data-phase="finish"] .street {
+    font-size: 11px;
+    padding: 6px 10px;
+    bottom: calc(var(--dock) + 4px);
+  }
+  #stage[data-phase="finish"] .street {
+    bottom: 3px;
+  }
+}

@@ -6,45 +6,34 @@ import {
 } from "./motion.js";
 import { views } from "../data/floors.json";
 import times from "../media/timing.json";
-import { filmZones } from "./film-zones";
 import { houses, names } from "./plans";
-import {
-  join,
-  roomsAt,
-  duration,
-  interiors,
-  closing,
-  streamAt,
-  globalTime,
-  localTime,
-} from "./timeline";
+import { duration, closing, streamAt, globalTime, localTime } from "./timeline";
 
 const backwards = (delta) => delta < 0;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (t) => Math.min(duration, Math.max(0, t));
-const cue = (n) => times.findIndex((t) => t >= n) / 60;
 const stops = {
   full: 0,
-  terrace: cue(359),
-  inside: cue(1030),
-  outlook: cue(2065),
-  floors: closing,
-  entry: join,
-  exit: closing,
-  rooms: interiors,
+  terrace: 7,
+  inside: closing,
+  outlook: 15,
+  floors: 17,
+  entry: 6,
+  exit: 15,
+  rooms: closing,
   finish: duration,
 };
 export function overview(el, events) {
   const wrap = document.createElement("div");
   wrap.className = "overview";
-  wrap.innerHTML = `<div class="reel"><svg class="facade" viewBox="0 0 1600 900"></svg><svg class="film-rooms" viewBox="0 0 960 540" aria-label="Räume im Grundriss" hidden></svg></div><div class="level-tag"></div>`;
+  wrap.innerHTML = `<div class="reel"><svg class="facade" viewBox="0 0 1600 900"></svg></div><div class="level-tag"></div>`;
   el.append(wrap);
   const reel = wrap.querySelector(".reel"),
     svg = wrap.querySelector(".facade"),
     tag = wrap.querySelector(".level-tag");
   const stats = new URLSearchParams(location.search).has("stats");
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-  let visiting = false;
+  let retry;
   let active = false,
     frame = -1,
     chapter = -1,
@@ -118,14 +107,15 @@ export function overview(el, events) {
     target = openingTime(preview.currentTime);
     seek(target, 1);
   }
-  // Keep the forward and reverse edits separate. A direction change is one
-  // seek, never an endless series of seeks for every wheel event.
+  // A single symmetric movie supports both directions. Seek only on a
+  // direction change, never at the turnaround or on every wheel tick.
   function prepare(part) {
-    const url =
-      (part.second ? "media/sections/tour" : "media/walk-1080") +
-      (part.reverse ? "-reverse" : "") +
-      (part.second ? ".mp4?v=daylight20" : ".mp4?v=studio21");
-    if (players.has(url)) return players.get(url);
+    const url = "media/project.mp4";
+    if (players.has(url)) {
+      const item = players.get(url);
+      item.part = part;
+      return item;
+    }
     const video = document.createElement("video");
     const item = { video, part };
     players.set(url, item);
@@ -134,7 +124,9 @@ export function overview(el, events) {
     video.style.visibility = "hidden";
 
     reel.prepend(video);
-    video.onloadeddata =
+    video.onloadedmetadata =
+      video.onprogress =
+      video.onloadeddata =
       video.oncanplay =
       video.onseeked =
         () => {
@@ -182,6 +174,7 @@ export function overview(el, events) {
     }
   }
   function stop() {
+    clearTimeout(retry);
     if (visible) visible.video.pause();
     desired = null;
   }
@@ -190,6 +183,7 @@ export function overview(el, events) {
     failed = false;
     position = clamp(time);
     desired = prepare(streamAt(position, sign));
+    desired.requested = null;
     schedule();
   }
   function update(now) {
@@ -202,13 +196,20 @@ export function overview(el, events) {
       return;
     if (desired) {
       const { video, part } = desired;
+      clearTimeout(retry);
+      retry = setTimeout(schedule, 120);
       if (video.readyState < 1 || video.seeking) return;
       const time = localTime(position, part);
-      if (Math.abs(video.currentTime - time) > 0.019) {
+      if (
+        Math.abs(video.currentTime - time) > 0.019 &&
+        desired.requested !== time
+      ) {
+        desired.requested = time;
         video.currentTime = time;
         return;
       }
       if (video.readyState < 2) return;
+      clearTimeout(retry);
       present(desired);
       desired = null;
     }
@@ -248,7 +249,7 @@ export function overview(el, events) {
       else target = position;
       auto = false;
       sync();
-      if (visiting) events.arrived();
+
       return;
     }
     const sign = Math.sign(diff);
@@ -256,22 +257,11 @@ export function overview(el, events) {
       seek(target, sign);
       return;
     }
-    if (
-      part.reverse !== backwards(sign) ||
-      streamAt(position, sign).second !== part.second
-    ) {
+    if (part.reverse !== backwards(sign)) {
       seek(position, sign);
       return;
     }
-    if (!part.second && position > join - 9) prepare(streamAt(join, 1));
-    if (part.second && position < join + 5 && part.reverse)
-      prepare(streamAt(join, -1));
-    if (visiting) {
-      // Preserve the full camera path and cap travel speed even between distant rooms.
-      const speed = Math.min(2, 1 + Math.max(0, Math.abs(diff) - 1) * 0.17);
-      if (Math.abs(speed - video.playbackRate) > 0.065)
-        video.playbackRate = speed;
-    } else {
+    {
       if (auto) rate = 1;
       else {
         if (!lastFrame || now - lastFrame > 130 || video.paused) rate = 0.84;
@@ -309,7 +299,6 @@ export function overview(el, events) {
           auto = false;
           target = position;
           sync();
-          if (visiting) events.interrupted();
         }
       });
     }
@@ -318,6 +307,10 @@ export function overview(el, events) {
   function moveTo(t) {
     const dir = Math.sign(t - position);
     target = clamp(t);
+    if (desired && dir && desired.part.reverse !== backwards(dir)) {
+      seek(position, dir);
+      return;
+    }
     if (visible && !desired && visible.part.reverse !== backwards(dir))
       visible.video.pause();
     schedule();
@@ -342,12 +335,6 @@ export function overview(el, events) {
     }
     auto = !reduced.matches || start === "full";
     const at = stops[start] ?? 0;
-    if (at <= join && at > join - 9) prepare(streamAt(join, 1));
-    if (!at && visible?.part.second) {
-      visible.video.pause();
-      visible.video.style.visibility = "hidden";
-      visible = null;
-    }
     target = auto ? duration : at;
     seek(at, 1);
     sync();
@@ -372,80 +359,6 @@ export function overview(el, events) {
     auto = true;
     moveTo(duration);
     sync();
-  }
-  const roomLayer = wrap.querySelector(".film-rooms");
-  let hotRoom = null,
-    lastTime = -1;
-  function highlight(path, e) {
-    if (!active || roomLayer.hasAttribute("hidden")) return;
-    if (hotRoom && hotRoom !== path) unhighlight(hotRoom);
-    path.classList.add("lit");
-    hotRoom = path;
-    focus = path;
-    const box = e.clientX == null ? path.getBoundingClientRect() : null;
-    const x = e.clientX ?? box.x + box.width / 2,
-      y = e.clientY ?? box.y;
-    if (tag.textContent !== path.ariaLabel)
-      tag.textContent = path.getAttribute("aria-label");
-    tag.style.left = Math.max(90, Math.min(el.clientWidth - 90, x)) + "px";
-    tag.style.top = Math.max(124, y - 60) + "px";
-    tag.classList.add("visible");
-  }
-  function unhighlight(path) {
-    if (hotRoom !== path) return;
-    path.classList.remove("lit");
-    hotRoom = focus = null;
-    tag.classList.remove("visible");
-  }
-  const areas = filmZones(15).map(({ id, label }) => {
-    const path = document.createElementNS(svg.namespaceURI, "path");
-    path.setAttribute("role", "button");
-    path.setAttribute("aria-label", id === "stairs" ? "Zugang" : label);
-    path.setAttribute("tabindex", "0");
-    // Moving polygons beneath a still cursor must not light up the
-    // next room in the middle of a camera move.
-    path.onpointermove = (e) => {
-      if (!drag && !e.buttons && e.pointerType !== "touch") highlight(path, e);
-    };
-    path.onfocus = (e) => {
-      if (path.matches(":focus-visible")) highlight(path, e);
-    };
-    path.onpointerleave = path.onblur = () => unhighlight(path);
-    function visit() {
-      if (!active || roomLayer.hasAttribute("hidden") || drag?.moved) return;
-      takeControl();
-      events.inspect(id);
-    }
-    path.onclick = visit;
-    path.onkeydown = (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        visit();
-      }
-    };
-    roomLayer.append(path);
-    return path;
-  });
-  function updateRooms(time) {
-    const visible = time >= 12.29 && time < 18.9;
-    if (!visible && lastTime === -1) return;
-    roomLayer.toggleAttribute("hidden", !visible);
-    if (!visible) {
-      if (hotRoom) unhighlight(hotRoom);
-      lastTime = -1;
-      return;
-    }
-    if (lastTime === time) return;
-    lastTime = time;
-    filmZones(time).forEach(({ points }, index) => {
-      const path = areas[index];
-      path.setAttribute(
-        "d",
-        "M" +
-          points.map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2)).join("L") +
-          "Z",
-      );
-    });
   }
   const paths = houses.flatMap(({ key, floors }, index) =>
     Object.keys(floors).map((level, floor) => {
@@ -486,7 +399,7 @@ export function overview(el, events) {
         if (chapter === 0) events.hover(null);
       };
       path.onclick = () => {
-        if (active && !visiting && !drag?.moved && chapter === 0) {
+        if (active && !drag?.moved && chapter === 0) {
           focus = path;
           events.select({ index, floor });
         }
@@ -495,9 +408,11 @@ export function overview(el, events) {
     }),
   );
   function sync() {
-    if (!active || visiting) return;
+    if (!active) return;
     const camera =
-      idle && !preview.hidden ? openingTime(preview.currentTime) : position;
+      idle && !preview.hidden
+        ? openingTime(preview.currentTime)
+        : Math.min(position, duration - position);
     const t =
       position >= duration - 0.009
         ? 0
@@ -511,7 +426,7 @@ export function overview(el, events) {
       tag.classList.remove("visible");
       events.hover(null);
     }
-    updateRooms(t);
+
     if (i === 0) {
       const index = Math.min(21, Math.round(t * 20));
       if (frame !== index) {
@@ -556,28 +471,23 @@ export function overview(el, events) {
   function wheel(e) {
     if (
       !active ||
-      visiting ||
-      lastPhase === "finish" ||
+      (lastPhase === "finish" && e.deltaY >= 0) ||
       e.defaultPrevented ||
       e.ctrlKey ||
       Math.abs(e.deltaY) <= Math.abs(e.deltaX) ||
+      document.querySelector("dialog[open]") ||
       e.target.closest("dialog,details")
     )
       return;
     e.preventDefault();
     const d =
       e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-    if (Math.abs(d) >= 1) nudge((d * manualSpeed) / 145);
+    if (Math.abs(d) >= 1) nudge((d * manualSpeed) / 120);
   }
   document.addEventListener("wheel", wheel, { passive: false });
   wrap.onpointerdown = (e) => {
-    if (
-      !active ||
-      (!visiting && lastPhase === "finish") ||
-      e.target.closest("button")
-    )
-      return;
-    if (!visiting && (auto || target !== position)) {
+    if (!active || lastPhase === "finish" || e.target.closest("button")) return;
+    if (auto || target !== position) {
       takeControl();
       target = position;
       visible?.video.pause();
@@ -598,10 +508,6 @@ export function overview(el, events) {
       drag.moved = true;
       wrap.setPointerCapture(e.pointerId);
     }
-    if (visiting) {
-      drag.travel = Math.abs(x) > Math.abs(y) ? x : y;
-      return;
-    }
     if (drag.moved) {
       if (position === duration && !desired) seek(duration, -1);
       const distance = Math.abs(x) > Math.abs(y) ? x : y;
@@ -612,15 +518,11 @@ export function overview(el, events) {
     drag = null;
   };
   wrap.onpointerup = () => {
-    if (visiting && Math.abs(drag?.travel) > 35)
-      events.step(Math.sign(drag.travel));
-
     drag = null;
   };
   document.addEventListener("keydown", (e) => {
     if (
       !active ||
-      visiting ||
       lastPhase === "finish" ||
       document.querySelector("dialog[open]") ||
       e.altKey ||
@@ -666,33 +568,12 @@ export function overview(el, events) {
       for (const p of paths)
         p.path.classList.toggle("lit", p.index === h && p.floor === f);
     },
-    visit(room) {
-      cancelPreview();
-      const at = join + roomsAt[room];
-      const continuous = visiting && !failed;
-      visiting = active = true;
-      auto = false;
-      wrap.hidden = false;
-      wrap.classList.add("guided");
-      roomLayer.setAttribute("hidden", "");
-      tag.classList.remove("visible");
-      wrap.dataset.phase = "room";
-      if (!continuous || Math.abs(position - at) < 0.2) {
-        if (visible) {
-          visible.video.style.visibility = "hidden";
-          visible.video.pause();
-          visible = null;
-        }
-        seek(at - Math.min(1.6, roomsAt[room]), 1);
-      }
-      moveTo(at);
-    },
     advance,
     show(mode, start) {
       cancelPreview();
-      visiting = false;
+
       stop();
-      if (mode === "plan" && start === "rooms") prepare(streamAt(join, 1));
+
       active = mode === "home";
       wrap.hidden = !active;
       auto = false;

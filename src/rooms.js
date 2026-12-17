@@ -1,248 +1,228 @@
-import { plans } from "./plans.js";
-
-// Match the visible layout on each furnished plan. The eg/og variants
-// share the plan family, but never infer the storey from a repeating plan.
-// Each order describes the walk from the hall past the adjacent rooms.
-const layouts = {
-  28: [
-    {
-      living: "garten",
-      bath: "passage",
-      order: "kitchen living dining bath bed",
-      detail: "Der Essplatz liegt an der schrägen Außenwand.",
-    },
-    {
-      living: "garten",
-      dining: "mitte",
-      kitchen: "line",
-      order: "kitchen dining living bed2 bed bath",
-      detail: "Vom Flur gehen zwei Schlafzimmer und der offene Wohnbereich ab.",
-    },
-    {
-      living: "garten",
-      kitchen: "line",
-      order: "kitchen dining living bath bed bed2",
-      detail:
-        "Ein langer Flur verbindet die beiden Schlafzimmer mit dem Wohnbereich.",
-    },
-  ],
-  27: [
-    {
-      living: "mitte",
-      kitchen: "line",
-      order: "bed bed2 bath kitchen dining living",
-      detail:
-        "Die beiden Schlafzimmer liegen nebeneinander gegenüber dem Wohnbereich.",
-    },
-    {
-      living: "mitte",
-      compact: true,
-      kitchen: "line",
-      order: "bath kitchen living dining bed",
-      detail: "Die Küche liegt am Flur, der Essplatz an der Gebäudeecke.",
-    },
-    {
-      living: "strasse",
-      compact: true,
-      dining: "mitte",
-      order: "bed bath kitchen dining living",
-      detail: "Küche und Essplatz liegen nebeneinander am Wohnraum.",
-    },
-    {
-      living: "garten",
-      kitchen: "line",
-      dining: "mitte",
-      order: "bath bed kitchen dining living",
-      detail: "Küche, Esstisch und Sofa folgen hintereinander.",
-    },
-  ],
-  30: [
-    {
-      living: "strasse",
-      dining: "mitte",
-      kitchen: "line",
-      bath: "passage",
-      order: "bed bath kitchen dining living",
-      detail:
-        "Die Küchenzeile grenzt an das Bad. Der Essplatz liegt am Fenster.",
-    },
-    {
-      living: "mitte",
-      compact: true,
-      kitchen: "line",
-      order: "bed kitchen dining living bath",
-      detail:
-        "Das Schlafzimmer liegt hinter der Küche, das Bad neben dem Treppenhaus.",
-    },
-  ],
-  29: [
-    {
-      detail:
-        "Der Zugang führt über das Treppenhaus zur Wohnung mit Dachgarten und Terrasse.",
-    },
-  ],
-};
-export function layout(plan, unit) {
-  return layouts[plan % 100]?.[unit - 1];
-}
-
-// An architectural plan can repeat across storeys. Always select the film by
-// storey as well, including thumbnails, alternate angles and preloading.
-const ground = {
-  dining: ["room-dining"],
-  kitchen: ["room-kitchen"],
-  bed: ["bed-ground"],
-  bed2: ["room-bed2"],
-  bath: ["room-bath"],
-  hall: ["hall-eg"],
-  // No verified ground-level patio shot.
-  balcony: [],
-};
-const first = {
-  dining: ["dining-og1"],
-  kitchen: ["kitchen-og1"],
-  bed: ["main-og1"],
-  bed2: ["bed-og1"],
-  bath: ["vanity-og1"],
-  hall: ["hall-og1"],
-  balcony: ["room-balcony"],
-};
-const second = {
-  dining: ["dining-og2"],
-  kitchen: ["kitchen-og2"],
-  bed: ["project-bed"],
-  bed2: ["bed-og2"],
-  bath: ["project-bath"],
-  hall: ["project-hall"],
-  balcony: ["balcony-og2"],
-};
-const roof = {
-  living: ["tour-living", "project-living"],
-  dining: ["dining-dg"],
-  kitchen: ["tour-kitchen", "project-kitchen"],
-  bed: ["tour-bed", "project-bed"],
-  bath: ["tour-bath", "project-bath"],
-  hall: ["tour-hall", "project-hall"],
-  garden: ["tour-garden"],
-  stairs: ["project-entry"],
-  deck: ["tour-deck"],
-};
-
+import { camera, section, modelMovie, modelURL, segment } from "./sections.js";
 export function apartmentRooms(plan, unit) {
-  const flat = plans[plan]?.units[unit - 1];
-  if (!flat) return [];
-  return [...(plan === 29 ? ["stairs"] : []), ...Object.keys(flat)];
+  return Object.keys(section(plan).units[unit - 1] ?? {});
 }
-
-const storeys = [ground, first, second, roof];
-
-export function roomTakes(plan, unit, room, floor) {
-  if (!apartmentRooms(plan, unit).includes(room)) return [];
-  const shots = storeys[floor];
-  if (
-    !shots ||
-    Boolean(plans[plan].ground) !== (floor === 0) ||
-    (plan === 29) !== (floor === 3)
-  )
-    return [];
-  const flat = layout(plan, unit);
-  if (!flat) return [];
-  if (floor !== 3) {
-    const storey = ["eg", "og1", "og2"][floor];
-    if (room === "bed" && flat.compact) return [...shots.bed2];
-    if (room === "bath" && flat.compact) return ["passage-" + storey];
-    if (["living", "dining", "kitchen", "bath"].includes(room) && flat[room])
-      return [flat[room] + "-" + storey];
-  }
-  return [...(shots[room] ?? [])];
+export function roomTake(plan, unit, room) {
+  if (apartmentRooms(plan, unit).includes(room)) return modelMovie(plan, unit);
 }
-
-export function roomTake(plan, unit, room, floor) {
-  return roomTakes(plan, unit, room, floor)[0];
-}
-
-export function indoorTour(plan, unit) {
-  const available = apartmentRooms(plan, unit);
-  const order =
-    layout(plan, unit)?.order ?? "living dining kitchen bed bed2 bath";
-  return ["hall", ...order.split(" ")].filter((id) => available.includes(id));
-}
-
 export function roomPlayer(scene, step, finished) {
   const layer = document.createElement("div");
   layer.className = "room-film";
   layer.hidden = true;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  let video = document.createElement("video");
+  video.muted = video.playsInline = video.defaultMuted = true;
+  video.preload = "auto";
+  layer.append(canvas, video);
   scene.append(layer);
-  let active, queued, outgoing, swipe;
-  function create(key) {
-    const video = document.createElement("video");
-    video.playsInline = video.muted = video.defaultMuted = true;
-    video.preload = "auto";
-    video.poster = "media/rooms/" + key + ".webp";
-    video.src = "media/rooms/" + key + ".mp4";
-    video.dataset.take = key;
-    return video;
-  }
-  function discard(v) {
-    if (!v) return;
-    v.onended = v.onplaying = v.onerror = v.ontimeupdate = null;
-    v.pause();
-    v.remove();
-    v.removeAttribute("src");
-    v.load();
-  }
-  function releaseOutgoing() {
-    discard(outgoing);
-    outgoing = null;
+  let still,
+    frame,
+    task = 0,
+    swipe,
+    current,
+    source,
+    ready,
+    preload;
+  function cancel(continuous = false) {
+    task++;
+    cancelAnimationFrame(frame);
+    video.onended = video.onerror = null;
+    if (!continuous) video.pause();
   }
   function hide() {
-    releaseOutgoing();
-    discard(active);
-    discard(queued);
-    active = queued = null;
+    cancel();
+    current = swipe = null;
     layer.hidden = true;
-    swipe = null;
+    video.removeAttribute("src");
+    video.load();
+    source = null;
+    preload = null;
   }
-  function play() {
-    const v = active;
-    if (!v) return;
-    v.play().catch(() => {
-      if (v === active && v.paused) {
-        releaseOutgoing();
-        finished();
-      }
+  function load(url) {
+    if (source === url) return;
+    source = url;
+    if (preload?.getAttribute("src") === url) {
+      preload.hidden = video.hidden;
+      video.replaceWith(preload);
+      video = preload;
+      preload = null;
+    } else video.src = url;
+  }
+  function show(key, progress, next) {
+    cancel();
+    const id = task;
+    current = null;
+    layer.hidden = video.hidden = false;
+    canvas.hidden = true;
+    video.poster = "media/rooms/" + key + ".webp";
+    load("media/rooms/" + key + ".mp4");
+    video.currentTime = 0;
+    if (next) {
+      preload = document.createElement("video");
+      preload.muted = preload.playsInline = preload.defaultMuted = true;
+      preload.preload = "auto";
+      preload.src = next;
+    }
+    video.onended = () => finished(true);
+    video.onerror = () => finished(false);
+    video.play().catch(() => {
+      if (id === task) finished(false);
     });
+    function track() {
+      if (task !== id || video.ended) return;
+      if (video.duration)
+        progress.style.transform = `scaleX(${video.currentTime / video.duration})`;
+      frame = requestAnimationFrame(track);
+    }
+    if (progress) track();
   }
-  function show(key, next, progress) {
-    const v = queued?.dataset.take === key ? queued : create(key);
-    // Keep one decoded frame on top, even when several clicks arrive
-    // before the next video can play. Never retain an unready poster.
-    if (active && !outgoing && active.readyState >= 2) {
-      active.onplaying =
-        active.onended =
-        active.ontimeupdate =
-        active.onerror =
-          null;
-      active.pause();
-      outgoing = active;
-    } else discard(active);
-    if (queued !== v) discard(queued);
-    queued = next ? create(next) : null;
-    active = v;
+  // Use the identical source framing for native video and arbitrary jumps.
+  // The canvas also holds a decoded frame while a new clip buffers.
+  function draw(view) {
+    current = view;
+    const [x, y, h] = view;
+    const scale = Math.min((canvas.width * 9) / 16, canvas.height) / h;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.beginPath();
+    const w = Math.min(canvas.width, (canvas.height * 16) / 9);
+    const height = (w * 9) / 16;
+    ctx.rect((canvas.width - w) / 2, (canvas.height - height) / 2, w, height);
+    ctx.clip();
+    ctx.drawImage(
+      still,
+      canvas.width / 2 - x * scale,
+      canvas.height / 2 - y * scale,
+      500 * scale,
+      500 * scale,
+    );
+    ctx.restore();
+  }
+  function fit() {
+    const ratio = Math.min(devicePixelRatio, 2);
+    canvas.width = Math.round(layer.clientWidth * ratio);
+    canvas.height = Math.round(layer.clientHeight * ratio);
+    ctx.imageSmoothingQuality = "high";
+    if (current && still?.naturalWidth) draw(current);
+  }
+  new ResizeObserver(() => {
+    if (!layer.hidden) fit();
+  }).observe(layer);
+  function focus(plan, unit, key, origin, progress) {
+    const list = apartmentRooms(plan, unit);
+    const index = list.indexOf(key),
+      start = index * segment,
+      end = start + segment;
+    const movie = modelMovie(plan, unit);
+    const continuous =
+      source === movie &&
+      !video.hidden &&
+      Math.abs(video.currentTime - start) < 0.09;
+    cancel(continuous);
+    const id = task;
+    const target = camera(plan, unit, key);
+    const full = camera(plan, unit);
+    const from =
+      current ?? (progress ? camera(plan, unit, list[index - 1]) : full);
     layer.hidden = false;
-    layer.prepend(v);
-    v.onplaying = releaseOutgoing;
-    if (progress)
-      v.ontimeupdate = () => {
-        if (v.duration)
-          progress.style.transform = `scaleX(${v.currentTime / v.duration})`;
+    const url = modelURL(plan);
+    if (still?.getAttribute("src") !== url) {
+      still = new Image();
+      still.src = url;
+      ready = still.decode();
+    }
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function glide() {
+      video.hidden = true;
+      canvas.hidden = false;
+      video.pause();
+      let then;
+      function animate(now) {
+        if (id !== task) return;
+        then ??= now;
+        const t = reduced ? 1 : Math.min(1, (now - then) / 1050);
+        const k = t * t * t * (10 + t * (-15 + 6 * t));
+        draw(from.map((v, i) => v + (target[i] - v) * k));
+        if (t < 1) frame = requestAnimationFrame(animate);
+        else if (progress) finished(true);
+      }
+      frame = requestAnimationFrame(animate);
+    }
+    function run() {
+      if (id !== task) return;
+      if (!continuous) {
+        fit();
+        draw(from);
+        video.hidden = true;
+        canvas.hidden = false;
+        if (origin && !reduced) {
+          const box = layer.getBoundingClientRect(),
+            ratio =
+              Math.min(origin.width, origin.height) /
+              Math.min((box.width * 9) / 16, box.height);
+          canvas.getAnimations().forEach((a) => a.cancel());
+          canvas.animate(
+            [
+              {
+                transform: `translate(${origin.x + origin.width / 2 - box.x - box.width / 2}px,${origin.y + origin.height / 2 - box.y - box.height / 2}px) scale(${ratio})`,
+              },
+              { transform: "none" },
+            ],
+            { duration: 560, easing: "cubic-bezier(.22,.61,.36,1)" },
+          );
+        }
+      }
+      const previous = camera(plan, unit, list[index - 1]);
+      const adjacent = from.every((v, i) => Math.abs(v - previous[i]) < 0.1);
+      if (!continuous && !progress && (!adjacent || reduced)) return glide();
+      video.removeAttribute("poster");
+      load(movie);
+      if (!continuous) video.currentTime = start;
+      let failed = false;
+      const fallback = () => {
+        if (task !== id || failed) return;
+        failed = true;
+        cancelAnimationFrame(frame);
+        video.onerror = video.onended = null;
+        glide();
       };
-    v.onended = () => finished(true);
-    v.onerror = () => {
-      releaseOutgoing();
-      finished(false);
-    };
-    play();
+      video.onerror = fallback;
+      let lastTime = -1,
+        lastChange = performance.now();
+      function track(now) {
+        if (task !== id) return;
+        if (!video.seeking && video.readyState >= 2) {
+          video.hidden = false;
+          canvas.hidden = true;
+          const time = video.currentTime;
+          const t = Math.min(1, Math.max(0, ((time - start) * 60) / 88));
+          const k = t * t * t * (10 + t * (-15 + 6 * t));
+          current = from.map((v, i) => v + (target[i] - v) * k);
+          if (progress)
+            progress.style.transform = `scaleX(${Math.min(1, (time - start) / segment)})`;
+          if (time !== lastTime) {
+            lastTime = time;
+            lastChange = now;
+          }
+          if (time >= end - 0.012 || video.ended) {
+            current = target;
+            if (!progress?.isConnected || index === list.length - 1)
+              video.pause();
+            finished(true);
+            return;
+          }
+        }
+        if (now - lastChange > 2500) return fallback();
+        frame = requestAnimationFrame(track);
+      }
+      frame = requestAnimationFrame(track);
+      if (video.paused) video.play().catch(fallback);
+    }
+    ready.then(run, () => {
+      if (id === task) finished(false);
+    });
   }
   layer.onpointerdown = (e) => {
     swipe = [e.clientX, e.clientY];
@@ -256,7 +236,6 @@ export function roomPlayer(scene, step, finished) {
     swipe = null;
     if (Math.max(Math.abs(dx), Math.abs(dy)) > 35)
       step(Math.sign(Math.abs(dx) > Math.abs(dy) ? dx : dy));
-    else if (active?.paused) play();
   };
-  return { hide, show };
+  return { hide, show, focus };
 }
