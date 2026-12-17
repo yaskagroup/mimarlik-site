@@ -10,7 +10,7 @@ import {
   interiors,
 } from "../src/timeline.js";
 assert.equal(join, 39.5);
-assert.equal(interiors - join, 5);
+assert.equal(interiors - join, 10);
 const path = "media/film-forward.mp4",
   reverse = "media/film-back.mp4";
 for (const url of [path, reverse]) {
@@ -31,17 +31,17 @@ for (const url of [path, reverse]) {
       stream.r_frame_rate,
       Number(stream.nb_frames),
     ],
-    [1920, 1080, "60/1", 5311],
+    [1920, 1080, "60/1", 5431],
   );
   assert.equal(duration, (stream.nb_frames - 1) / 60);
-  assert.equal(closing, 66.1);
+  assert.equal(closing, 70);
   for (let frame = 0; frame < stream.nb_frames; frame++) {
     const time = frame / 60;
     for (const sign of [1, -1]) {
       const part = streamAt(time, sign);
       assert.equal(part.reverse, sign === -1);
       const local = localTime(time, part);
-      assert.equal(Math.round(local * 60), sign === 1 ? frame : 5310 - frame);
+      assert.equal(Math.round(local * 60), sign === 1 ? frame : 5430 - frame);
       assert(Math.abs(globalTime(local, part) - time) < 1e-9);
     }
   }
@@ -68,13 +68,13 @@ const decode = (url, n) =>
     ],
     { maxBuffer: 14000000 },
   );
-const frames = decode(path, 5311),
-  original = decode(reverse, 5311),
+const frames = decode(path, 5431),
+  original = decode(reverse, 5431),
   size = 64 * 36;
-assert.equal(frames.length, size * 5311);
-for (let f = 0; f < 5311; f++) {
+assert.equal(frames.length, size * 5431);
+for (let f = 0; f < 5431; f++) {
   let diff = 0;
-  const index = 5310 - f;
+  const index = 5430 - f;
   for (let i = 0; i < size; i++)
     diff += Math.abs(frames[f * size + i] - original[index * size + i]);
   assert(diff / size < 2, "Unexpected content at frame " + f);
@@ -87,12 +87,20 @@ function change(a, b) {
     sum += Math.abs(frames[a * size + i] - frames[b * size + i]);
   return sum / size;
 }
+// Doorways, room inserts and the original terrace share their endpoint.
+for (const f of [
+  2370, 2670, 2970, 3068, 3248, 3345, 3525, 3623, 3803, 3900, 4200,
+]) {
+  assert(change(f - 1, f) < 8, "Jump entering shot " + f);
+  assert(change(f, f + 1) < 8, "Jump leaving shot " + f);
+  assert(change(f, f + 60) > 1, "Frozen room " + f);
+}
 const streetStart = 4623;
-const turn = streetStart + 8 * 60;
+const turn = streetStart + 10 * 60;
 for (let i = streetStart; i < turn; i += 60)
   assert(change(i, i + 60) > 5, "Static street view at frame " + i);
 assert(change(streetStart - 1, streetStart) < 6);
 assert(change(turn - 1, turn) < 1 && change(turn, turn + 1) < 1);
 console.log(
-  "All 5311 frames match across the exterior and indoor shots, forward and back.",
+  "All 5431 frames match across the exterior and indoor shots, forward and back.",
 );

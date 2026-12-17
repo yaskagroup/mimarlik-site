@@ -10,7 +10,7 @@ Almanca mimari sunum. Cephe, mobilyalı kat kesitleri ve oda filmleri WebGL gere
 
 ### Pencere söveleri
 
-Üç binanın dış çekimlerinde görünen açıklıkların köşeleri kamera hareketi boyunca izlenir. `data/window-trim.npz` içindeki `offsets[i]:offsets[i+1]` aralığı, ileri yöndeki i. kareye ait `profiles` satırlarını seçer. Her satırda sol üstten başlayarak saat yönünde dört köşenin piksel koordinatları, görünürlük, yaklaşık açıklık eni ve boyu (cm), saçak altında kalan üst kenarın görünen oranı, sol duvar maskesi ve kenar yumuşaklığı bulunur. Modeldeki nötr gri 10 cm söve, görüntünün perspektifine ve ışığına göre işlenir. Konumlar görüntüden tahmin edilmiştir. Bu işlem 3B proje dosyasını değiştirmez.
+Üç binanın dış çekimlerinde görünen açıklıkların köşeleri kamera hareketi boyunca izlenir. `data/window-trim.npz` içindeki `offsets[i]:offsets[i+1]` aralığı, ileri yöndeki i. kareye ait `profiles` satırlarını seçer. Her satırda sol üstten başlayarak saat yönünde dört köşenin piksel koordinatları, görünürlük, yaklaşık açıklık eni ve boyu (cm), saçak altında kalan üst kenarın görünen oranı, sol duvar maskesi ve kenar yumuşaklığı bulunur. 10 cm genişliğindeki söve, pencere doğramasıyla aynı koyu antrasit tonda işlenir. Işığa ve perspektife göre yüzey tonu değişir. Konumlar görüntüden tahmin edilmiştir. Bu işlem 3B proje dosyasını değiştirmez.
 
 Tekrar üretim için 73844a5 sürümündeki iki ana filmi kullanın. Ara dizindeki kısa `walk-1080.mp4` yalnızca açılış ve kat filmlerinin girdisidir. Arşivdeki uzun filmin üzerine yazmayın.
 
@@ -30,9 +30,23 @@ uv run --with numpy scripts/window_trim.py "$stage/media" "$stage/new/media"
 
 ### Ana kurgu ve iç mekânlar
 
-Ana film 88,5 saniyedir. Mutfaktaki duvar düzeltmesi için `?tour=kitchen`, terastan sokağa ve tekrar evlere dönüş için `?tour=street` kullanılabilir. 77,05–85,05 saniye arasında kamera havadan caddeyi ve cepheyi izler. Ardından seçim açısına geri döner. Sokak ve çevre temsili olarak canlandırılmıştır. 39,5–44,5 saniye arasında kamera yatak odasından çıkar, cepheye döner ve diğer açıklıktan salona girer. Higgsfield Kling 3.0 Omni Pro çekiminin uç kareleri orijinal filmin 2370. ve 2904. karelerine hizalanır. Cephe geçişi temsilidir. İleri ve geri oynatma için iki ayrı 1080p 60 fps dosya kullanılır. `bash scripts/project-film.sh` 77,5 saniyelik ara kurguları oluşturur. 82 saniyelik ara çıktı için `bash scripts/garden_final.sh /path/to/masters media` çalıştırılır. Girdi olarak 3849ebe sürümündeki film-forward.mp4 ve film-back.mp4 kullanılır. Yaklaşık 7 GB geçici alan gerekir. `npm run test:story` iki yöndeki 5.311 kareyi karşılaştırır.
+Ana film 90,5 saniyedir. `?tour=entry` ile 39,5. saniyeden başlayarak Mittelhaus 2. OG’ye geçişi izleyebilirsiniz. Kamera ilk daireden çıkar, orta binanın geniş penceresine yaklaşır ve 49,5. saniyede salona ulaşır. Daire 02’nin tip planı temsilidir. Yemek alanı, mutfak (`?tour=kitchen`) ve yatak odasından sonra kamera terasa çıkar. `?tour=street` ile açılan bölümde 77,05–87,05 saniyeleri arasında caddeyi ve çevreyi havadan izler, ardından evlere döner. İleri ve geri oynatma için iki ayrı 1080p 60 fps dosya kullanılır. `npm run test:story` her iki yöndeki 5.431 kareyi karşılaştırır.
 
-Son düzenlemeleri üretmek için ca96f53 sürümünün media klasörünü ayrı bir dizine açın. Aşağıdaki komutlar proje kökünden çalıştırılır. Sokak çekimi için `media/masters/street-flight.mp4` kullanılır. Kamera yön değiştirirken yavaşlar. Oda işlemi videolarda nesneleri izleyerek yüzeyleri renklendirir ve Mittelhaus 1 yemek alanının tavanını tamamlar. Bu işlemler 3B modeli değiştirmez. Renkleri üst üste uygulamamak için başlangıç dosyalarını koruyun.
+Yukarıdaki hazırlıktan sonra yedi Kling 3.0 Omni Pro kaydını (`clip0.mp4` ile `clip6.mp4` arası) içeren arşiv dizinini belirtin. Girişteki kamera yolu, öndeki terasa yönelmemesi için orta binanın cephesine göre yeniden hesaplanır. Son iki ana film `$stage/final` altına yazılır. Açılış ve kat videoları `$stage/new/media` içindedir. Girdiler değişirse yeni bir geçici dizin kullanın.
+
+```bash
+takes=/path/to/Mittelhaus-OG2/Kaynaklar
+uv run --with opencv-python-headless --with scipy scripts/mittelhaus.py "$stage/new/media" "$takes" "$stage/final" "$stage/scratch"
+uv run --with opencv-python-headless --with scipy scripts/night_windows.py "$stage/scratch"
+```
+
+Mevsim ve gece görünümleri WebGL ile görüntü üzerinde hesaplanır. `?tour=finish&season=winter&time=night` kış gecesini gösterir. Diğer mevsimler `spring`, `summer` ve `autumn` değerleridir. Gece ışıkları için kullanılan `data/panes.bin` dosyası film zamanlamasına bağlıdır.
+
+### Önceki kurgular
+
+`bash scripts/project-film.sh` 77,5 saniyelik ara kurguları oluşturur. 82 saniyelik ara çıktı için `bash scripts/garden_final.sh /path/to/masters media` çalıştırılır. Girdi olarak 3849ebe sürümündeki film-forward.mp4 ve film-back.mp4 kullanılır. Yaklaşık 7 GB geçici alan gerekir. `npm run test:story` iki yöndeki son kurguyu karşılaştırır.
+
+88,5 saniyelik ara kurguyu üretmek için ca96f53 sürümünün media klasörünü ayrı bir dizine açın. Aşağıdaki komutlar proje kökünden çalıştırılır. Sokak çekimi için `media/masters/street-flight.mp4` kullanılır. Kamera yön değiştirirken yavaşlar. Oda işlemi videolarda nesneleri izleyerek yüzeyleri renklendirir ve Mittelhaus 1 yemek alanının tavanını tamamlar. Bu işlemler 3B modeli değiştirmez. Renkleri üst üste uygulamamak için başlangıç dosyalarını koruyun.
 
 ```bash
 base=/path/to/ca96f53/media

@@ -149,6 +149,7 @@ export function roomPlayer(scene, step, finished, playback) {
     cancelTurn = cameraTurn(canvas, video, direction, complete);
   }
   function show(key, progress, next) {
+    layer.dataset.mode = "floor";
     cancel();
     const id = task;
     lastRoom = null;
@@ -156,10 +157,10 @@ export function roomPlayer(scene, step, finished, playback) {
     current = null;
     layer.hidden = video.hidden = false;
     canvas.hidden = !held;
-    load("media/rooms/" + key + ".mp4?v=37");
+    load("media/rooms/" + key + ".mp4?v=38");
     video.loop = false;
     if (held) video.onplaying = () => reveal(id);
-    video.poster = "media/rooms/" + key + ".webp?v=37";
+    video.poster = "media/rooms/" + key + ".webp?v=38";
     video.currentTime = 0;
     prime(next);
     video.onended = () => finished(true);
@@ -234,7 +235,9 @@ export function roomPlayer(scene, step, finished, playback) {
   }).observe(layer);
   function versioned(url) {
     if (local || !url.includes("/source/rooms/")) return url;
-    if (/\/(?:0[1-3]-living|1[1-4]-living|11-dining)(?:-[012])?\.mp4$/.test(url))
+    if (
+      /\/(?:0[1-3]-living|1[1-4]-living|11-dining)(?:-[012])?\.mp4$/.test(url)
+    )
       return url + "?v=35";
     if (/-[12]\.mp4$/.test(url)) return url + "?v=34";
     return url + (/\/rooms\/0/.test(url) ? "?v=33" : "?v=32");
@@ -249,6 +252,7 @@ export function roomPlayer(scene, step, finished, playback) {
     floor = 0,
   ) {
     const list = apartmentRooms(plan, unit);
+    layer.dataset.mode = overhead ? "plan" : "indoor";
     const index = list.indexOf(key);
     const { start, seconds, end } = shotRange(
       list,

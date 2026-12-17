@@ -1,3 +1,9 @@
+import {
+  weatherURL,
+  installWeather,
+  weatherMenu,
+  selectWeather,
+} from "./seasons.js";
 import { houses, names, plans, source } from "./plans";
 import { overview } from "./overview";
 import { apartmentRooms, roomPlayer, roomTake } from "./rooms";
@@ -102,9 +108,9 @@ function setPhase(next) {
   stage.dataset.phase = next;
   const done = next === "finish";
   $(".opening-title").hidden = done;
-  if (done) history.replaceState(null, "", "?tour=finish");
-  else if (location.search === "?tour=finish")
-    history.replaceState(null, "", location.pathname);
+  if (done) history.replaceState(null, "", weatherURL("?tour=finish"));
+  else if (new URLSearchParams(location.search).get("tour") === "finish")
+    history.replaceState(null, "", weatherURL(location.pathname));
   $(".house-index").hidden = !done;
   $(".again").hidden = !done;
   $(".film-dock").hidden = done;
@@ -161,7 +167,7 @@ stage.innerHTML = '<div id="scene"></div><div id="ui"></div>';
 const ui = $("#ui");
 stage.style.setProperty(
   "--arrival",
-  `url("${new URL("media/arrival.webp?v=37", document.baseURI).href}")`,
+  `url("${new URL("media/arrival.webp?v=38", document.baseURI).href}")`,
 );
 const engine = overview($("#scene"), {
   phase: setPhase,
@@ -239,6 +245,7 @@ function header() {
     .map(([id, name]) => '<button data-go="' + id + '">' + name + "</button>")
     .join("");
   $("#utilities").innerHTML =
+    weatherMenu() +
     btn("info", "Info", "Projektinformationen") +
     btn(
       "full",
@@ -282,8 +289,9 @@ function open(next, id = room, auto, start) {
       if (overhead) query.set("view", "plan");
       if (guided) query.set("auto", "1");
     }
-    history.replaceState(null, "", "?" + query);
-  } else if (from !== "home") history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", weatherURL("?" + query));
+  } else if (from !== "home")
+    history.replaceState(null, "", weatherURL(location.pathname));
   if (mode !== "room") player.hide();
   if (mode === "home") {
     home();
@@ -326,11 +334,11 @@ function floorMap() {
   const layers = storeys()
     .map(
       (_, i) =>
-        `<button data-go="pick-Etage-${i}" aria-label="${levels[i]}" aria-pressed="${i === floor}"><span>${["EG", "1. OG", "2. OG", "DG"][i]}</span><img alt="" src="media/rooms/${floorFilm(house, i)}.webp?v=37"></button>`,
+        `<button data-go="pick-Etage-${i}" aria-label="${levels[i]}" aria-pressed="${i === floor}"><span>${["EG", "1. OG", "2. OG", "DG"][i]}</span><img alt="" src="media/rooms/${floorFilm(house, i)}.webp?v=38"></button>`,
     )
     .reverse()
     .join("");
-  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp?v=37" alt="Dachgeschoss">` : plate(plan(), "selected-floor", surfaces)}</div><div class="stack" role="group" aria-label="Etagen">${layers}</div>`;
+  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp?v=38" alt="Dachgeschoss">` : plate(plan(), "selected-floor", surfaces)}</div><div class="stack" role="group" aria-label="Etagen">${layers}</div>`;
 }
 function showFloor(filters, buttons) {
   ui.innerHTML =
@@ -411,7 +419,7 @@ function residence(originBox) {
     .map((id, j) =>
       mode === "plan"
         ? `<button class="room-choice" data-go="visit-${id}">${labels[id]}${take(id) ? "" : " · nur im Plan"}</button>`
-        : `<button class="room-choice" data-go="visit-${id}" aria-label="${labels[id]}" aria-pressed="${mode === "room" && id === room}">${id === "floor" ? `<img src="media/rooms/${take(id)}.webp?v=37" alt="">` : thumbnail(plan(), unit, id, floor)}<span>${pad(j + 1)}</span>${labels[id]}${icon("ArrowUpRight", 15)}</button>`,
+        : `<button class="room-choice" data-go="visit-${id}" aria-label="${labels[id]}" aria-pressed="${mode === "room" && id === room}">${id === "floor" ? `<img src="media/rooms/${take(id)}.webp?v=38" alt="">` : thumbnail(plan(), unit, id, floor)}<span>${pad(j + 1)}</span>${labels[id]}${icon("ArrowUpRight", 15)}</button>`,
     )
     .join("");
   if (mode === "plan") return showFloor(filters, buttons);
@@ -448,6 +456,7 @@ document.onclick = (e) => {
     a = b?.dataset.go;
   if (e.target === dialog || a === "close") return dialog.close();
   if (!a) return;
+  if (a.startsWith("season-") || a.startsWith("time-")) return selectWeather(a);
 
   if (a === "finish") return finish();
   if (a.startsWith("level-")) {
@@ -456,7 +465,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Im Projektfilm führt der zweite Besuch ins 2. OG des Mittelhauses (Beispielwohnung 02). Mit der Auswahl im Kopfbereich können Sie Jahreszeit und Tageslicht simulieren. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -616,6 +625,7 @@ document.onkeydown = (e) => {
   }
 };
 header();
+installWeather(stage);
 if (
   params.has("room") ||
   params.has("plan") ||

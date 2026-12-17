@@ -86,7 +86,7 @@ extern "C" void shade(uint8_t *image, int W, int H, float *jobs, int count) {
             sat(.5f + (edges[innerSide].w * .08f - d) / aa) * (1 - innerCover);
         float light = edges[outerSide].a * .52f + edges[outerSide].b * .85f;
         float bevel = sat(outerCover - sat(.5f + (outer - .04f * w) / aa));
-        float shade = (.675f + .036f * sat(-d / w) + .016f * light);
+        float shade = (.204f + .034f * sat(-d / w) + .016f * light);
         float f = occlusion * ((shade - 1) * face + bevel * .21f * light -
                                .36f * oc - .24f * lip);
         float tint = face * occlusion;
@@ -94,7 +94,7 @@ extern "C" void shade(uint8_t *image, int W, int H, float *jobs, int count) {
           float v = p[i];
           // Carry the original shadow transitions and warm reflected light.
           float out =
-              v * (1 + f) + tint * ((L - v) * .21f + float(1 - i) * 1.3f);
+              v * (1 + f) + tint * ((L - v) * .14f + float(1 - i) * 1.8f + 4.f);
           p[i] = uint8_t(min(255.f, max(0.f, out + .5f)));
         }
       }
