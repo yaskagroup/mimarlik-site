@@ -8,6 +8,28 @@ Almanca mimari sunum. Cephe, mobilyalı kat kesitleri ve oda filmleri WebGL gere
 
 ## Görüntüleme ve kaynaklar
 
+### Pencere söveleri
+
+Üç binanın dış çekimlerinde görünen açıklıkların köşeleri kamera hareketi boyunca izlenir. `data/window-trim.npz` içindeki `offsets[i]:offsets[i+1]` aralığı, ileri yöndeki i. kareye ait `profiles` satırlarını seçer. Her satırda sol üstten başlayarak saat yönünde dört köşenin piksel koordinatları, görünürlük, yaklaşık açıklık eni ve boyu (cm), saçak altında kalan üst kenarın görünen oranı, sol duvar maskesi ve kenar yumuşaklığı bulunur. Modeldeki nötr gri 10 cm söve, görüntünün perspektifine ve ışığına göre işlenir. Konumlar görüntüden tahmin edilmiştir. Bu işlem 3B proje dosyasını değiştirmez.
+
+Tekrar üretim için 73844a5 sürümündeki iki ana filmi kullanın. Ara dizindeki kısa `walk-1080.mp4` yalnızca açılış ve kat filmlerinin girdisidir. Arşivdeki uzun filmin üzerine yazmayın.
+
+```bash
+root="$PWD"
+stage=$(mktemp -d)
+git archive 73844a5 media/film-forward.mp4 media/film-back.mp4 | tar -x -C "$stage"
+uv run --with numpy scripts/window_trim.py "$stage/media" "$stage/new/media"
+(
+  cd "$stage/new" || exit 1
+  mkdir -p media/rooms
+  ffmpeg -v error -i media/walk-1080.mp4 -frames:v 1 -f image2pipe -c:v png - | magick png:- -quality 96 media/arrival.webp
+  uv run --with scipy --with opencv-python-headless "$root/scripts/levels.py"
+  uv run --with scipy --with opencv-python-headless "$root/scripts/opening.py"
+)
+```
+
+### Ana kurgu ve iç mekânlar
+
 Ana film 88,5 saniyedir. Mutfaktaki duvar düzeltmesi için `?tour=kitchen`, terastan sokağa ve tekrar evlere dönüş için `?tour=street` kullanılabilir. 77,05–85,05 saniye arasında kamera havadan caddeyi ve cepheyi izler. Ardından seçim açısına geri döner. Sokak ve çevre temsili olarak canlandırılmıştır. 39,5–44,5 saniye arasında kamera yatak odasından çıkar, cepheye döner ve diğer açıklıktan salona girer. Higgsfield Kling 3.0 Omni Pro çekiminin uç kareleri orijinal filmin 2370. ve 2904. karelerine hizalanır. Cephe geçişi temsilidir. İleri ve geri oynatma için iki ayrı 1080p 60 fps dosya kullanılır. `bash scripts/project-film.sh` 77,5 saniyelik ara kurguları oluşturur. 82 saniyelik ara çıktı için `bash scripts/garden_final.sh /path/to/masters media` çalıştırılır. Girdi olarak 3849ebe sürümündeki film-forward.mp4 ve film-back.mp4 kullanılır. Yaklaşık 7 GB geçici alan gerekir. `npm run test:story` iki yöndeki 5.311 kareyi karşılaştırır.
 
 Son düzenlemeleri üretmek için ca96f53 sürümünün media klasörünü ayrı bir dizine açın. Aşağıdaki komutlar proje kökünden çalıştırılır. Sokak çekimi için `media/masters/street-flight.mp4` kullanılır. Kamera yön değiştirirken yavaşlar. Oda işlemi videolarda nesneleri izleyerek yüzeyleri renklendirir ve Mittelhaus 1 yemek alanının tavanını tamamlar. Bu işlemler 3B modeli değiştirmez. Renkleri üst üste uygulamamak için başlangıç dosyalarını koruyun.

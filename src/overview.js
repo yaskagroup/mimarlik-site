@@ -106,7 +106,7 @@ export function overview(el, events) {
   function startPreview() {
     if (reduced.matches || navigator.connection?.saveData) return;
     idle = true;
-    if (!preview.hasAttribute("src")) preview.src = "media/opening.mp4";
+    if (!preview.hasAttribute("src")) preview.src = "media/opening.mp4?v=37";
     else preview.currentTime = 0;
     idlePlayback();
   }
@@ -122,8 +122,8 @@ export function overview(el, events) {
   // The whole route is a single stream in each direction.
   function prepare(part) {
     const url = part.reverse
-      ? "media/film-back.mp4?v=35"
-      : "media/film-forward.mp4?v=35";
+      ? "media/film-back.mp4?v=37"
+      : "media/film-forward.mp4?v=37";
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };

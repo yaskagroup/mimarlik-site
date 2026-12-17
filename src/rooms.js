@@ -156,10 +156,10 @@ export function roomPlayer(scene, step, finished, playback) {
     current = null;
     layer.hidden = video.hidden = false;
     canvas.hidden = !held;
-    load("media/rooms/" + key + ".mp4?v=29");
+    load("media/rooms/" + key + ".mp4?v=37");
     video.loop = false;
     if (held) video.onplaying = () => reveal(id);
-    video.poster = "media/rooms/" + key + ".webp?v=29";
+    video.poster = "media/rooms/" + key + ".webp?v=37";
     video.currentTime = 0;
     prime(next);
     video.onended = () => finished(true);

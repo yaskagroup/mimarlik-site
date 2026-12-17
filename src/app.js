@@ -161,7 +161,7 @@ stage.innerHTML = '<div id="scene"></div><div id="ui"></div>';
 const ui = $("#ui");
 stage.style.setProperty(
   "--arrival",
-  `url("${new URL("media/arrival.webp", document.baseURI).href}")`,
+  `url("${new URL("media/arrival.webp?v=37", document.baseURI).href}")`,
 );
 const engine = overview($("#scene"), {
   phase: setPhase,
@@ -326,11 +326,11 @@ function floorMap() {
   const layers = storeys()
     .map(
       (_, i) =>
-        `<button data-go="pick-Etage-${i}" aria-label="${levels[i]}" aria-pressed="${i === floor}"><span>${["EG", "1. OG", "2. OG", "DG"][i]}</span><img alt="" src="media/rooms/${floorFilm(house, i)}.webp"></button>`,
+        `<button data-go="pick-Etage-${i}" aria-label="${levels[i]}" aria-pressed="${i === floor}"><span>${["EG", "1. OG", "2. OG", "DG"][i]}</span><img alt="" src="media/rooms/${floorFilm(house, i)}.webp?v=37"></button>`,
     )
     .reverse()
     .join("");
-  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp" alt="Dachgeschoss">` : plate(plan(), "selected-floor", surfaces)}</div><div class="stack" role="group" aria-label="Etagen">${layers}</div>`;
+  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp?v=37" alt="Dachgeschoss">` : plate(plan(), "selected-floor", surfaces)}</div><div class="stack" role="group" aria-label="Etagen">${layers}</div>`;
 }
 function showFloor(filters, buttons) {
   ui.innerHTML =
@@ -411,7 +411,7 @@ function residence(originBox) {
     .map((id, j) =>
       mode === "plan"
         ? `<button class="room-choice" data-go="visit-${id}">${labels[id]}${take(id) ? "" : " · nur im Plan"}</button>`
-        : `<button class="room-choice" data-go="visit-${id}" aria-label="${labels[id]}" aria-pressed="${mode === "room" && id === room}">${id === "floor" ? `<img src="media/rooms/${take(id)}.webp?v=29" alt="">` : thumbnail(plan(), unit, id, floor)}<span>${pad(j + 1)}</span>${labels[id]}${icon("ArrowUpRight", 15)}</button>`,
+        : `<button class="room-choice" data-go="visit-${id}" aria-label="${labels[id]}" aria-pressed="${mode === "room" && id === room}">${id === "floor" ? `<img src="media/rooms/${take(id)}.webp?v=37" alt="">` : thumbnail(plan(), unit, id, floor)}<span>${pad(j + 1)}</span>${labels[id]}${icon("ArrowUpRight", 15)}</button>`,
     )
     .join("");
   if (mode === "plan") return showFloor(filters, buttons);
