@@ -100,6 +100,7 @@ const withView = new Set([
   "01-bed",
   "02-living",
   "02-bed",
+  "02-bed2",
   "03-hall",
   "03-dining",
   "03-living",
@@ -114,9 +115,12 @@ const withView = new Set([
   "22-bed2",
   "22-bed3",
 ]);
-export function interiorMovie(id, unit, key, floor = 0) {
+function shotName(id, unit, key, floor) {
   const name = `${modelIndex(id)}${unit}-${key}`;
-  return `media/source/rooms/${name}${withView.has(name) ? "-" + floor : ""}.mp4`;
+  return withView.has(name) ? `${name}-${floor}` : name;
+}
+export function interiorMovie(id, unit, key, floor = 0) {
+  return `media/source/rooms/${shotName(id, unit, key, floor)}.mp4`;
 }
 export function camera(id, unit, key) {
   const shape = section(id).units[unit - 1]?.[key];
@@ -133,6 +137,6 @@ export function camera(id, unit, key) {
 export function plate(id, key, content = "", box = "0 0 500 500") {
   return `<svg class="plate" preserveAspectRatio="${key === "thumbnail" ? "xMidYMid slice" : "xMidYMid meet"}" viewBox="${box}" ${content ? 'aria-label="Typengrundriss aus iç.max"' : 'aria-hidden="true"'}><image width="500" height="500" href="${modelURL(id)}"/>${content}</svg>`;
 }
-export function thumbnail(id, unit, key) {
-  return `<img alt="" src="media/source/previews/${modelIndex(id)}${unit}-${key}.webp?v=33">`;
+export function thumbnail(id, unit, key, floor = 0) {
+  return `<img alt="" src="media/source/previews/${shotName(id, unit, key, floor)}.webp?v=34">`;
 }

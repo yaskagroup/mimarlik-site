@@ -233,9 +233,9 @@ export function roomPlayer(scene, step, finished, playback) {
     if (!layer.hidden && !heldFrame) fit();
   }).observe(layer);
   function versioned(url) {
-    return !local && url.includes("/source/rooms/")
-      ? url + (/\/rooms\/0/.test(url) ? "?v=33" : "?v=32")
-      : url;
+    if (local || !url.includes("/source/rooms/")) return url;
+    if (/-[12]\.mp4$/.test(url)) return url + "?v=34";
+    return url + (/\/rooms\/0/.test(url) ? "?v=33" : "?v=32");
   }
   function focus(
     plan,

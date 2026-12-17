@@ -4,14 +4,17 @@ from pathlib import Path
 import cv2
 import numpy as np
 import subprocess as sp
-import sys, tempfile, concurrent.futures
+import os, sys, tempfile, concurrent.futures
 
 root = Path(sys.argv[1])
 keys = root / "tools/keys"
-target = Path("media/source")
+target = Path(os.environ["DAYLIGHT_OUTPUT"])
+levels = [int(v) for v in os.getenv("DAYLIGHT_LEVELS", "2,0,1").split(",")]
+assert set(levels) <= {0, 1, 2}
+
 rooms = target / "rooms"
-rooms.mkdir(exist_ok=True)
-windows = {1, 4, 6, 10, 12, 14, 15, 17, 18, 20, 26, 29, 37, 41, 47, 48, 49}
+rooms.mkdir(parents=True, exist_ok=True)
+windows = {1, 4, 6, 10, 11, 12, 14, 15, 17, 18, 20, 26, 29, 37, 41, 47, 48, 49}
 ff = [
     "ffmpeg",
     "-nostdin",
@@ -38,7 +41,7 @@ def job(i):
         # A binary geometry pass disambiguates bright plaster and upholstery.
         assert depth.stat().st_size == 1920 * 1080 * frames
         matte = depth
-    elif i in windows - {14, 18, 20, 41, 48}:
+    elif i in windows - {11, 14, 18, 20, 41, 48}:
         matte = work / f"{i}.gray"
         sp.run(
             ff
@@ -55,7 +58,7 @@ def job(i):
             ],
             check=True,
         )
-    for level in [2, 0, 1] if i in windows else [-1]:
+    for level in levels if i in windows else [-1]:
         suffix = "" if level < 0 else "-" + str(level)
         out = rooms / f"{name}{suffix}.mp4"
         if out.exists() and len(sys.argv) == 2:
@@ -142,35 +145,6 @@ def job(i):
         assert int(info) == frames, (info, frames)
         temp.replace(out)
         print(out, flush=True)
-        if level in (-1, 1):
-            preview = work / (name + ".png")
-            sp.run(
-                ff
-                + [
-                    "-ss",
-                    str(frames / 48),
-                    "-i",
-                    out,
-                    "-frames:v",
-                    "1",
-                    "-vf",
-                    "scale=720:405:flags=lanczos",
-                    preview,
-                ],
-                check=True,
-            )
-            sp.run(
-                [
-                    "cwebp",
-                    "-quiet",
-                    "-q",
-                    "93",
-                    preview,
-                    "-o",
-                    target / "previews" / (name + ".webp"),
-                ],
-                check=True,
-            )
     if matte != "-" and matte != depth:
         matte.unlink()
 

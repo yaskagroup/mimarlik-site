@@ -31,6 +31,8 @@ bool pane(int n, float x, float y, float u) {
     return (x > 28 && x < 86 && y < 68) || (x > 115 && y < 67);
   case 10:
     return x > 128 && y < 93;
+  case 11:
+    return x > 100 && x < 142 && y < 65;
   case 12:
     return (x < 40 && y < 84) || (x > 102 && y > 7 && y < 77);
   case 14:
@@ -87,9 +89,34 @@ int main(int argc, char **argv) {
   // space throughout each dolly, including when a window leaves the frame.
   float aim = atan2f(ty-y0, tx-x0);
   float center = .445f;
-  if (n == 1 || n == 10 || n == 15 || n == 20 || n == 41 || n == 48)
+  if (n == 1 || n == 10 || n == 11 || n == 15 || n == 20 || n == 41 || n == 48)
     center = .37f;
   if (n == 14 || n == 17 || n == 18 || n == 37) center = .53f;
+  // Upper storeys look over the near garden. Use the wooded ridgeline
+  // of the same HDR panorama beyond the crowns, with less translation
+  // parallax at greater range. Account for off-centre glazing.
+  if (floor == 2) {
+    float bearing = .62f;
+    switch (n) {
+    // High bathroom and dining windows catch only the skyline.
+    // Keep a branch tip in the narrow opening to give it depth.
+    case 41: bearing = .365f; break;
+    case 20: bearing = .408f; break;
+    case 26: bearing = .524f; break;
+    case 1: case 10: case 11: case 15: case 48:
+      bearing = .515f; break;
+    case 4: case 6: case 47:
+      bearing = .582f; break;
+    case 14: case 17: case 18: case 37:
+      bearing = .698f; break;
+    case 12: case 29:
+      bearing = .56f; break;
+    }
+    center = bearing;
+    scale *= .24f;
+  } else if (floor == 1) {
+    scale *= .68f;
+  }
   float grade[256];
   for (int i = 0; i < 256; i++)
     grade[i] = mix(-8, 11, ramp(56, 192, i)) - 9 * ramp(215, 255, i);
@@ -119,6 +146,23 @@ int main(int argc, char **argv) {
           if (p[1] < 88)
             inside = true;
           mask[j][i] = inside ? 255 : 0;
+        }
+      }
+    }
+    if (n == 11 && floor > 0) {
+      // Follow the open casement in bedroom 2. The dark outer frame
+      // bounds the view on the right, a narrow stile on the left.
+      int right = 1540;
+      while (right > 1100 && frame[230][right].c[1] > 75) --right;
+      while (right > 1100 && frame[230][right].c[1] <= 75) --right;
+      int left = right - 60;
+      while (left > 1000 && frame[230][left].c[1] > 75) --left;
+      if (right - left < 105 || right - left > 148) return 7;
+      for (int i = 1000; i < 1420; ++i) {
+        bool open = true;
+        for (int j = 649; j >= 0; --j) {
+          if (j < 230 && frame[j][i].c[1] < 82) open = false;
+          mask[j][i] = (open && i > left && i <= right) ? 255 : 0;
         }
       }
     }
@@ -174,7 +218,7 @@ int main(int argc, char **argv) {
           out[1] += contrast;
           out[2] += contrast - 6 * mid;
         }
-        if (floor >= 0 && (lum > 160 || n == 14) && pane(n, i * .1f, j * .1f, u)) {
+        if (floor >= 0 && (lum > 160 || n == 14 || n == 11) && pane(n, i * .1f, j * .1f, u)) {
           int m = (useRef || n == 18 || n == 48 || n == 41) ? mask[j][i] : 255;
           if (useRef && m < 243 && j >= 5 && j < H - 5)
             m = max(mask[j - 5][i], mask[j + 5][i]);
@@ -186,6 +230,11 @@ int main(int argc, char **argv) {
           float high = soft ? 186 : (n == 6 || n == 10 ? 237 : 222);
           float alpha = ramp(234, 248, m) * ramp(low, high, min({r, g, b})) *
                         (1 - ramp(29, 43, r - b));
+          if (n == 11) {
+            // Keep the warm deck and reveals, and the fine metal balusters.
+            alpha = floor > 0 && mask[j][i] ? ramp(56, 112, g) *
+                    (1 - ramp(2, 10, r - g)) : 0;
+          }
           if (n == 14) {
             // The new dining take already contains yellow-green foliage.
             // Follow its chroma inside the moving black jambs, preserving
@@ -217,7 +266,17 @@ int main(int argc, char **argv) {
             alpha *= 1 - ramp(16, 24, r - b);
           if (alpha > 0) {
             float slope = (1 - 2 * (j + .5f) / H - shift) * vertical[i];
-            float v = .477f - atanf(slope + .063f * floor) / M_PI;
+            // Keep the lower edge in foliage even for a downward
+            // viewing ray. Smoothly roll off below the horizon so
+            // distant treetops never turn into a repeated last row.
+            float v = .477f - atanf(slope) / M_PI;
+            if (floor > 0) {
+              float horizon = floor == 2 ? .489f : .465f;
+              float angle = -atanf(slope) / M_PI;
+              float span = floor == 2 ? .069f : .115f;
+              float pitch = angle * (floor == 2 ? .56f : .92f);
+              v = horizon + (pitch > 0 ? span * tanhf(pitch / span) : pitch);
+            }
             float py = clamp(v * Q, 0.f, float(Q - 2)), px = pan[i];
             int a = int(px) % P, c = (a + 1) % P, h = int(py);
             float fx = px - int(px), fy = py - h;
@@ -226,6 +285,12 @@ int main(int argc, char **argv) {
                 return mix(pano[l][a].c[k], pano[l][c].c[k], fx);
               };
               float env = mix(sample(h), sample(h + 1), fy);
+              // Retain cool skylight instead of clipping the open sky
+              // to the plaster white of the source render.
+              if (floor > 0) {
+                float sky = ramp(.488f, .40f, v) * ramp(163, 228, env);
+                env -= sky * (k == 0 ? 44.f : k == 1 ? 24.f : 8.f);
+              }
               float glass = 29 + .92f * env + .08f * (lum - 220);
               glass -= .52f * max(0.f, glass - 233);
               out[k] = mix(out[k], glass, alpha);

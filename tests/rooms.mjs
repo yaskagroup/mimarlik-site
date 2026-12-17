@@ -53,7 +53,9 @@ for (const h of houses)
       const movie = modelMovie(plan, i + 1);
       assert.match(movie, /^media\/source\/tour-[012]-[1-4]\.mp4$/);
       for (const k of keys) {
-        const preview = thumbnail(plan, i + 1, k).match(/src="([^"]+)"/)?.[1];
+        const preview = thumbnail(plan, i + 1, k, floor).match(
+          /src="([^"]+)"/,
+        )?.[1];
         assert(preview && existsSync(preview.split("?")[0]), preview);
         previews.add(preview);
         assert.equal(roomTake(plan, i + 1, k, true), movie);
@@ -63,6 +65,12 @@ for (const h of houses)
           interior,
           /^media\/source\/rooms\/[012][1-4]-[a-z0-9]+(-[0-2])?\.mp4$/,
         );
+        assert.equal(
+          preview.split("?")[0],
+          interior.replace("/rooms/", "/previews/").replace(".mp4", ".webp"),
+        );
+        if (/-[012]\.mp4$/.test(interior))
+          assert(interior.endsWith(`-${floor}.mp4`));
         movies.set(interior, roomSeconds(k, plan, i + 1) * fps(interior));
         assert(camera(plan, i + 1, k).every((v) => v > 0 && v < 500));
       }
@@ -95,8 +103,8 @@ assert.deepEqual(apartmentRooms(128, 3).slice(0, 4), [
   "living",
 ]);
 assert.equal(roomSeconds("dining", 128, 3), 5);
-assert.equal(movies.size, 92);
-assert.equal(previews.size, 49);
+assert.equal(movies.size, 94);
+assert.equal(previews.size, 85);
 for (const [movie, frames] of movies) {
   const meta = execFileSync(
     "ffprobe",
@@ -116,4 +124,6 @@ for (const [movie, frames] of movies) {
   assert.equal(meta, "1920,1080," + fps(movie) + "/1," + frames, movie);
 }
 assert.equal(roomTake(128, 3, "living"), "media/source/rooms/03-living-0.mp4");
-console.log("83 indoor videos covering 49 rooms and 9 overhead tours verified");
+console.log(
+  "85 indoor videos and corresponding previews covering 49 rooms and 9 overhead tours verified",
+);
