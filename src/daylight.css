@@ -625,6 +625,9 @@ body:has(#stage.home[data-phase="opening"]) header {
     display: none;
   }
 }
+.room-film {
+  isolation: isolate;
+}
 .room-film canvas {
   position: absolute;
   inset: 0;

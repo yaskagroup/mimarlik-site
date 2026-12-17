@@ -255,9 +255,13 @@ function refreshToggle() {
       icon("Route", 15) +
       (guided ? " Tour beenden" : plan() === 29 ? " Wiederholen" : " Raumtour");
 }
-function open(next, id = room, auto = false, start) {
+function open(next, id = room, auto, start) {
   if (next === "room" && !take(id)) next = "plan";
-  guided = next === "room" && auto && route().includes(id);
+  const advance =
+    auto ??
+    (!overhead && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  guided =
+    next === "room" && advance && route().includes(id) && route().length > 1;
   const from = mode;
   const originBox =
     from === "plan" && next === "room"
@@ -635,7 +639,7 @@ if (
   open(
     params.has("room") ? "room" : "plan",
     params.get("room"),
-    params.has("room") && params.get("auto") === "1",
+    params.has("auto") ? params.get("auto") === "1" : undefined,
   );
 } else {
   const start = params.get("tour");

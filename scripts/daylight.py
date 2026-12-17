@@ -1,6 +1,8 @@
 """Finish the approved 24fps room videos with their matching 3D camera passes."""
 
 from pathlib import Path
+import cv2
+import numpy as np
 import subprocess as sp
 import sys, tempfile, concurrent.futures
 
@@ -27,13 +29,16 @@ def job(i):
     (file,) = list((root / "higgsfield/approved").glob(f"{i:02}-*.mp4"))
     name = file.stem[3:]
     frames = 72 if name.split("-")[1] in ("bath", "bed2", "bed3") else 96
+    if i == 14:
+        file = Path("media/masters/garden-dining.mp4")
+        frames = 120  # discard the duplicated reference at the very end
     matte = "-"
     depth = root / "higgsfield" / f"{i}-matte.gray"
     if i == 29:
         # A binary geometry pass disambiguates bright plaster and upholstery.
         assert depth.stat().st_size == 1920 * 1080 * frames
         matte = depth
-    elif i in windows - {18, 20, 41, 48}:
+    elif i in windows - {14, 18, 20, 41, 48}:
         matte = work / f"{i}.gray"
         sp.run(
             ff
@@ -58,7 +63,7 @@ def job(i):
         temp = work / out.name
         with (
             sp.Popen(
-                ff + ["-i", file, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+                ff + ["-i", file, "-frames:v", str(frames), "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
                 stdout=sp.PIPE,
             ) as a,
             sp.Popen(
@@ -76,7 +81,7 @@ def job(i):
             ) as b,
         ):
             a.stdout.close()
-            graph = f"[0:v]scale=out_color_matrix=bt709,format=yuv420p,split[a][b];[b]trim=start_frame=1:end_frame={frames - 1},reverse,setpts=PTS-STARTPTS[ret];[a][ret]concat=n=2:v=1:a=0"
+            graph = "scale=out_color_matrix=bt709,format=yuv420p"
             sp.run(
                 ff
                 + [
@@ -99,13 +104,13 @@ def job(i):
                     "-preset",
                     "veryfast",
                     "-crf",
-                    "17",
+                    "16",
                     "-threads",
                     "4",
                     "-maxrate",
-                    "6100k",
+                    "10500k",
                     "-bufsize",
-                    "8M",
+                    "14M",
                     "-g",
                     "24",
                     "-colorspace",
@@ -134,7 +139,7 @@ def job(i):
                 temp,
             ]
         )
-        assert int(info) == frames * 2 - 2, (info, frames)
+        assert int(info) == frames, (info, frames)
         temp.replace(out)
         print(out, flush=True)
         if level in (-1, 1):
@@ -176,19 +181,16 @@ with tempfile.TemporaryDirectory() as td:
         ["c++", "-O3", "-std=c++17", "scripts/daylight.cpp", "-o", work / "daylight"],
         check=True,
     )
-    sp.run(
-        ff
-        + [
-            "-i",
-            "media/landscape.webp",
-            "-pix_fmt",
-            "rgb24",
-            "-f",
-            "rawvideo",
-            work / "pano.rgb",
-        ],
-        check=True,
-    )
+    # Compress the linear radiance into the range of the BT.709 films.
+    # Work in bands, before encoding, to retain leaf detail and sky colour.
+    hdr = cv2.imread(str(root / "gamrig_8k.hdr"), cv2.IMREAD_UNCHANGED)
+    assert hdr is not None and hdr.shape == (4096, 8192, 3)
+    with (work / "pano.rgb").open("wb") as stream:
+        for block in np.split(hdr, 32):
+            rgb = block[:, :, ::-1] * np.array([9.2, 8.7, 8.1], np.float32)
+            mapped = np.power(rgb / (1 + rgb), 1/2.2)
+            np.rint(255 * mapped).astype(np.uint8).tofile(stream)
+    del hdr
     jobs = list(map(int, sys.argv[2:])) or sorted(
         range(1, 50), key=lambda n: n not in windows
     )

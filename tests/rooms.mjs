@@ -62,7 +62,7 @@ for (const h of houses)
           interior,
           /^media\/source\/rooms\/[012][1-4]-[a-z0-9]+(-[0-2])?\.mp4$/,
         );
-        movies.set(interior, roomSeconds(k) * 48 - 2);
+        movies.set(interior, roomSeconds(k, plan, i + 1) * 24);
         assert(camera(plan, i + 1, k).every((v) => v > 0 && v < 500));
       }
       for (const k of ["stairs", "balcony", "deck", "garden", "bogus"])
@@ -70,11 +70,11 @@ for (const h of houses)
       movies.set(movie, keys.length * segment * 60);
 
       keys.forEach((key, index) => {
-        const range = shotRange(keys, index);
+        const range = shotRange(keys, index, false, plan, i + 1);
         assert.equal(range.start, 0);
         assert.equal(shotRange(keys, index, true).start, index * segment);
 
-        assert.equal(range.end, roomSeconds(key));
+        assert.equal(range.end, roomSeconds(key, plan, i + 1));
       });
     });
   }
@@ -83,6 +83,17 @@ assert.deepEqual(shotRange(apartmentRooms(128, 3), 5), {
   seconds: 4,
   end: 4,
 });
+assert.equal(
+  roomTake(128, 3, "dining", false, 1),
+  "media/source/rooms/03-dining-1.mp4",
+);
+assert.deepEqual(apartmentRooms(128, 3).slice(0, 4), [
+  "hall",
+  "kitchen",
+  "dining",
+  "living",
+]);
+assert.equal(roomSeconds("dining", 128, 3), 5);
 assert.equal(movies.size, 92);
 assert.equal(previews.size, 49);
 for (const [movie, frames] of movies) {

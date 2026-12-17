@@ -437,7 +437,7 @@ def insert(path, start, end, duration):
         # At the railing the camera reverses its lateral direction to rise.
         if start == 578:
             ease_camera(clock, 0, 1, 36, 0.82)
-        ease_camera(clock, duration, -1, 32, {372: 0.91, 578: 0.45, 1156: 0.65, 2340: 0.1, 1010: 0.72, 1860: 0.48}[start])
+        ease_camera(clock, duration, -1, 32, {2370: 1.0, 372: 0.91, 578: 0.45, 1156: 0.65, 2340: 0.1, 1010: 0.72, 1860: 0.48}[start])
     sample = np.interp(clock * pts[-1] / duration, pts, np.arange(len(frames)))
     last = -1
     for t in sample:

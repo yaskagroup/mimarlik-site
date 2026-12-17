@@ -1,3 +1,4 @@
+import { cameraTurn } from "./turn.js";
 import {
   interiorMovie,
   shotRange,
@@ -35,7 +36,21 @@ export function roomPlayer(scene, step, finished, playback) {
     current,
     source,
     ready,
-    preload;
+    preload,
+    cancelTurn,
+    lastRoom,
+    resumeTask;
+  function resumeVisible() {
+    if (document.hidden || resumeTask !== task) return;
+    resumeTask = null;
+    if (!layer.hidden && !video.ended && video.paused)
+      video.play().catch(() => playback(true));
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !video.paused && !video.ended) resumeTask = task;
+    else resumeVisible();
+  });
+  window.addEventListener("pageshow", resumeVisible);
   // Development servers may ignore Range and clamp all seeks to zero.
   // Keep only one seekable local movie. Pages streams HTTP ranges directly.
   const local = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -66,7 +81,10 @@ export function roomPlayer(scene, step, finished, playback) {
     return entry.ready;
   }
   function cancel(continuous = false) {
+    resumeTask = null;
     task++;
+    cancelTurn?.();
+    cancelTurn = null;
     canvas.getAnimations().forEach((a) => a.cancel());
     cancelAnimationFrame(frame);
     video.onplay =
@@ -81,7 +99,7 @@ export function roomPlayer(scene, step, finished, playback) {
     cancel();
     heldFrame = false;
     canvas.hidden = true;
-    current = swipe = null;
+    lastRoom = current = swipe = null;
     layer.hidden = true;
     video.removeAttribute("src");
     video.load();
@@ -104,10 +122,9 @@ export function roomPlayer(scene, step, finished, playback) {
   }
   // Preserve the visible frame before changing either the source or the time.
   // A seek can briefly display a black frame, particularly in WebKit.
-  function holdFrame() {
+  function holdFrame(show = true) {
     if (layer.hidden) return false;
-    if (video.hidden || video.seeking || video.readyState < 2)
-      return heldFrame && !canvas.hidden;
+    if (video.hidden || video.seeking || video.readyState < 2) return heldFrame;
     fit();
     const w = Math.min(canvas.width, (canvas.height * 16) / 9);
     const h = (w * 9) / 16;
@@ -115,29 +132,26 @@ export function roomPlayer(scene, step, finished, playback) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(video, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
     heldFrame = true;
-    canvas.hidden = false;
+    canvas.hidden = !show;
     return true;
   }
-  function reveal(id) {
+  function reveal(id, direction = 1) {
     if (id !== task) return;
     video.hidden = false;
-    if (canvas.hidden || reducedMotion.matches) {
-      canvas.hidden = true;
-      return;
-    }
-    const dissolve = canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 260,
-      easing: "ease-in-out",
-      fill: "forwards",
-    });
-    dissolve.onfinish = () => {
-      if (id === task) canvas.hidden = true;
-      dissolve.cancel();
+    const complete = () => {
+      if (id === task) {
+        canvas.hidden = true;
+        heldFrame = false;
+        cancelTurn = null;
+      }
     };
+    if (canvas.hidden || !heldFrame || reducedMotion.matches) return complete();
+    cancelTurn = cameraTurn(canvas, video, direction, complete);
   }
   function show(key, progress, next) {
     cancel();
     const id = task;
+    lastRoom = null;
     const held = holdFrame();
     current = null;
     layer.hidden = video.hidden = false;
@@ -208,7 +222,7 @@ export function roomPlayer(scene, step, finished, playback) {
     if (!layer.hidden && !heldFrame) fit();
   }).observe(layer);
   function versioned(url) {
-    return !local && url.includes("/source/rooms/") ? url + "?v=31" : url;
+    return !local && url.includes("/source/rooms/") ? url + "?v=32" : url;
   }
   function focus(
     plan,
@@ -221,7 +235,15 @@ export function roomPlayer(scene, step, finished, playback) {
   ) {
     const list = apartmentRooms(plan, unit);
     const index = list.indexOf(key);
-    const { start, seconds, end } = shotRange(list, index, overhead);
+    const { start, seconds, end } = shotRange(
+      list,
+      index,
+      overhead,
+      plan,
+      unit,
+    );
+    const direction = index < list.indexOf(lastRoom) ? -1 : 1;
+    lastRoom = key;
     const urlForRoom = versioned(roomTake(plan, unit, key, overhead, floor));
     let movie = cached?.url === urlForRoom ? cached.objectURL : urlForRoom;
     const continuous =
@@ -317,7 +339,7 @@ export function roomPlayer(scene, step, finished, playback) {
       load(movie);
       if (!continuous && Math.abs(video.currentTime - start) > 0.001)
         video.currentTime = start;
-      video.loop = !overhead && !reduced;
+      video.loop = false;
       if (!overhead) {
         video.onplay = video.onpause = () => {
           if (task === id) playback(video.paused);
@@ -337,6 +359,12 @@ export function roomPlayer(scene, step, finished, playback) {
         glide();
       };
       video.onerror = fallback;
+      if (!overhead)
+        video.onended = () => {
+          if (id !== task) return;
+          playback(true);
+          if (progress?.isConnected) finished(true);
+        };
       let presented = continuous;
       let lastTime = -1,
         lastChange = performance.now();
@@ -349,7 +377,7 @@ export function roomPlayer(scene, step, finished, playback) {
         ) {
           if (!presented) {
             presented = true;
-            reveal(id);
+            reveal(id, direction);
             if (!overhead && progress?.isConnected && index + 1 < list.length)
               prime(roomTake(plan, unit, list[index + 1], false, floor));
           }
@@ -359,8 +387,7 @@ export function roomPlayer(scene, step, finished, playback) {
           current = overhead
             ? from.map((v, i) => v + (target[i] - v) * k)
             : target;
-          // Once revealed, native playback handles the whole manual loop.
-          // A cancelled tour must keep the selected room running too.
+          // Let a single shot finish naturally when the visitor stops the tour.
           if (!overhead && !progress?.isConnected) return;
           if (progress)
             progress.style.transform = `scaleX(${Math.min(1, (time - start) / seconds)})`;
@@ -368,13 +395,20 @@ export function roomPlayer(scene, step, finished, playback) {
             lastTime = time;
             lastChange = now;
           }
+          // Only the shared overhead stream needs a chapter cutoff.
+          // Native ended advances individual clips even when rAF is throttled.
+          if (!overhead) {
+            // Some decoders release their surface before dispatching ended.
+            // Keep one late sample behind the video for those browsers.
+            if (canvas.hidden && !heldFrame && time >= seconds - 0.16)
+              holdFrame(false);
+            if (!video.ended) frame = requestAnimationFrame(track);
+            return;
+          }
           const running = progress?.isConnected && index < list.length - 1;
-          if (
-            time >= end - (running && overhead ? 0.006 : 0.065) ||
-            video.ended
-          ) {
+          if (time >= end - (running ? 0.006 : 0.065) || video.ended) {
             current = target;
-            if (overhead && !running) {
+            if (!running) {
               video.pause();
               // A delayed rAF must never leave the next room on screen.
               if (time >= end && index < list.length - 1)
@@ -438,9 +472,12 @@ export function roomPlayer(scene, step, finished, playback) {
       step(Math.sign(Math.abs(dx) > Math.abs(dy) ? dx : dy));
   };
   function toggle() {
+    resumeTask = null;
     if (video.error) return false;
-    if (video.paused) video.play().catch(() => playback(true));
-    else video.pause();
+    if (video.paused || video.ended) {
+      if (video.ended) video.currentTime = 0;
+      video.play().catch(() => playback(true));
+    } else video.pause();
     return true;
   }
   return { hide, show, focus, toggle };

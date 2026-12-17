@@ -84,14 +84,14 @@ export const modelURL = (id) => `media/source/house-${modelIndex(id)}.webp`;
 export const modelMovie = (id, unit) =>
   `media/source/tour-${modelIndex(id)}-${unit}.mp4`;
 export const segment = 2;
-export function roomSeconds(key) {
+export function roomSeconds(key, plan, unit) {
+  if (modelIndex(plan) === 0 && unit === 3 && key === "dining") return 5;
   return ["bath", "bed2", "bed3"].includes(key) ? 3 : 4;
 }
 
-// A room has its own continuous loop. The guided tour uses the
-// outbound half only. The overhead film still has one chapter per room.
-export function shotRange(keys, index, overhead = false) {
-  const seconds = overhead ? segment : roomSeconds(keys[index]);
+// Every indoor film plays once. Overhead chapters share one file.
+export function shotRange(keys, index, overhead = false, plan, unit) {
+  const seconds = overhead ? segment : roomSeconds(keys[index], plan, unit);
   const start = overhead ? index * segment : 0;
   return { start, seconds, end: start + seconds };
 }
@@ -134,5 +134,5 @@ export function plate(id, key, content = "", box = "0 0 500 500") {
   return `<svg class="plate" preserveAspectRatio="${key === "thumbnail" ? "xMidYMid slice" : "xMidYMid meet"}" viewBox="${box}" ${content ? 'aria-label="Typengrundriss aus iç.max"' : 'aria-hidden="true"'}><image width="500" height="500" href="${modelURL(id)}"/>${content}</svg>`;
 }
 export function thumbnail(id, unit, key) {
-  return `<img alt="" src="media/source/previews/${modelIndex(id)}${unit}-${key}.webp?v=31">`;
+  return `<img alt="" src="media/source/previews/${modelIndex(id)}${unit}-${key}.webp?v=32">`;
 }

@@ -8,7 +8,7 @@
 #include <sstream>
 #include <string>
 using namespace std;
-constexpr int W = 1920, H = 1080, P = 3840, Q = 1920;
+constexpr int W = 1920, H = 1080, P = 8192, Q = 4096;
 struct Pixel {
   unsigned char c[3];
 };
@@ -34,7 +34,7 @@ bool pane(int n, float x, float y, float u) {
   case 12:
     return (x < 40 && y < 84) || (x > 102 && y > 7 && y < 77);
   case 14:
-    return (x < 55 && y < 91) || (x >= 55 && x < 89 && y > 13 && y < 70);
+    return (x < 55 && y < 91) || (x >= 55 && x < 89 && y > 10 && y < 70);
   case 15:
     return x > 122 && x < 169 && y < 72;
   case 17:
@@ -83,6 +83,13 @@ int main(int argc, char **argv) {
     pass.open(argv[6], ios::binary);
   float lens = tanf(fov * M_PI / 360),
         scale = (unit[0] == '2' ? 1.7 : 2.22) * .0254 / 18;
+  // Centre the view on trees and distant hills. Keep yaw fixed in world
+  // space throughout each dolly, including when a window leaves the frame.
+  float aim = atan2f(ty-y0, tx-x0);
+  float center = .445f;
+  if (n == 1 || n == 10 || n == 15 || n == 20 || n == 41 || n == 48)
+    center = .37f;
+  if (n == 14 || n == 17 || n == 18 || n == 37) center = .53f;
   float grade[256];
   for (int i = 0; i < 256; i++)
     grade[i] = mix(-8, 11, ramp(56, 192, i)) - 9 * ramp(215, 255, i);
@@ -128,6 +135,17 @@ int main(int argc, char **argv) {
         }
       }
     }
+    if (n == 14) {
+      // Scan upwards inside the moving jambs. Stop at the lintel, even
+      // when the plaster above it has almost the same colour as a leaf.
+      for (int i = 0; i < 900; ++i) {
+        bool inPane = i < 532 - f || (i >= 702 - f && i < 866 - f);
+        for (int j = 322; j >= 0; --j) {
+          if (frame[j][i].c[1] < 80) inPane = false;
+          mask[j][i] = inPane ? 255 : 0;
+        }
+      }
+    }
     float t = float(f) / (count - 1), u = t * .32f + t * t * (3 - 2 * t) * .68f;
     float x = mix(x0, x1, u), y = mix(y0, y1, u), yaw = atan2f(ty - y, tx - x);
     float pan[W], vertical[W];
@@ -135,7 +153,7 @@ int main(int argc, char **argv) {
       float r = (2 * (i + .5f) / W - 1) * lens, angle = yaw + atanf(r);
       float a = cosf(angle) + (x - x0) * scale,
             b = sinf(angle) + (y - y0) * scale;
-      float s = .426f + .055f * (unit[0] - '0') + atan2f(b, a) / (2 * M_PI);
+      float s = center + (atan2f(b, a) - aim) / (2 * M_PI);
       pan[i] = P * (s - floorf(s));
       vertical[i] = .5625f * lens / sqrtf((1 + r * r) * (a * a + b * b));
     }
@@ -147,7 +165,16 @@ int main(int argc, char **argv) {
         float out[] = {r + adj + .19f * (r - lum) - 3 * shadow,
                        g + adj + .19f * (g - lum),
                        b + adj + .19f * (b - lum) + 7 * shadow + 2};
-        if (floor >= 0 && lum > 160 && pane(n, i * .1f, j * .1f, u)) {
+        // Match the warmer directional light in the furnished reference
+        // without adding colour casts to highlights or black window frames.
+        if (unit[0] == '0' && (room == "living" || room == "dining")) {
+          float mid = ramp(25, 110, lum) * (1 - ramp(195, 245, lum));
+          float contrast = -9 * mid + 3 * ramp(212, 244, lum);
+          out[0] += contrast + 5 * mid;
+          out[1] += contrast;
+          out[2] += contrast - 6 * mid;
+        }
+        if (floor >= 0 && (lum > 160 || n == 14) && pane(n, i * .1f, j * .1f, u)) {
           int m = (useRef || n == 18 || n == 48 || n == 41) ? mask[j][i] : 255;
           if (useRef && m < 243 && j >= 5 && j < H - 5)
             m = max(mask[j - 5][i], mask[j + 5][i]);
@@ -159,6 +186,25 @@ int main(int argc, char **argv) {
           float high = soft ? 186 : (n == 6 || n == 10 ? 237 : 222);
           float alpha = ramp(234, 248, m) * ramp(low, high, min({r, g, b})) *
                         (1 - ramp(29, 43, r - b));
+          if (n == 14) {
+            // The new dining take already contains yellow-green foliage.
+            // Follow its chroma inside the moving black jambs, preserving
+            // the foreground chairs, tabletop, plank floor and balusters.
+            bool deck = i < 532 - f;
+            bool inside = deck || (i >= 702 - f && i < 866 - f);
+            float foliage = ramp(18, 31, g-b) * (1-ramp(4, 15, r-g));
+            if (j <= 322) inside = inside && mask[j][i];
+            if (!inside) alpha = 0;
+            else if (deck) {
+              // Below the balusters preserve the warm decking. Do not
+              // leave a horizontal band of the original yellow canopy.
+              float timber = ramp(15, 30, r-g) * ramp(650, 680, j);
+              float reveal = (i < 350 - f || j > 475) ? 1.f : ramp(5, 20, g-b);
+              alpha = ramp(66, 120, g) * reveal * (1-timber);
+              if (i > 340 - f && j > 475) alpha *= ramp(5, 20, g-b);
+            } else if (j < 520) alpha = ramp(65, 123, g);
+            else alpha = foliage * ramp(67, 114, g);
+          }
           if (n == 29 && j > 500 && b < 193)
             alpha *= ramp(180, 193, b);
           if (n == 41)
@@ -171,7 +217,7 @@ int main(int argc, char **argv) {
             alpha *= 1 - ramp(16, 24, r - b);
           if (alpha > 0) {
             float slope = (1 - 2 * (j + .5f) / H - shift) * vertical[i];
-            float v = .498f - .25f * atanf(slope + .093f * floor);
+            float v = .477f - atanf(slope + .063f * floor) / M_PI;
             float py = clamp(v * Q, 0.f, float(Q - 2)), px = pan[i];
             int a = int(px) % P, c = (a + 1) % P, h = int(py);
             float fx = px - int(px), fy = py - h;
@@ -180,7 +226,7 @@ int main(int argc, char **argv) {
                 return mix(pano[l][a].c[k], pano[l][c].c[k], fx);
               };
               float env = mix(sample(h), sample(h + 1), fy);
-              float glass = 55 + .84f * env + .08f * (lum - 220);
+              float glass = 29 + .92f * env + .08f * (lum - 220);
               glass -= .52f * max(0.f, glass - 233);
               out[k] = mix(out[k], glass, alpha);
             }
