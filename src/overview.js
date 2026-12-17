@@ -7,20 +7,29 @@ import {
 import { views } from "../data/floors.json";
 import times from "../media/timing.json";
 import { houses, names } from "./plans";
-import { duration, closing, streamAt, globalTime, localTime } from "./timeline";
+import {
+  duration,
+  join,
+  interiors,
+  closing,
+  streamAt,
+  globalTime,
+  localTime,
+} from "./timeline";
 
 const backwards = (delta) => delta < 0;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (t) => Math.min(duration, Math.max(0, t));
+const cue = (n) => times.findIndex((t) => t >= n) / 60;
 const stops = {
   full: 0,
-  terrace: 3.6,
-  inside: 4.4,
-  outlook: 15,
+  terrace: cue(359),
+  inside: cue(1030),
+  outlook: cue(2065),
   floors: closing,
-  entry: 6,
+  entry: join,
   exit: closing,
-  rooms: 10,
+  rooms: interiors,
   finish: duration,
 };
 export function overview(el, events) {
@@ -108,11 +117,9 @@ export function overview(el, events) {
     target = openingTime(preview.currentTime);
     seek(target, 1);
   }
-  // The corridor and the exterior are edited into one file per direction.
+  // The whole route is a single stream in each direction.
   function prepare(part) {
-    const url = part.reverse
-      ? "media/visit-back.mp4"
-      : "media/visit-forward.mp4";
+    const url = part.reverse ? "media/film-back.mp4" : "media/film-forward.mp4";
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };
@@ -413,9 +420,7 @@ export function overview(el, events) {
   function sync() {
     if (!active) return;
     const camera =
-      idle && !preview.hidden
-        ? openingTime(preview.currentTime)
-        : Math.min(position, duration - position);
+      idle && !preview.hidden ? openingTime(preview.currentTime) : position;
     const t =
       position >= duration - 0.009
         ? 0

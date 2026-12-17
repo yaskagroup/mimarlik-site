@@ -63,6 +63,20 @@ houses.forEach((h, i) =>
     const shot = floorFilm(i, j);
     for (const ext of ["mp4", "webp"])
       assert.ok(existsSync("media/rooms/" + shot + "." + ext));
+    const dimensions = execFileSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=width,height,r_frame_rate,nb_frames",
+        "-of",
+        "csv=p=0",
+        "media/rooms/" + shot + ".mp4",
+      ],
+      { encoding: "utf8" },
+    ).trim();
+    assert.equal(dimensions, "1920,1080,30/1,90", shot);
     seen.add(shot);
     plans[plan].units.forEach((_, k) => {
       const unit = k + 1;

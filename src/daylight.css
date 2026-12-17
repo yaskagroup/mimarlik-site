@@ -498,17 +498,37 @@ body:has(#stage.home[data-phase="opening"]) header {
 }
 .location-plate .other {
   fill: #fff;
-  fill-opacity: 0.75;
+  fill-opacity: 0.58;
 }
-.location-plate .nearby {
+.location-plate g {
+  pointer-events: all;
+  cursor: pointer;
   fill: transparent;
 }
-.location-plate .here {
-  fill: #946125;
-  fill-opacity: 0.48;
-  stroke: #814f19;
-  stroke-width: 2.5;
-  stroke-linejoin: round;
+.location-plate g circle {
+  fill: #22251f;
+  stroke: white;
+  stroke-width: 3;
+}
+.location-plate g:is(:hover, :focus-visible, [aria-pressed="true"]) polygon {
+  fill: #8f6c3a;
+  fill-opacity: 0.16;
+}
+.location-plate g:is(:hover, :focus-visible, [aria-pressed="true"]) circle {
+  fill: #80562f;
+  r: 11px;
+}
+.location-text .back-to-plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 12px;
+}
+@container (max-height: 122px) {
+  .location-text .back-to-plan {
+    display: none;
+  }
 }
 .location-text {
   border-top: 1px solid var(--line);
@@ -556,7 +576,7 @@ body:has(#stage.home[data-phase="opening"]) header {
     gap: clamp(12px, 3vh, 42px);
   }
   .location-plate {
-    height: min(50%, 18vw);
+    height: min(62%, 22vw);
   }
 }
 @media (max-aspect-ratio: 11/10) and (min-height: 620px) {
@@ -606,6 +626,10 @@ body:has(#stage.home[data-phase="opening"]) header {
   }
 }
 .room-film canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
   display: block;
   width: 100%;
   height: 100%;
@@ -625,20 +649,9 @@ body:has(#stage.home[data-phase="opening"]) header {
   fill-opacity: 0.23;
   stroke: #795528;
 }
-#stage.room .contact-sheet .plate {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 1;
-  z-index: -1;
-  display: block;
-  width: 100%;
-  height: calc(100% - 23px);
-  overflow: hidden;
+#stage.room .contact-sheet button img {
+  object-position: center 56%;
   border-bottom: 3px solid transparent;
-}
-#stage.room .contact-sheet button:is(:hover, [aria-pressed="true"]) .plate {
-  border-color: currentColor;
 }
 .cutaway .roof {
   width: 100%;

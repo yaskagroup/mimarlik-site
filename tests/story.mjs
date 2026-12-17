@@ -7,8 +7,8 @@ import {
   duration,
   closing,
 } from "../src/timeline.js";
-const path = "media/visit-forward.mp4",
-  reverse = "media/visit-back.mp4";
+const path = "media/film-forward.mp4",
+  reverse = "media/film-back.mp4";
 for (const url of [path, reverse]) {
   const [stream] = JSON.parse(
     execFileSync("ffprobe", [
@@ -27,17 +27,17 @@ for (const url of [path, reverse]) {
       stream.r_frame_rate,
       Number(stream.nb_frames),
     ],
-    [1920, 1080, "60/1", 1488],
+    [1920, 1080, "60/1", 4885],
   );
   assert.equal(duration, (stream.nb_frames - 1) / 60);
-  assert.equal(closing, 20.4);
+  assert.equal(closing, 70);
   for (let frame = 0; frame < stream.nb_frames; frame++) {
     const time = frame / 60;
     for (const sign of [1, -1]) {
       const part = streamAt(time, sign);
       assert.equal(part.reverse, sign === -1);
       const local = localTime(time, part);
-      assert.equal(Math.round(local * 60), sign === 1 ? frame : 1487 - frame);
+      assert.equal(Math.round(local * 60), sign === 1 ? frame : 4884 - frame);
       assert(Math.abs(globalTime(local, part) - time) < 1e-9);
     }
   }
@@ -62,19 +62,19 @@ const decode = (url, n) =>
       "rawvideo",
       "-",
     ],
-    { maxBuffer: 4000000 },
+    { maxBuffer: 14000000 },
   );
-const frames = decode(path, 1488),
-  original = decode(reverse, 1488),
+const frames = decode(path, 4885),
+  original = decode(reverse, 4885),
   size = 64 * 36;
-assert.equal(frames.length, size * 1488);
-for (let f = 0; f < 1488; f++) {
+assert.equal(frames.length, size * 4885);
+for (let f = 0; f < 4885; f++) {
   let diff = 0;
-  const index = 1487 - f;
+  const index = 4884 - f;
   for (let i = 0; i < size; i++)
     diff += Math.abs(frames[f * size + i] - original[index * size + i]);
   assert(diff / size < 2, "Unexpected content at frame " + f);
 }
 console.log(
-  "All 1488 frames match across the exterior and indoor shots, forward and back.",
+  "All 4885 frames match across the exterior and indoor shots, forward and back.",
 );

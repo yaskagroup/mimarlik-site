@@ -10,6 +10,7 @@ import {
   segment,
   roomSeconds,
   interiorMovie,
+  thumbnail,
 } from "../src/sections.js";
 
 import { apartmentRooms, roomTake } from "../src/rooms.js";
@@ -32,6 +33,7 @@ assert.deepEqual(
 );
 
 const movies = new Map();
+const previews = new Set();
 for (const h of houses)
   for (const plan of Object.values(h.floors)) {
     const units = section(plan).units;
@@ -51,6 +53,9 @@ for (const h of houses)
       assert.equal(interior, movie.replace("tour-", "interior-"));
       assert.match(movie, /^media\/source\/tour-[012]-[1-4]\.mp4$/);
       for (const k of keys) {
+        const preview = thumbnail(plan, i + 1, k).match(/src="([^"]+)"/)?.[1];
+        assert(preview && existsSync(preview), preview);
+        previews.add(preview);
         assert.equal(roomTake(plan, i + 1, k, true), movie);
         assert.equal(roomTake(plan, i + 1, k), interior);
         assert(camera(plan, i + 1, k).every((v) => v > 0 && v < 500));
@@ -62,6 +67,7 @@ for (const h of houses)
     });
   }
 assert.equal(movies.size, 18);
+assert.equal(previews.size, 49);
 for (const [movie, frames] of movies) {
   const meta = execFileSync(
     "ffprobe",

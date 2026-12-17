@@ -2,7 +2,7 @@ import { houses, names, plans, source } from "./plans";
 import { overview } from "./overview";
 import { apartmentRooms, roomPlayer, roomTake } from "./rooms";
 import { floorFilm, itinerary, selection, wheelGesture } from "./navigation.js";
-import { plate, section, thumbnail, modelURL } from "./sections";
+import { plate, section, camera, thumbnail, modelURL } from "./sections";
 import "./style.css";
 import "./residences.css";
 import "./studio.css";
@@ -353,28 +353,27 @@ function locator() {
   const id = plan(),
     view = section(id);
   if (id === 29) return "";
-  const floorView = room === "floor";
   const content = view.units
     .map((flat, j) =>
       Object.entries(flat)
         .map(([key, points]) => {
-          const selected = unit === j + 1;
-          const state = !selected
-            ? "other"
-            : floorView || room === key
-              ? "here"
-              : "nearby";
-          return `<polygon class="${state}" points="${points}"/>`;
+          if (j + 1 !== unit)
+            return `<polygon class="other" points="${points}"/>`;
+          const [x, y] = camera(id, unit, key);
+          return `<g data-go="visit-${key}" role="button" tabindex="0" aria-label="${labels[key]}" aria-pressed="${key === room}">
+      <title>${labels[key]}</title><polygon points="${points}"/>
+      <circle cx="${x}" cy="${y}" r="8"/>
+      </g>`;
         })
         .join(""),
     )
     .join("");
   return `<div class="locator">
-    <button class="location-plate" data-go="plan" aria-label="Wohnung ${unit} im Grundriss öffnen">${plate(id, "locator", content)}</button>
+    <div class="location-plate">${plate(id, "locator", content)}</div>
     <div class="location-text">
-    <small>Typengrundriss</small>
+    <small>${levels[floor]} · Typengrundriss</small>
     <strong>Wohnung ${pad(unit)}</strong>
-    <p>Die Zuordnung zur Etage ist nicht bestätigt.</p>
+    <p>Etagenzuordnung unbestätigt</p><button class="back-to-plan" data-go="plan">${icon("Map", 16)} Grundriss öffnen</button>
     </div>
   </div>`;
 }
@@ -395,7 +394,7 @@ function residence(originBox) {
     .map((id, j) =>
       mode === "plan"
         ? `<button class="room-choice" data-go="visit-${id}">${labels[id]}${take(id) ? "" : " · nur im Plan"}</button>`
-        : `<button class="room-choice" data-go="visit-${id}" aria-label="${labels[id]}" aria-pressed="${mode === "room" && id === room}">${id === "floor" ? `<img src="media/rooms/${take(id)}.webp" alt="">` : thumbnail(plan(), unit, id)}<span>${pad(j + 1)}</span>${labels[id]}${icon("ArrowUpRight", 15)}</button>`,
+        : `<button class="room-choice" data-go="visit-${id}" aria-label="${labels[id]}" aria-pressed="${mode === "room" && id === room}">${id === "floor" ? `<img src="media/rooms/${take(id)}.webp?v=29" alt="">` : thumbnail(plan(), unit, id)}<span>${pad(j + 1)}</span>${labels[id]}${icon("ArrowUpRight", 15)}</button>`,
     )
     .join("");
   if (mode === "plan") return showFloor(filters, buttons);
@@ -577,7 +576,7 @@ document.onkeydown = (e) => {
     return;
   }
   if (
-    mode === "plan" &&
+    (mode === "plan" || mode === "room") &&
     e.target.matches("g[data-go]") &&
     ["Enter", " "].includes(e.key)
   ) {

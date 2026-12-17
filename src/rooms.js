@@ -23,9 +23,11 @@ export function roomPlayer(scene, step, finished) {
   let video = document.createElement("video");
   video.muted = video.playsInline = video.defaultMuted = true;
   video.preload = "auto";
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   layer.append(canvas, video);
   scene.append(layer);
   let still,
+    heldFrame = false,
     frame,
     task = 0,
     swipe,
@@ -63,12 +65,15 @@ export function roomPlayer(scene, step, finished) {
   }
   function cancel(continuous = false) {
     task++;
+    canvas.getAnimations().forEach((a) => a.cancel());
     cancelAnimationFrame(frame);
-    video.onended = video.onerror = null;
+    video.onplaying = video.onended = video.onerror = null;
     if (!continuous) video.pause();
   }
   function hide() {
     cancel();
+    heldFrame = false;
+    canvas.hidden = true;
     current = swipe = null;
     layer.hidden = true;
     video.removeAttribute("src");
@@ -87,21 +92,56 @@ export function roomPlayer(scene, step, finished) {
       preload = null;
     } else video.src = url;
   }
+  // Preserve the visible frame before changing either the source or the time.
+  // A seek can briefly display a black frame, particularly in WebKit.
+  function holdFrame() {
+    if (layer.hidden) return false;
+    if (video.hidden || video.seeking || video.readyState < 2)
+      return heldFrame && !canvas.hidden;
+    fit();
+    const w = Math.min(canvas.width, (canvas.height * 16) / 9);
+    const h = (w * 9) / 16;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    heldFrame = true;
+    canvas.hidden = false;
+    return true;
+  }
+  function reveal(id) {
+    if (id !== task) return;
+    video.hidden = false;
+    if (canvas.hidden || reducedMotion.matches) {
+      canvas.hidden = true;
+      return;
+    }
+    const dissolve = canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 260,
+      easing: "ease-in-out",
+      fill: "forwards",
+    });
+    dissolve.onfinish = () => {
+      if (id === task) canvas.hidden = true;
+      dissolve.cancel();
+    };
+  }
   function show(key, progress, next) {
     cancel();
     const id = task;
+    const held = holdFrame();
     current = null;
     layer.hidden = video.hidden = false;
-    canvas.hidden = true;
-    video.poster = "media/rooms/" + key + ".webp";
-    load("media/rooms/" + key + ".mp4");
+    canvas.hidden = !held;
+    load("media/rooms/" + key + ".mp4?v=29");
+    if (held) video.onplaying = () => reveal(id);
+    video.poster = "media/rooms/" + key + ".webp?v=29";
     video.currentTime = 0;
     if (next && local) movieURL(next);
     if (next && !local) {
       preload = document.createElement("video");
       preload.muted = preload.playsInline = preload.defaultMuted = true;
       preload.preload = "auto";
-      preload.src = next;
+      preload.src = versioned(next);
     }
     video.onended = () => finished(true);
     video.onerror = () => finished(false);
@@ -119,6 +159,7 @@ export function roomPlayer(scene, step, finished) {
   // Use the identical source framing for native video and arbitrary jumps.
   // The canvas also holds a decoded frame while a new clip buffers.
   function draw(view) {
+    heldFrame = false;
     current = view;
     const [x, y, h] = view;
     const scale = Math.min((canvas.width * 9) / 16, canvas.height) / h;
@@ -141,23 +182,30 @@ export function roomPlayer(scene, step, finished) {
   }
   function fit() {
     const ratio = Math.min(devicePixelRatio, 2);
-    canvas.width = Math.round(layer.clientWidth * ratio);
-    canvas.height = Math.round(layer.clientHeight * ratio);
+    const w = Math.round(layer.clientWidth * ratio);
+    const h = Math.round(layer.clientHeight * ratio);
+    if (!w || !h || (canvas.width === w && canvas.height === h)) return;
+    canvas.width = w;
+    canvas.height = h;
     ctx.imageSmoothingQuality = "high";
     if (current && still?.naturalWidth) draw(current);
   }
   new ResizeObserver(() => {
-    if (!layer.hidden) fit();
+    if (!layer.hidden && !heldFrame) fit();
   }).observe(layer);
+  function versioned(url) {
+    return !local && url.includes("interior-") ? url + "?v=29" : url;
+  }
   function focus(plan, unit, key, origin, progress, overhead = false) {
     const list = apartmentRooms(plan, unit);
     const seconds = overhead ? segment : roomSeconds;
     const index = list.indexOf(key),
       start = index * seconds,
       end = start + seconds;
-    const urlForRoom = roomTake(plan, unit, key, overhead);
+    const urlForRoom = versioned(roomTake(plan, unit, key, overhead));
     let movie = cached?.url === urlForRoom ? cached.objectURL : urlForRoom;
     const continuous =
+      overhead &&
       source === movie &&
       !video.hidden &&
       !!progress &&
@@ -176,11 +224,26 @@ export function roomPlayer(scene, step, finished) {
       still.src = url;
       ready = still.decode();
     }
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = reducedMotion.matches;
+    const previous = camera(plan, unit, list[index - 1]);
+    const adjacent = from.every((v, i) => Math.abs(v - previous[i]) < 0.1);
+    const panOnly =
+      overhead && !continuous && !progress && (!adjacent || reduced);
     function glide(done) {
-      video.hidden = true;
+      const fadeToPlan = heldFrame && !reduced && !video.hidden;
+      video.hidden = !fadeToPlan;
       canvas.hidden = false;
       video.pause();
+      if (fadeToPlan) {
+        draw(from);
+        const fade = canvas.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 260,
+          easing: "ease-in-out",
+        });
+        fade.onfinish = () => {
+          if (task === id) video.hidden = true;
+        };
+      }
       let then;
       function animate(now) {
         if (id !== task) return;
@@ -196,26 +259,12 @@ export function roomPlayer(scene, step, finished) {
     }
     function run() {
       if (id !== task) return;
-      if (
-        !continuous &&
-        (origin || video.hidden || source !== movie || overhead)
-      ) {
-        fit();
-        if (!origin && !overhead && !video.hidden && video.readyState >= 2) {
-          // Hold the exterior shot until the first interior frame is decoded.
-          const w = Math.min(canvas.width, (canvas.height * 16) / 9);
-          const h = (w * 9) / 16;
-          ctx.fillStyle = "#fff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(
-            video,
-            (canvas.width - w) / 2,
-            (canvas.height - h) / 2,
-            w,
-            h,
-          );
-        } else draw(from);
-        video.hidden = true;
+      if (!continuous) {
+        if (origin || !holdFrame()) {
+          fit();
+          draw(from);
+        }
+        if (!panOnly) video.hidden = true;
         canvas.hidden = false;
         if (origin && !reduced) {
           const box = layer.getBoundingClientRect(),
@@ -234,10 +283,7 @@ export function roomPlayer(scene, step, finished) {
           );
         }
       }
-      const previous = camera(plan, unit, list[index - 1]);
-      const adjacent = from.every((v, i) => Math.abs(v - previous[i]) < 0.1);
-      if (overhead && !continuous && !progress && (!adjacent || reduced))
-        return glide();
+      if (panOnly) return glide();
       if (!overhead && !continuous && origin && !reduced) {
         load(movie);
         video.currentTime = start;
@@ -260,6 +306,7 @@ export function roomPlayer(scene, step, finished) {
         glide();
       };
       video.onerror = fallback;
+      let presented = continuous;
       let lastTime = -1,
         lastChange = performance.now();
       function track(now) {
@@ -269,8 +316,10 @@ export function roomPlayer(scene, step, finished) {
           video.readyState >= 2 &&
           video.currentTime >= start - 0.03
         ) {
-          video.hidden = false;
-          canvas.hidden = true;
+          if (!presented) {
+            presented = true;
+            reveal(id);
+          }
           const time = video.currentTime;
           const t = Math.min(1, Math.max(0, ((time - start) * 60) / 88));
           const k = t * t * t * (10 + t * (-15 + 6 * t));
@@ -284,9 +333,12 @@ export function roomPlayer(scene, step, finished) {
             lastChange = now;
           }
           const running = progress?.isConnected && index < list.length - 1;
-          if (time >= end - (running ? 0.006 : 0.055) || video.ended) {
+          if (
+            time >= end - (running && overhead ? 0.006 : 0.065) ||
+            video.ended
+          ) {
             current = target;
-            if (!running) {
+            if (!running || !overhead) {
               video.pause();
               // A delayed rAF must never leave the next room on screen.
               if (time >= end && index < list.length - 1)
@@ -300,10 +352,25 @@ export function roomPlayer(scene, step, finished) {
         frame = requestAnimationFrame(track);
       }
       frame = requestAnimationFrame(track);
+      // Safari can suspend playback for a hidden element. The old shot
+      // covers it until the requested frame is decoded.
+      video.hidden = false;
       if (video.paused) video.play().catch(fallback);
     }
     if (continuous) return run();
-    Promise.all([ready, movieURL(urlForRoom)]).then(
+    if (origin) {
+      video.hidden = true;
+      canvas.hidden = false;
+      ready.then(
+        () => {
+          if (id !== task) return;
+          fit();
+          draw(from);
+        },
+        () => {},
+      );
+    }
+    Promise.all([ready, panOnly ? null : movieURL(urlForRoom)]).then(
       ([, url]) => {
         movie = url;
         run();

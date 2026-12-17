@@ -1,6 +1,8 @@
-// 264 exterior frames, 960 interior frames, 264 frames returning to the facade.
-export const duration = 1487 / 60;
-export const closing = (264 + 960) / 60;
+// The final displayed frame is indexed from zero, in both directions.
+export const duration = 4884 / 60;
+export const join = 2340 / 60;
+export const interiors = join + 471 / 60;
+export const closing = interiors + 1389 / 60;
 export function streamAt(time, sign) {
   return { offset: 0, end: duration, reverse: sign < 0 };
 }

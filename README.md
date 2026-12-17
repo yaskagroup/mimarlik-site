@@ -8,13 +8,13 @@ Almanca mimari sunum. Cephe, mobilyalı kat kesitleri ve oda filmleri WebGL gere
 
 ## Görüntüleme ve kaynaklar
 
-Ana film 24,8 saniyedir. İlk 4,4 saniyede dış cepheye yaklaşır, 16 saniye boyunca iç.max modelinde koridordan salona ve mutfağa ilerler, ardından 4,4 saniyede cephe seçimine döner. İç ve dış kamera çekimleri doğrudan kurgulanmıştır. İleri ve geri oynatmada her yön tek bir 1080p 60 fps dosya kullanır. `bash scripts/project-film.sh /path/to/hall.mp4` 960 karelik iç çekimi dış cepheyle birleştirir. `npm run test:story` iki yöndeki kareleri karşılaştırır.
+Ana film 81,4 saniyedir. İki Higgsfield çekimi 39. saniyede aynı pencere karesinde birleşir. İleri ve geri oynatma ayrı birer 1080p 60 fps dosya kullanır. `bash scripts/project-film.sh` ile dosyaları oluşturun. `npm run test:story` iki yöndeki kareleri karşılaştırır.
 
 Ana sayfa beklerken ilk 34 kare aralığını 6,4 saniyede ileri geri izler. İlk kaydırma o anki kamera konumunu devralır. Hareket azaltma veya veri tasarrufu etkinse döngü başlamaz. Ana film değiştiğinde `uv run --with opencv-python-headless --with scipy scripts/opening.py` ile açılışı yenileyin. `src/motion.js` ve `scripts/opening.py` aynı zaman eğrisini kullanır.
 
 `src/sections.js` içindeki her dairenin oda sırası iki videonun da bölüm sırasıdır. `media/source/interior-*.mp4` içinde her oda 4 saniye (30 fps), `media/source/tour-*.mp4` içinde kuşbakışı bölüm 2 saniye (60 fps) sürer. Oda kamerası iç.max geometrisini kullanır. Işık ve malzemeler sadeleştirilmiştir. Üç tip plan ve dokuz daire düzeni var. Kat ve daire numaraları doğrulanmış birebir eşleşmeler değildir. Çatı katında yalnızca dış çekim vardır.
 
-- `/?tour=full` proje filmini, `/?tour=inside` koridoru, `/?tour=finish` kat seçimini açar.
+- `/?tour=full` proje filmini, `/?tour=inside` mobilyalı kat kesitini, `/?tour=finish` kat seçimini açar.
 - `/?house=Gartenhaus&floor=0&unit=3&room=living` salonu açar. Kuşbakışı için `&view=plan` ekleyin.
 - `npm run test:rooms` her iki görünümdeki video dosyalarını ve kare sayılarını doğrular.
 

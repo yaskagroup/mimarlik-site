@@ -103,11 +103,5 @@ export function plate(id, key, content = "", box = "0 0 500 500") {
   return `<svg class="plate" preserveAspectRatio="${key === "thumbnail" ? "xMidYMid slice" : "xMidYMid meet"}" viewBox="${box}" ${content ? 'aria-label="Typengrundriss aus iç.max"' : 'aria-hidden="true"'}><image width="500" height="500" href="${modelURL(id)}"/>${content}</svg>`;
 }
 export function thumbnail(id, unit, key) {
-  const [x, y, h] = camera(id, unit, key);
-  return plate(
-    id,
-    "thumbnail",
-    "",
-    `${x - h * 0.7} ${y - h / 2} ${h * 1.4} ${h}`,
-  );
+  return `<img alt="" src="media/source/previews/${modelIndex(id)}${unit}-${key}.webp">`;
 }
