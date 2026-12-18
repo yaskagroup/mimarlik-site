@@ -30,7 +30,22 @@ uv run --with numpy scripts/window_trim.py "$stage/media" "$stage/new/media"
 
 ### Ana tur
 
-96 saniyelik film, terastan ilk salona girişle başlar. `?tour=entry` ilk daireden Mittelhaus’a uçuşu, `?tour=floors` sonbahara geçişi, `?tour=street` sokağa inişi, `?tour=snow` karlı yükselişi açar. Dört bağlantı çekimi kaynak videolardan alınan ilk ve son karelerle üretildi. Mimari ve çevre temsili. İleri ve geri dosyaların her birinde 1280 × 720 çözünürlükte 2304 kare bulunur. `npm run test:story` iki yönü ve sekiz bağlantı noktasını denetler.
+53 saniyelik film yalnız Mittelhaus 2. OG'yi gezer. Açılış uçuşu doğrudan orta binanın penceresine yaklaşır (`?tour=entry`, 1,8 s). Salon `?tour=rooms`, mutfak `?tour=kitchen`, pencereden çıkış `?tour=exit`, sonbahar görünümü `?tour=street`, kışa yükseliş `?tour=snow` ile açılır. İlk dairedeki ziyaret ve sokak seviyesindeki geçiş çıkarıldı. Bu geçişte cephenin sağında duvar ve balkon beliriyordu. İki yeni Kling 3.0 Omni ilk/son kare çekimi `media/masters/single-visit` altındadır. İleri ve geri dosyalarda 1280 × 720 çözünürlükte 1273 kare vardır. `npm run test:story` iki yönü ve yedi bağlantı noktasını denetler.
+
+```sh
+python3 scripts/single-visit.py .local-edits/ref6 /tmp/single-visit
+cp /tmp/single-visit/{film-forward.mp4,film-back.mp4,main-start.webp,main-arrival.webp} media/
+```
+
+Kaynaklar yerel `.local-edits/ref6` klasöründedir (önceki 96 saniyelik kurgunun parçaları).
+
+### Renkli planlar
+
+Grundrisse ve Räume içindeki kuşbakışı planlar (`media/source/house-0..2.webp`) renklidir. Higgsfield Nano Banana 3 gri plan render'larını renklendirdi (`media/masters/plans`). `scripts/plan_colour.py` render'ı özgün gri plana hizalar ve yalnız rengini alır. Duvar, kapı ve mobilyaların yeri özgün plandan gelir. Özgün gri planlar 3f77dc7 sürümündedir.
+
+### Oda ölçüleri
+
+Oda filmlerinde sağ üstte yaklaşık oda ölçüleri gösterilir. Değerler `media/source/house-*.webp` kuşbakışı projeksiyonundaki duvarlardan `scripts/room_dims.py` ile ölçülür ve `data/room-dims.json` içinde tutulur. Ölçek yatak ve klozet gibi standart mobilyalardan tahmin edilmiştir. Kapı boşlukları kapatılarak oda alanı bulunur. Açık mutfaklı salonlar tek alan olarak gösterilir. İki daire elle düzeltildi. Değerler bağlayıcı plan ölçüsü değildir.
 
 ### Önceki ana kurgu ve iç mekânlar (f740532)
 

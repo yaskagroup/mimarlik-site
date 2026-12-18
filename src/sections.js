@@ -80,7 +80,7 @@ export const modelIndex = (id) => ({ 28: 0, 27: 1, 30: 2 })[id % 100];
 export function section(id) {
   return { units: units[modelIndex(id)] ?? [{}] };
 }
-export const modelURL = (id) => `media/source/house-${modelIndex(id)}.webp`;
+export const modelURL = (id) => `media/source/house-${modelIndex(id)}.webp?v=48`;
 export const modelMovie = (id, unit) =>
   `media/source/tour-${modelIndex(id)}-${unit}.mp4`;
 export const segment = 2;

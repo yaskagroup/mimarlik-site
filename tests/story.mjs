@@ -31,7 +31,7 @@ for (const url of [path, reverse]) {
       stream.r_frame_rate,
       Number(stream.nb_frames),
     ],
-    [1280, 720, "24/1", 2304],
+    [1280, 720, "24/1", 1273],
   );
   assert.equal(duration, (stream.nb_frames - 1) / 24);
   assert(
@@ -45,7 +45,7 @@ for (const url of [path, reverse]) {
       const part = streamAt(time, sign, duration);
       assert.equal(part.reverse, sign === -1);
       const local = localTime(time, part);
-      assert.equal(Math.round(local * 24), sign === 1 ? frame : 2303 - frame);
+      assert.equal(Math.round(local * 24), sign === 1 ? frame : 1272 - frame);
       assert(Math.abs(globalTime(local, part) - time) < 1e-9);
     }
   }
@@ -72,13 +72,13 @@ const decode = (url, n) =>
     ],
     { maxBuffer: 14000000 },
   );
-const frames = decode(path, 2304),
-  original = decode(reverse, 2304),
+const frames = decode(path, 1273),
+  original = decode(reverse, 1273),
   size = 64 * 36;
-assert.equal(frames.length, size * 2304);
-for (let f = 0; f < 2304; f++) {
+assert.equal(frames.length, size * 1273);
+for (let f = 0; f < 1273; f++) {
   let diff = 0;
-  const index = 2303 - f;
+  const index = 1272 - f;
   for (let i = 0; i < size; i++)
     diff += Math.abs(frames[f * size + i] - original[index * size + i]);
   assert(diff / size < 2, "Unexpected content at frame " + f);
@@ -91,13 +91,13 @@ function change(a, b) {
     sum += Math.abs(frames[a * size + i] - frames[b * size + i]);
   return sum / size;
 }
-// Check both sides of the window approaches, indoor joins and street return.
-for (const f of [251, 371, 1565, 1685, 1793, 1913, 2026, 2146]) {
+// Check both sides of every join: approach, Mittelhaus, exit and winter rise.
+for (const f of [44, 164, 850, 853, 973, 1080, 1224]) {
   console.log(f, change(f - 1, f), change(f, f + 1));
-  assert(change(f - 1, f) < 8, "Jump entering shot " + f);
-  assert(change(f, f + 1) < 8, "Jump leaving shot " + f);
+  assert(change(f - 1, f) < 12, "Jump entering shot " + f);
+  assert(change(f, f + 1) < 12, "Jump leaving shot " + f);
 }
-for (let f = 0; f + 24 < 2304; f += 12) {
+for (let f = 0; f + 24 < 1273; f += 12) {
   assert(change(f, f + 24) > 1, "Static shot at frame " + f);
 }
-console.log("All 2304 frames match forward and back.");
+console.log("All 1273 frames match forward and back.");

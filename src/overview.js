@@ -31,18 +31,19 @@ const winterStops = {
   rooms: interiors,
   finish: winterDuration,
 };
+// The project film visits only the Mittelhaus 2. OG (scripts/single-visit.py).
 const mainStops = {
   full: 0,
-  terrace: 6,
-  inside: 251 / 24,
-  outlook: 27,
-  entry: 31.46,
-  rooms: 41.46,
-  kitchen: 49.36,
-  exit: 56.96,
-  street: 1793 / 24,
-  snow: 2026 / 24,
-  floors: 1565 / 24,
+  terrace: 0,
+  entry: 44 / 24,
+  inside: 283 / 24,
+  rooms: 283 / 24,
+  kitchen: 473 / 24,
+  outlook: 655 / 24,
+  exit: 655 / 24,
+  floors: 853 / 24,
+  street: 973 / 24,
+  snow: 1080 / 24,
   finish: mainDuration,
 };
 export function overview(el, events) {
@@ -153,8 +154,8 @@ export function overview(el, events) {
         (part.reverse ? "back" : "forward") +
         ".mp4?v=44"
       : part.reverse
-        ? "media/film-back.mp4?v=45"
-        : "media/film-forward.mp4?v=45";
+        ? "media/film-back.mp4?v=48"
+        : "media/film-forward.mp4?v=48";
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };

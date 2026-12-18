@@ -11,7 +11,9 @@ import {
   camera,
   thumbnail,
   modelURL,
+  modelIndex,
 } from "./sections";
+import dims from "../data/room-dims.json";
 import "./style.css";
 import "./residences.css";
 import "./studio.css";
@@ -377,7 +379,7 @@ function open(next, id = room, auto, start) {
               .href +
             '")'
         : 'url("' +
-            new URL("media/main-arrival.webp?v=45", document.baseURI).href +
+            new URL("media/main-arrival.webp?v=48", document.baseURI).href +
             '")',
     );
     stage.style.setProperty(
@@ -385,7 +387,7 @@ function open(next, id = room, auto, start) {
       winterTour()
         ? "var(--arrival)"
         : 'url("' +
-            new URL("media/main-start.webp?v=45", document.baseURI).href +
+            new URL("media/main-start.webp?v=48", document.baseURI).href +
             '")',
     );
     engine.show(mode, start, winterTour());
@@ -517,6 +519,34 @@ function locator() {
     </div>
   </div>`;
 }
+const metres = (n) => n.toFixed(1).replace(".", ",");
+// Approximate measures taken from the iç.max plan projection.
+function roomFacts() {
+  const flat = dims[modelIndex(plan())]?.[unit - 1];
+  const room = flat?.[mode === "room" ? currentRoom() : ""];
+  if (!flat || !room) return "";
+  const seen = new Set();
+  let total = 0;
+  for (const r of Object.values(flat)) {
+    const key = r.open ? "open" : r.w + "x" + r.d;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    total += r.area;
+  }
+  return `<div class="room-facts" role="note" aria-label="Raummaße">
+    <small>Raummaße · ca.</small>
+    <strong>${room.open ? "Wohnen · Essen · Kochen" : labels[currentRoom()]}</strong>
+    <dl>
+      <div><dt>Fläche</dt><dd>${metres(room.area)} m²</dd></div>
+      <div><dt>Breite</dt><dd>${metres(room.w)} m</dd></div>
+      <div><dt>Tiefe</dt><dd>${metres(room.d)} m</dd></div>
+    </dl>
+    ${room.open ? "<p>Offener Wohnraum mit Essplatz und Küche.</p>" : ""}
+    <div class="facts-total"><span>Whg. ${pad(unit)} · gezeigte Räume</span><b>${metres(total)} m²</b></div>
+    <p class="note">Aus dem 3D-Modell abgeleitet, gerundet. Keine verbindlichen Planmaße.</p>
+  </div>`;
+}
+const currentRoom = () => room;
 function residence(originBox) {
   const list = mode === "plan" ? ["floor", ...rooms()] : route(),
     i = list.indexOf(room),
@@ -551,7 +581,7 @@ function residence(originBox) {
       : `<div class="room-switch" role="group" aria-label="Raumansicht"><button data-go="top-view" aria-pressed="${overhead}">Draufsicht</button><button data-go="walk-view" aria-pressed="${!overhead}">3D-Video</button>${overhead ? "" : `<button data-go="play-room" disabled aria-label="Video laden">${icon("Play", 15)}</button>`}</div>`;
   ui.innerHTML =
     filters +
-    `<div class="shade"></div>${locator()}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? (outside ? "Umgebung" : names[house]) : overhead ? "Modellschnitt" : "3D · Typengrundriss"}</small><h2>${room === "floor" ? floorTitle : labels[room]}</h2></div>${switcher}<button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
+    `<div class="shade"></div>${locator()}${roomFacts()}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? (outside ? "Umgebung" : names[house]) : overhead ? "Modellschnitt" : "3D · Typengrundriss"}</small><h2>${room === "floor" ? floorTitle : labels[room]}</h2></div>${switcher}<button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
   if (i === list.length - 1) {
     const last = $('[data-go="next"]');
     last.setAttribute("aria-label", "Zur Wohnungsauswahl");
@@ -607,7 +637,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Im Projektfilm führt der zweite Besuch ins 2. OG des Mittelhauses (Beispielwohnung 02). Wählen Sie oben eine Jahreszeit oder den Abend. Im Winter zeigt der Projektfilm beide Wohnungsbesuche und die Rückkehr zur Straße. Die einzeln wählbaren Raumtouren zeigen die Wohnungen bei Tageslicht. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Der Projektfilm führt vom Überflug direkt ins 2. OG des Mittelhauses (Beispielwohnung 02) und endet im Winter über den drei Häusern. Wählen Sie oben eine Jahreszeit oder den Abend. Im Winter zeigt der Projektfilm beide Wohnungsbesuche und die Rückkehr zur Straße. Die einzeln wählbaren Raumtouren zeigen die Wohnungen bei Tageslicht. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();
