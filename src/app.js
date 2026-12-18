@@ -117,6 +117,21 @@ function home() {
   }
   playControl = $('[data-go="explore"]');
 }
+// Storey and flat facts slide in from the right in their own panel; the
+// page moves aside for it, so nothing is hidden underneath.
+document.body.insertAdjacentHTML(
+  "beforeend",
+  '<div id="side-card" role="complementary" aria-live="polite" hidden></div>',
+);
+function sideCard(html = "") {
+  const panel = $("#side-card");
+  const was = !panel.hidden;
+  panel.innerHTML = html;
+  panel.hidden = !html;
+  document.body.classList.toggle("with-card", !!html);
+  if (html && !was) panel.firstElementChild?.classList.add("arrive");
+  if (!!html !== was) dispatchEvent(new Event("resize"));
+}
 let filmPlaying = false;
 function setPhase(next) {
   // When the film plays through to its end the visitor goes straight on to
@@ -293,7 +308,6 @@ function flatArea(id, n) {
   return total;
 }
 function floorCard() {
-  $(".floor-card")?.remove();
   const id = plan(),
     flats = plans[id].units;
   const rows = flats
@@ -302,9 +316,8 @@ function floorCard() {
       return `<div><dt>Whg. ${pad(j + 1)}</dt><dd>${area ? metres(area) + " m²" : "–"}<small>${apartmentRooms(id, j + 1).length} Räume</small></dd></div>`;
     })
     .join("");
-  ui.insertAdjacentHTML(
-    "beforeend",
-    `<aside class="floor-card room-facts" role="dialog" aria-label="${names[house]} · ${levels[floor]}">
+  sideCard(
+    `<div class="floor-card room-facts" role="dialog" aria-label="${names[house]} · ${levels[floor]}">
       <button class="floor-card-close" data-go="close-floor" aria-label="Schließen">${icon("X", 16)}</button>
       <small>${names[house]}</small>
       <strong>${levels[floor]}</strong>
@@ -313,7 +326,7 @@ function floorCard() {
       <dl>${rows}</dl>
       <button class="facts-enter" data-go="plan">Zu diesem Geschoss ${icon("ArrowUpRight", 15)}</button>
       <p class="note">Flächen aus dem 3D-Modell abgeleitet, gerundet.</p>
-    </aside>`,
+    </div>`,
   );
   engine.light(house, floor);
 }
@@ -449,6 +462,7 @@ function open(next, id = room, auto, start) {
       : null;
   delete stage.dataset.phase;
   mode = next;
+  sideCard();
 
   if (id === "floor" || rooms().includes(id)) room = id;
   else room = "living";
@@ -591,7 +605,8 @@ function showFloor(filters, buttons) {
   ui.innerHTML =
     filters +
     floorMap() +
-    `<div class="plan-caption"><div><small>${names[house]} · ${unitCount(plan()) === 1 ? "1 Wohnung · Grundriss" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${hasTurntable(modelIndex(plan())) ? `<div class="plan-switch" role="group" aria-label="Ansicht"><button data-go="plan-2d" aria-pressed="${!view3d}">Grundriss</button><button data-go="plan-3d" aria-pressed="${view3d}">3D</button></div>` : ""}<button data-go="reference">${icon("Map", 16)}Modellschnitt</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>${flatFacts()}`;
+    `<div class="plan-caption"><div><small>${names[house]} · ${unitCount(plan()) === 1 ? "1 Wohnung · Grundriss" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${hasTurntable(modelIndex(plan())) ? `<div class="plan-switch" role="group" aria-label="Ansicht"><button data-go="plan-2d" aria-pressed="${!view3d}">Grundriss</button><button data-go="plan-3d" aria-pressed="${view3d}">3D</button></div>` : ""}<button data-go="reference">${icon("Map", 16)}Modellschnitt</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
+  sideCard(flatFacts());
   const host = ui.querySelector(".solid-host");
   if (host)
     Promise.resolve(
@@ -831,7 +846,7 @@ document.onclick = (e) => {
 
   if (a === "finish") return finish();
   if (a === "back") return mode === "room" ? open("plan") : finish();
-  if (a === "close-floor") return $(".floor-card")?.remove();
+  if (a === "close-floor") return sideCard();
   if (a.startsWith("level-")) {
     const [, h, f] = a.split("-");
     return selectLevel(+h, +f);

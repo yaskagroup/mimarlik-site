@@ -708,23 +708,11 @@
 }
 
 /* Grundrisse: the storey as a turnable 3D model and the flat's measures. */
-#stage.plan {
-  --facts: clamp(232px, 19vw, 300px);
-}
-@media (min-width: 761px) {
-  #stage.plan:has(.room-facts) .cutaway {
-    right: calc(var(--facts) + 2%);
-  }
-}
-#stage.plan .room-facts {
-  top: var(--bar, 64px);
-  bottom: 0;
-  translate: none;
-}
-#stage .flat-facts dl div {
+
+#side-card .flat-facts dl div {
   align-items: baseline;
 }
-#stage .flat-facts dd small {
+#side-card .flat-facts dd small {
   display: block;
   margin-top: 2px;
   font-size: 11px;
@@ -732,10 +720,10 @@
   color: #66706a;
   text-align: right;
 }
-#stage .flat-facts .facts-total {
+#side-card .flat-facts .facts-total {
   margin: 14px 0 10px;
 }
-#stage .facts-enter {
+#side-card .facts-enter {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -750,7 +738,7 @@
   border-radius: 999px;
   cursor: pointer;
 }
-#stage .facts-enter:hover {
+#side-card .facts-enter:hover {
   background: #3a3f3b;
 }
 #stage .cutaway.solid {
@@ -861,22 +849,7 @@
   display: none;
 }
 /* A storey picked on the facade: its facts first, then into the storey. */
-#stage .floor-card {
-  position: fixed;
-  translate: none;
-  top: var(--bar, 70px);
-  bottom: 0;
-  z-index: 9;
-  overflow-y: auto;
-  animation: floor-card-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-@keyframes floor-card-in {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-#stage .floor-card-close {
+#side-card .floor-card-close {
   position: absolute;
   top: 14px;
   right: 14px;
@@ -890,18 +863,18 @@
   border-radius: 50%;
   cursor: pointer;
 }
-#stage .floor-card-plan {
+#side-card .floor-card-plan {
   margin: 14px 0 4px;
   aspect-ratio: 1;
   background: #f6f6f3;
   border-radius: 10px;
   overflow: hidden;
 }
-#stage .floor-card-plan .plate {
+#side-card .floor-card-plan .plate {
   width: 100%;
   height: 100%;
 }
-#stage .floor-card dd small {
+#side-card .floor-card dd small {
   display: block;
   margin-top: 2px;
   font-size: 11px;
@@ -978,4 +951,75 @@
   padding: 3px;
   background: #ffffffe6;
   border-radius: 999px;
+}
+
+/* The side panel: a card that slides in from the right while the page
+   (film, plan, house list) moves left to make room for it. */
+:root {
+  --side: clamp(260px, 21vw, 320px);
+}
+body.with-card #stage {
+  right: var(--side);
+}
+#stage {
+  transition: right 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+#side-card {
+  position: fixed;
+  top: var(--bar);
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  width: var(--side);
+  background: #fff;
+  border-left: 1px solid var(--line, #e3e5e1);
+  box-shadow: -18px 0 40px -30px #0b120e55;
+}
+#side-card[hidden] {
+  display: none;
+}
+#side-card .room-facts {
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: 100%;
+  translate: none;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 2.4vh, 30px) clamp(18px, 1.8vw, 28px);
+  overflow-y: auto;
+  border: 0;
+}
+#side-card .arrive {
+  animation: side-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes side-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+#side-card .facts-total {
+  margin-top: 14px;
+}
+#side-card .facts-enter {
+  margin-top: auto;
+}
+@media (max-width: 760px) {
+  body.with-card #stage {
+    right: 0;
+  }
+  #side-card {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 62svh;
+    border-left: 0;
+    border-top: 1px solid var(--line, #e3e5e1);
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+/* The seasons run as the "Außen" film on the houses; no thumbnail strip. */
+.season-rail {
+  display: none !important;
 }
