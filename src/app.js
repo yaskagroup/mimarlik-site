@@ -848,32 +848,63 @@ function roomFacts() {
 const currentRoom = () => room;
 // The chosen flat's measures beside the plan, as in the rooms.
 function flatFacts() {
-  const flat = dims[modelIndex(plan())]?.[unit - 1];
+  const id = plan();
+  const flat = dims[modelIndex(id)]?.[unit - 1];
   if (!flat) return "";
-  const keys = apartmentRooms(plan(), unit).filter((k) => flat[k]);
+  const keys = apartmentRooms(id, unit);
+  // The flat cut out of the colour plan, with its outline drawn on top.
+  const pts = (unitPolygons(id)[unit - 1] ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .map((p) => p.split(",").map(Number));
+  let crop = "";
+  if (pts.length) {
+    const xs = pts.map((p) => p[0]),
+      ys = pts.map((p) => p[1]);
+    const pad = 8,
+      x0 = Math.min(...xs) - pad,
+      y0 = Math.min(...ys) - pad,
+      w = Math.max(...xs) - x0 + pad,
+      h = Math.max(...ys) - y0 + pad;
+    crop = plate(
+      id,
+      "flat-crop",
+      `<polygon class="crop-edge" points="${pts.map((p) => p.join(",")).join(" ")}"/>`,
+      `${x0} ${y0} ${w} ${h}`,
+    );
+  }
   const seen = new Set();
   let total = 0,
     rows = "",
     i = 0;
   for (const k of keys) {
     const r = flat[k];
-    const key = r.open ? "open" : k;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    total += r.area;
-    const name = r.open ? "Wohnen · Essen · Kochen" : labels[k];
-    rows += cardRow(
-      "visit-" + k,
-      name,
-      metres(r.area) + " m²",
-      `${metres(r.w)} × ${metres(r.d)} m`,
-    ).replace("<li>", `<li style="--i:${i++}">`);
+    if (r) {
+      const key = r.open ? "open" : k;
+      if (!seen.has(key)) {
+        seen.add(key);
+        total += r.area;
+      }
+    }
+    const sphere = pano.supported && panoramas.has(panoName(k));
+    rows += `<li style="--i:${i++}"><button data-go="visit-${k}"><span class="card-thumb">${thumbnail(id, unit, k, floor)}${sphere ? "<em>360°</em>" : ""}</span><span class="card-name">${labels[k]}<em>${r ? (r.open ? "Wohnen · Essen · Kochen" : `${metres(r.w)} × ${metres(r.d)} m`) : "–"}</em></span><span class="card-value">${r && !r.open ? metres(r.area) + " m²" : ""}</span>${icon("ChevronRight", 14)}</button></li>`;
   }
-  return `<div class="card" role="region" aria-label="Whg. ${pad(unit)} · Maße">
+  const count = (re) => keys.filter((k) => re.test(k)).length;
+  const figures = [
+    [metres(total) + " m²", "Wohnfläche ca."],
+    [String(keys.length), "Räume"],
+    [
+      String(count(/^bed/)),
+      count(/^bed/) === 1 ? "Schlafzimmer" : "Schlafzimmer",
+    ],
+    [String(count(/^bath/)), count(/^bath/) === 1 ? "Bad" : "Bäder"],
+  ];
+  return `<div class="card flat-card" role="region" aria-label="Whg. ${pad(unit)} · Maße">
     <div class="card-head"><small>${names[house]} · ${levels[floor]}</small><strong>Wohnung ${pad(unit)}</strong></div>
-    <div class="card-stat"><span>Wohnfläche ca.<em>${apartmentRooms(plan(), unit).length} Räume</em></span><b>${metres(total)}<small> m²</small></b></div>
-    <ul class="card-list">${rows}</ul>
-    <div class="card-foot"><button class="card-go" data-go="enter-${unit}">Wohnung betreten ${icon("ArrowUpRight", 16)}</button><p>Aus dem 3D-Modell abgeleitet, gerundet. Keine verbindlichen Planmaße.</p></div>
+    ${crop ? `<div class="card-crop">${crop}</div>` : ""}
+    <dl class="card-figures">${figures.map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl>
+    <ul class="card-list rooms">${rows}</ul>
+    <div class="card-foot"><button class="card-go" data-go="enter-${unit}">Wohnung betreten ${icon("ArrowUpRight", 16)}</button><p>Maße aus dem 3D-Modell abgeleitet, gerundet. Keine verbindlichen Planmaße.</p></div>
   </div>`;
 }
 function residence(originBox) {
