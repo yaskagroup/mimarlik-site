@@ -45,7 +45,7 @@ for (const h of houses)
       assert.equal(roomTake(plan, 1, "living"), undefined);
       continue;
     }
-    assert(existsSync(modelURL(plan)));
+    assert(existsSync(modelURL(plan).split("?")[0]));
     units.forEach((areas, i) => {
       const keys = apartmentRooms(plan, i + 1);
       assert.deepEqual(keys, Object.keys(areas));
