@@ -38,9 +38,15 @@ import {
   Map,
   ArrowUpRight,
   Rotate3d,
+  Plus,
+  Minus,
+  Scan,
   createElement,
 } from "lucide";
 const icons = {
+  Plus,
+  Minus,
+  Scan,
   Rotate3d,
   Info,
   Maximize,
@@ -661,6 +667,98 @@ function showFloor(filters, buttons) {
     );
   }
   bindZones();
+  planZoom();
+}
+// Zoom on the plan and the 3D storey: wheel or pinch around the pointer, or
+// the buttons. The level is kept while flats are picked.
+let zoomLevel = 0.86,
+  zoomOrigin = "50% 50%";
+function planZoom() {
+  const box = ui.querySelector(".cutaway");
+  if (!box) return;
+  box.insertAdjacentHTML(
+    "beforeend",
+    `<div class="zoom-ctl" role="group" aria-label="Zoom"><button data-zoom="in" aria-label="Vergrößern" title="Vergrößern">${icon("Plus", 16)}</button><button data-zoom="out" aria-label="Verkleinern" title="Verkleinern">${icon("Minus", 16)}</button><button data-zoom="fit" aria-label="Ganzes Geschoss" title="Ganzes Geschoss">${icon("Scan", 15)}</button></div>`,
+  );
+  const target = () => box.querySelector(".solid-view, .plate");
+  const apply = (animate) => {
+    const t = target();
+    if (!t) return;
+    t.style.transition = animate
+      ? "transform .35s cubic-bezier(.2,.7,.2,1)"
+      : "none";
+    t.style.transformOrigin = zoomOrigin;
+    t.style.transform = `scale(${zoomLevel})`;
+  };
+  const set = (level, e, animate = true) => {
+    zoomLevel = Math.min(3, Math.max(0.55, level));
+    const t = target();
+    if (e && t) {
+      const r = t.getBoundingClientRect();
+      // Keep the point under the pointer where it is.
+      const ox = ((e.clientX - r.left) / r.width) * 100,
+        oy = ((e.clientY - r.top) / r.height) * 100;
+      zoomOrigin = `${Math.min(100, Math.max(0, ox))}% ${Math.min(100, Math.max(0, oy))}%`;
+    }
+    if (zoomLevel <= 0.9) zoomOrigin = "50% 50%";
+    apply(animate);
+  };
+  apply(false);
+  // The 3D view arrives a moment later than the plan.
+  new MutationObserver(() => apply(false)).observe(box, {
+    childList: true,
+    subtree: true,
+  });
+  box.querySelector(".zoom-ctl").onclick = (e) => {
+    const b = e.target.closest("[data-zoom]");
+    if (!b) return;
+    e.stopPropagation();
+    const z = b.dataset.zoom;
+    set(z === "fit" ? 0.86 : zoomLevel * (z === "in" ? 1.25 : 0.8));
+  };
+  box.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      set(zoomLevel * Math.exp(-e.deltaY * 0.0022), e, false);
+    },
+    { passive: false },
+  );
+  // Two fingers pinch.
+  const touches = new globalThis.Map(); // "Map" is the lucide icon here
+  let pinch = null;
+  box.addEventListener("pointerdown", (e) => {
+    touches.set(e.pointerId, e);
+    if (touches.size === 2) {
+      const [a, b] = [...touches.values()];
+      pinch = {
+        d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+        z: zoomLevel,
+      };
+    }
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, e);
+    if (pinch && touches.size === 2) {
+      const [a, b] = [...touches.values()];
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      set(
+        (pinch.z * d) / pinch.d,
+        {
+          clientX: (a.clientX + b.clientX) / 2,
+          clientY: (a.clientY + b.clientY) / 2,
+        },
+        false,
+      );
+    }
+  });
+  const end = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = null;
+  };
+  box.addEventListener("pointerup", end);
+  box.addEventListener("pointercancel", end);
 }
 // Hovering a flat on the plan or in 3D names it and lights its button.
 function bindZones() {
