@@ -1,13 +1,16 @@
+/* Geist (SIL Open Font License), the face of zeslee.com, everywhere. */
 @font-face {
-  font-family: Manrope;
-  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");
-  font-weight: 200 800;
+  font-family: Geist;
+  src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
 }
 @font-face {
-  font-family: Manrope;
-  src: url("@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2");
-  font-weight: 200 800;
-  unicode-range: U+0100-024F;
+  font-family: Geist;
+  src: url("@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
 }
 * {
   box-sizing: border-box;
@@ -17,7 +20,7 @@ body {
   background: #18201b;
   color: white;
   font:
-    550 14px Manrope,
+    550 14px Geist,
     sans-serif;
   --pad: clamp(24px, 3.6vw, 72px);
 }
@@ -1233,13 +1236,13 @@ header nav button svg {
 .home h1,
 .caption h2 {
   font:
-    400 clamp(42px, 5.35vw, 92px)/1.03 "Times New Roman",
+    400 clamp(42px, 5.35vw, 92px)/1.03 Geist,
     serif;
   letter-spacing: -0.052em;
 }
 .home .scroll-hint,
 .home .enter {
-  font: 550 13px Manrope;
+  font: 550 13px Geist;
   letter-spacing: 0.01em;
   background: none;
   padding: 10px 0 0;
@@ -1269,7 +1272,7 @@ header nav button svg {
   margin-right: auto;
 }
 #stage .caption small {
-  font: 500 12px Manrope;
+  font: 500 12px Geist;
   letter-spacing: 0.09em;
   color: #fffc;
 }
@@ -1447,7 +1450,7 @@ header nav button svg {
 .home .tour-location {
   display: block;
   font:
-    600 10px/1.2 Manrope,
+    600 10px/1.2 Geist,
     sans-serif;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -1467,7 +1470,7 @@ header nav button svg {
 }
 .home .shot-number {
   font:
-    550 12px/1.1 Manrope,
+    550 12px/1.1 Geist,
     sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: pre;

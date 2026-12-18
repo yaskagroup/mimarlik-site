@@ -204,7 +204,7 @@
 }
 .unit-labels {
   font:
-    650 9.5px/1 Manrope,
+    650 9.5px/1 Geist,
     system-ui,
     sans-serif;
   letter-spacing: 0.02em;
@@ -447,7 +447,7 @@
 .room-facts strong {
   display: block;
   margin: 6px 0 18px;
-  font: 400 clamp(22px, 1.9vw, 28px) / 1.08 var(--serif, Georgia, serif);
+  font: 400 clamp(22px, 1.9vw, 28px) / 1.08 var(--serif, Geist, sans-serif);
   letter-spacing: -0.02em;
 }
 .room-facts dl {
@@ -1056,7 +1056,7 @@ body.with-card #stage {
 #side-card .card-head strong {
   display: block;
   margin-top: 6px;
-  font: 400 clamp(26px, 2vw, 30px) / 1.05 var(--serif, Georgia, serif);
+  font: 400 clamp(26px, 2vw, 30px) / 1.05 var(--serif, Geist, sans-serif);
   letter-spacing: -0.02em;
 }
 #side-card .card-close {
@@ -1114,7 +1114,7 @@ body.with-card #stage {
 }
 #side-card .card-stat b {
   white-space: nowrap;
-  font: 500 28px/1 var(--serif, Georgia, serif);
+  font: 500 28px/1 var(--serif, Geist, sans-serif);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -1330,7 +1330,7 @@ body.with-card #stage {
 }
 #side-card .card-figures dd {
   margin: 3px 0 0;
-  font: 500 22px/1.1 var(--serif, Georgia, serif);
+  font: 500 22px/1.1 var(--serif, Geist, sans-serif);
   font-variant-numeric: tabular-nums;
 }
 #side-card .card-list.rooms button {
@@ -1375,4 +1375,283 @@ body.with-card #stage {
 }
 #stage .solid-view {
   width: min(100%, calc((100svh - 220px) * 16 / 9));
+}
+
+/* Katalog and Kontakt: pages over the stage, in the same quiet type. */
+#page {
+  position: fixed;
+  top: var(--bar);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 25;
+  overflow-y: auto;
+  color: var(--ink-studio, #161816);
+  background: #fff;
+}
+#page[hidden] {
+  display: none;
+}
+#page .page-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(28px, 5vh, 64px) clamp(20px, 4vw, 48px) 80px;
+  animation: card-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#page .page-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 24px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line, #dedfdd);
+}
+#page .kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a8e88;
+}
+#page .ph1 {
+  grid-column: 1;
+  margin: 0;
+  font: 500 clamp(40px, 5vw, 72px) / 1 Geist, sans-serif;
+  letter-spacing: -0.04em;
+}
+#page .page-head p {
+  grid-column: 1;
+  max-width: 620px;
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #5d625c;
+}
+#page .page-head > button {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+}
+#page button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  font: 600 14px/1 Geist, sans-serif;
+  color: #fff;
+  background: #171917;
+  border: 1px solid #171917;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+#page button:hover {
+  background: #2d322e;
+}
+#page button.ghost {
+  color: #171917;
+  background: transparent;
+}
+#page button.ghost:hover {
+  background: #f3f4f1;
+}
+/* Catalogue */
+#page .cat-house {
+  padding-top: 44px;
+}
+#page .cat-house-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #171917;
+}
+#page .ph2 {
+  margin: 0;
+  font: 500 clamp(26px, 2.6vw, 36px) / 1 Geist, sans-serif;
+  letter-spacing: -0.03em;
+}
+#page .cat-house-head p {
+  margin: 0;
+  font-size: 13px;
+  color: #8a8e88;
+}
+#page .cat-item {
+  display: grid;
+  grid-template-columns: minmax(220px, 34%) 1fr;
+  gap: clamp(18px, 3vw, 40px);
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line, #dedfdd);
+  break-inside: avoid;
+}
+#page .cat-plan {
+  aspect-ratio: 1;
+  background: #f6f6f3;
+  overflow: hidden;
+}
+#page .cat-plan .plate {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#page .cat-plan .crop-edge {
+  fill: none;
+  stroke: #171917;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+#page .ph3 {
+  margin: 6px 0 18px;
+  font: 500 30px/1 Geist, sans-serif;
+  letter-spacing: -0.03em;
+}
+#page .cat-figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  border-top: 1px solid var(--line, #dedfdd);
+  border-bottom: 1px solid var(--line, #dedfdd);
+}
+#page .cat-figures div {
+  padding: 12px 14px 12px 0;
+}
+#page .cat-figures div + div {
+  padding-left: 14px;
+  border-left: 1px solid var(--line, #dedfdd);
+}
+#page .cat-figures dt {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a8e88;
+}
+#page .cat-figures dd {
+  margin: 4px 0 0;
+  font: 500 22px/1.1 Geist, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#page .cat-rooms {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 18px 0;
+}
+#page .cat-rooms figure {
+  margin: 0;
+}
+#page .cat-rooms img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: #eef0ec;
+}
+#page .cat-rooms figcaption {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #5d625c;
+}
+#page .cat-actions {
+  display: flex;
+  gap: 10px;
+}
+/* Contact */
+#page .contact-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 24px;
+  max-width: 780px;
+  margin-top: 32px;
+}
+#page .contact-form label {
+  display: grid;
+  gap: 8px;
+}
+#page .contact-form .wide {
+  grid-column: 1 / -1;
+}
+#page .contact-form label > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #3a3f3b;
+}
+#page .contact-form em {
+  font-style: normal;
+  font-weight: 500;
+  color: #a0a49e;
+}
+#page .contact-form :is(input, select, textarea) {
+  appearance: auto;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  font: 400 15px/1.4 Geist, sans-serif;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--line, #dedfdd);
+  border-radius: 0;
+  outline: none;
+  transition: border-color 0.2s;
+}
+#page .contact-form :is(input, select, textarea):focus {
+  border-color: #171917;
+}
+#page .contact-form .consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+#page .contact-form .consent input {
+  width: auto;
+  margin-top: 2px;
+}
+#page .contact-form .consent span {
+  font-weight: 400;
+  color: #5d625c;
+}
+#page .form-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+#page .form-note {
+  margin: 0;
+  font-size: 13px;
+  color: #5d625c;
+}
+@media (max-width: 760px) {
+  #page .cat-item,
+  #page .contact-form {
+    grid-template-columns: 1fr;
+  }
+  #page .cat-figures,
+  #page .cat-rooms {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #page .page-head {
+    grid-template-columns: 1fr;
+  }
+  #page .page-head > button {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+}
+/* "Als PDF speichern": the catalogue prints on its own. */
+@media print {
+  body.on-page > :not(#page) {
+    display: none !important;
+  }
+  #page {
+    position: static;
+    overflow: visible;
+  }
+  #page button {
+    display: none !important;
+  }
+  #page .cat-item {
+    page-break-inside: avoid;
+  }
 }

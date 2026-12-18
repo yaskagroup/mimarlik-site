@@ -9,7 +9,7 @@
     #e4e1d8 66%,
     #c6c1b6
   );
-  --serif: "Times New Roman", serif;
+  --serif: Geist, system-ui, sans-serif;
 }
 [hidden],
 header nav[hidden],

@@ -242,3 +242,7 @@ Sayfa açılınca proje filmi kendiliğinden oynar; film sonuna kadar oynayınca
 ## Außen / Innen
 
 Site Häuser görünümünde açılır. "Außen" mevsim filmlerini (aradaki filme alınmış geçişlerle) sürekli dönen bir dış cephe filmi olarak oynatır; "Innen" her binadan bir daireyi dışarıdan tek çekimde girerek gösterir (`media/inside/`): Mittelhaus teras kapısından (proje filminin ilk 432 karesi), Straßenhaus balkon kapısından (`media/masters/garden-flight.mp4`). Gartenhaus için dışarıdan giren çekim henüz yok; sekme şimdilik Whg. 01 salonunun iç çekimini gösterir. Sağ üstteki mevsim menüsü kaldırıldı. Ekranlar arası her geçiş tarayıcı geçmişine eklenir; geri tuşu bir önceki ekrana döner.
+
+## Yazı tipi, Katalog ve Kontakt
+
+Sitenin her yerinde zeslee.com'un kullandığı **Geist** yazı tipi kullanılır (`@fontsource-variable/geist`, SIL Open Font License); Manrope ve serif başlıklar kaldırıldı. Navigasyonda iki sayfa var: **Katalog** (`?page=katalog`) her binanın daire tiplerini renkli plandan kırpılmış grundriss, alanlar, oda sayıları ve oda görselleriyle listeler; "Als PDF speichern" katalogu ayrı bir baskı düzeniyle yazdırır. **Kontakt** (`?page=kontakt`) bir iletişim formudur; katalogdaki "Anfragen" ilgilenilen daireyi seçili getirir. Form, `src/app.js` içindeki `CONTACT_EMAIL` adresine ziyaretçinin e-posta programıyla gönderir; adres girilene kadar form bunu belirtir.

@@ -431,7 +431,7 @@
 .plan-caption h2,
 .room-info h2 {
   font:
-    400 clamp(34px, 4.3vw, 72px)/1.04 "Times New Roman",
+    400 clamp(34px, 4.3vw, 72px)/1.04 Geist,
     serif;
   letter-spacing: -0.05em;
 }

@@ -111,8 +111,7 @@ function home() {
       )
       .join("")}</div>
      <div class="apartments" role="group" hidden></div>
-     <button class="again" data-go="replay" hidden>${icon("RotateCcw", 14)} Rundgang wiederholen</button>
-     <button class="again neighbourhood" data-go="surroundings" hidden>Jahreszeiten ${icon("ArrowUpRight", 14)}</button>`;
+`;
   progressBar = $(".film-track div");
   scrubber = $(".film-track input");
   scrubber.oninput = () => engine.scrub(scrubber.valueAsNumber / 10000);
@@ -218,6 +217,152 @@ let house = 0,
   mode = "home",
   room = "living";
 const winterTour = () => season?.key === "winter";
+// Katalog and Kontakt are pages over the stage, with their own history step.
+// Address the contact form writes to (opens the visitor's mail program).
+const CONTACT_EMAIL = "";
+document.body.insertAdjacentHTML(
+  "beforeend",
+  '<div id="page" role="region" hidden></div>',
+);
+let page = null;
+// One entry per flat type: each house uses one Typengrundriss for its floors.
+function catalogEntries() {
+  const list = [];
+  houses.forEach((h, hi) => {
+    const byModel = new globalThis.Map(); // "Map" is the lucide icon here
+    Object.values(h.floors).forEach((id, fi) => {
+      const m = modelIndex(id);
+      if (!byModel.has(m)) byModel.set(m, { id, floors: [] });
+      byModel.get(m).floors.push(fi);
+    });
+    for (const { id, floors } of byModel.values())
+      plans[id].units.forEach((_, j) =>
+        list.push({ house: hi, id, unit: j + 1, floors }),
+      );
+  });
+  return list;
+}
+function flatCrop(id, n) {
+  const pts = (unitPolygons(id)[n - 1] ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .map((p) => p.split(",").map(Number));
+  if (!pts.length) return plate(id, "thumbnail");
+  const xs = pts.map((p) => p[0]),
+    ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs) - 8,
+    y0 = Math.min(...ys) - 8;
+  return plate(
+    id,
+    "flat-crop",
+    `<polygon class="crop-edge" points="${pts.map((p) => p.join(",")).join(" ")}"/>`,
+    `${x0} ${y0} ${Math.max(...xs) - x0 + 8} ${Math.max(...ys) - y0 + 8}`,
+  );
+}
+function catalogPage() {
+  const entries = catalogEntries();
+  const sections = houses
+    .map((h, hi) => {
+      const items = entries
+        .filter((e) => e.house === hi)
+        .map((e) => {
+          const keys = apartmentRooms(e.id, e.unit);
+          const area = flatArea(e.id, e.unit);
+          const beds = keys.filter((k) => /^bed/.test(k)).length;
+          const baths = keys.filter((k) => /^bath/.test(k)).length;
+          const where = e.floors.map((f) => levels[f]).join(" · ");
+          const rooms = keys
+            .slice(0, 4)
+            .map(
+              (k) =>
+                `<figure>${thumbnail(e.id, e.unit, k, e.floors[0])}<figcaption>${labels[k]}</figcaption></figure>`,
+            )
+            .join("");
+          return `<div class="cat-item">
+            <div class="cat-plan">${flatCrop(e.id, e.unit)}</div>
+            <div class="cat-body">
+              <span class="kicker">${h.name} · ${where}</span>
+              <div class="ph3" role="heading" aria-level="3">Wohnung ${pad(e.unit)}</div>
+              <dl class="cat-figures">
+                <div><dt>Wohnfläche ca.</dt><dd>${area ? metres(area) + " m²" : "–"}</dd></div>
+                <div><dt>Räume</dt><dd>${keys.length}</dd></div>
+                <div><dt>Schlafzimmer</dt><dd>${beds || "–"}</dd></div>
+                <div><dt>Bad</dt><dd>${baths || "–"}</dd></div>
+              </dl>
+              <div class="cat-rooms">${rooms}</div>
+              <div class="cat-actions">
+                <button data-go="cat-open-${hi}-${e.floors[0]}-${e.unit}">Wohnung ansehen ${icon("ArrowUpRight", 15)}</button>
+                <button class="ghost" data-go="cat-ask-${hi}-${e.floors[0]}-${e.unit}">Anfragen</button>
+              </div>
+            </div>
+          </div>`;
+        })
+        .join("");
+      return `<div class="cat-house"><div class="cat-house-head"><div class="ph2" role="heading" aria-level="2">${h.name}</div><p>${Object.keys(h.floors).length} Geschosse · ${entries.filter((e) => e.house === hi).length} Wohnungstypen</p></div>${items}</div>`;
+    })
+    .join("");
+  return `<div class="page-inner catalog">
+    <div class="page-head"><span class="kicker">Drei Häuser am Hang</span><div class="ph1" role="heading" aria-level="1">Katalog</div><p>Alle Wohnungstypen der drei Häuser mit Grundriss, Flächen und Räumen. Flächen aus dem 3D-Modell abgeleitet und gerundet; keine verbindlichen Planmaße.</p><button class="ghost" data-go="print">${icon("Map", 15)} Als PDF speichern</button></div>
+    ${sections}
+  </div>`;
+}
+function contactPage(about = "") {
+  const options = catalogEntries()
+    .map((e) => {
+      const v = `${names[e.house]} · Wohnung ${pad(e.unit)}`;
+      return `<option${v === about ? " selected" : ""}>${v}</option>`;
+    })
+    .join("");
+  return `<div class="page-inner contact">
+    <div class="page-head"><span class="kicker">Drei Häuser am Hang</span><div class="ph1" role="heading" aria-level="1">Kontakt</div><p>Sie interessieren sich für eine Wohnung? Schreiben Sie uns, wir melden uns zeitnah.</p></div>
+    <form class="contact-form" novalidate>
+      <label><span>Name</span><input name="name" autocomplete="name" required></label>
+      <label><span>E-Mail</span><input name="email" type="email" autocomplete="email" required></label>
+      <label><span>Telefon <em>optional</em></span><input name="phone" type="tel" autocomplete="tel"></label>
+      <label><span>Interesse</span><select name="about"><option value="">Allgemeine Anfrage</option>${options}</select></label>
+      <label class="wide"><span>Nachricht</span><textarea name="message" rows="5"></textarea></label>
+      <label class="consent wide"><input type="checkbox" name="consent" required><span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung der Anfrage verwendet werden.</span></label>
+      <div class="wide form-foot"><button type="submit">Anfrage senden ${icon("ArrowUpRight", 15)}</button><p class="form-note" role="status"></p></div>
+    </form>
+  </div>`;
+}
+function showPage(name, about) {
+  const el = $("#page");
+  page = name;
+  sideCard();
+  if (!name) {
+    el.hidden = true;
+    el.innerHTML = "";
+    document.body.classList.remove("on-page");
+    navState();
+    return;
+  }
+  el.innerHTML = name === "catalog" ? catalogPage() : contactPage(about);
+  el.hidden = false;
+  el.scrollTop = 0;
+  document.body.classList.add("on-page");
+  const query = new URLSearchParams({
+    page: name === "catalog" ? "katalog" : "kontakt",
+  });
+  navigate("?" + query);
+  navState();
+  const form = el.querySelector(".contact-form");
+  if (form)
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const note = form.querySelector(".form-note");
+      if (!form.reportValidity()) return;
+      const d = new FormData(form);
+      const body = `Name: ${d.get("name")}\nE-Mail: ${d.get("email")}\nTelefon: ${d.get("phone") || "–"}\nInteresse: ${d.get("about") || "Allgemeine Anfrage"}\n\n${d.get("message") || ""}`;
+      if (!CONTACT_EMAIL) {
+        note.textContent =
+          "Das Kontaktformular ist noch nicht mit einer Adresse verbunden.";
+        return;
+      }
+      location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Anfrage · " + (d.get("about") || "Drei Häuser am Hang"))}&body=${encodeURIComponent(body)}`;
+      note.textContent = "Ihr E-Mail-Programm öffnet sich mit der Anfrage.";
+    };
+}
 // Each screen (houses, storey, flat, room) is its own step in the browser
 // history, so the back button returns to the previous one.
 let restoring = false;
@@ -235,6 +380,12 @@ function navigate(url) {
 addEventListener("popstate", () => {
   const p = new URLSearchParams(location.search);
   restoring = true;
+  if (p.has("page")) {
+    showPage(p.get("page") === "kontakt" ? "contact" : "catalog");
+    restoring = false;
+    return;
+  }
+  if (page) showPage(null);
   const i = houses.findIndex(
     (h) =>
       h.name.toLowerCase().replace("ß", "ss") ===
@@ -443,11 +594,13 @@ function navState() {
   for (const b of document.querySelectorAll("nav button")) {
     const current =
       b.dataset.go ===
-      (mode === "home" && phase !== "finish"
-        ? "tour"
-        : mode === "home"
-          ? "finish"
-          : mode);
+      (page
+        ? page
+        : mode === "home" && phase !== "finish"
+          ? "tour"
+          : mode === "home"
+            ? "finish"
+            : mode);
     b.classList.toggle("active", current);
     if (current) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
@@ -459,6 +612,8 @@ function header() {
     ["plan", "Grundrisse"],
     ["room", "Räume"],
     ["tour", "Projektfilm"],
+    ["catalog", "Katalog"],
+    ["contact", "Kontakt"],
   ]
     .map(([id, name]) => '<button data-go="' + id + '">' + name + "</button>")
     .join("");
@@ -492,6 +647,7 @@ function open(next, id = room, auto, start) {
       : null;
   delete stage.dataset.phase;
   mode = next;
+  if (page) showPage(null);
   sideCard();
 
   if (id === "floor" || rooms().includes(id)) room = id;
@@ -635,7 +791,7 @@ function showFloor(filters, buttons) {
   ui.innerHTML =
     filters +
     floorMap() +
-    `<div class="plan-caption"><div><small>${names[house]} · ${unitCount(plan()) === 1 ? "1 Wohnung · Grundriss" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${hasTurntable(modelIndex(plan())) ? `<div class="plan-switch" role="group" aria-label="Ansicht"><button data-go="plan-2d" aria-pressed="${!view3d}">Grundriss</button><button data-go="plan-3d" aria-pressed="${view3d}">3D</button></div>` : ""}<button data-go="reference">${icon("Map", 16)}Modellschnitt</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
+    `<div class="plan-caption"><div><small>${names[house]} · ${unitCount(plan()) === 1 ? "1 Wohnung · Grundriss" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${hasTurntable(modelIndex(plan())) ? `<div class="plan-switch" role="group" aria-label="Ansicht"><button data-go="plan-2d" aria-pressed="${!view3d}">Grundriss</button><button data-go="plan-3d" aria-pressed="${view3d}">3D</button></div>` : ""}<button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
   sideCard(flatFacts());
   const host = ui.querySelector(".solid-host");
   if (host)
@@ -993,6 +1149,20 @@ document.onclick = (e) => {
     a = b?.dataset.go;
   if (e.target === dialog || a === "close") return dialog.close();
   if (!a) return;
+  if (page && ["finish", "plan", "room", "tour", "home"].includes(a))
+    showPage(null);
+  if (a === "catalog" || a === "contact") return showPage(a);
+  if (a === "print") return print();
+  if (a.startsWith("cat-open-") || a.startsWith("cat-ask-")) {
+    const [h, f, n] = a.split("-").slice(2).map(Number);
+    if (a.startsWith("cat-ask-"))
+      return showPage("contact", `${names[h]} · Wohnung ${pad(n)}`);
+    showPage(null);
+    house = h;
+    floor = f;
+    unit = n;
+    return open("plan");
+  }
   if (a === "surroundings" || a === "outside") return outside();
   if (a === "inside") return inside();
   if (a.startsWith("inside-")) return inside(a.slice(7));
@@ -1238,3 +1408,5 @@ if (params.has("room") || params.has("plan")) {
   );
   if (!start) outside();
 }
+if (params.has("page"))
+  showPage(params.get("page") === "kontakt" ? "contact" : "catalog");
