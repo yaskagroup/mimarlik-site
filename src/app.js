@@ -35,9 +35,11 @@ import {
   ChevronRight,
   Map,
   ArrowUpRight,
+  Rotate3d,
   createElement,
 } from "lucide";
 const icons = {
+  Rotate3d,
   Info,
   Maximize,
   Minimize,
@@ -253,7 +255,7 @@ const engine = overview($("#scene"), {
 });
 const player = roomPlayer($("#scene"), step, onRoomEnd, showPlayback);
 const pano = panoramaViewer($("#scene"));
-const panoName = () => `${modelIndex(plan())}${unit}-${room}`;
+const panoName = (id = room) => `${modelIndex(plan())}${unit}-${id}`;
 const hasPano = () => pano.supported && panoramas.has(panoName());
 function showPlayback(paused) {
   const button = $('[data-go="play-room"]');
@@ -576,7 +578,11 @@ function residence(originBox) {
         id === "floor"
           ? `<img src="${take(id)}.webp?v=38" alt="">`
           : thumbnail(plan(), unit, id, floor);
-      return `<button class="room-choice" data-go="visit-${id}" aria-label="${title}" aria-pressed="${id === room}">${preview}<span>${pad(j + 1)}</span>${title}${icon("ArrowUpRight", 15)}</button>`;
+      const sphere =
+        id !== "floor" && pano.supported && panoramas.has(panoName(id))
+          ? '<em class="pano-badge">360°</em>'
+          : "";
+      return `<button class="room-choice" data-go="visit-${id}" aria-label="${title}${sphere ? " · 360°" : ""}" aria-pressed="${id === room}">${preview}${sphere}<span>${pad(j + 1)}</span>${title}${icon("ArrowUpRight", 15)}</button>`;
     })
     .join("");
   if (mode === "plan") return showFloor(filters, buttons);
@@ -586,7 +592,7 @@ function residence(originBox) {
       : `<div class="room-switch" role="group" aria-label="Raumansicht"><button data-go="top-view" aria-pressed="${overhead}">Draufsicht</button><button data-go="walk-view" aria-pressed="${!overhead && !(view360 && hasPano())}">3D-Video</button>${hasPano() ? `<button data-go="pano-view" aria-pressed="${view360}" title="360°-Ansicht: Ziehen zum Umsehen">360°</button>` : ""}${overhead || (view360 && hasPano()) ? "" : `<button data-go="play-room" disabled aria-label="Video laden">${icon("Play", 15)}</button>`}</div>`;
   ui.innerHTML =
     filters +
-    `<div class="shade"></div>${locator()}${roomFacts()}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? (outside ? "Umgebung" : names[house]) : overhead ? "Modellschnitt" : "3D · Typengrundriss"}</small><h2>${room === "floor" ? floorTitle : labels[room]}</h2></div>${switcher}<button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
+    `<div class="shade"></div>${locator()}${roomFacts()}${room !== "floor" && hasPano() ? (view360 ? `<button class="pano-cta active" data-go="walk-view">${icon("Play", 16)}<span>Zurück zum Video</span></button>` : `<button class="pano-cta" data-go="pano-view">${icon("Rotate3d", 18)}<span>360° umsehen</span></button>`) : ""}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? (outside ? "Umgebung" : names[house]) : overhead ? "Modellschnitt" : "3D · Typengrundriss"}</small><h2>${room === "floor" ? floorTitle : labels[room]}</h2></div>${switcher}<button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
   if (i === list.length - 1) {
     const last = $('[data-go="next"]');
     last.setAttribute("aria-label", "Zur Wohnungsauswahl");

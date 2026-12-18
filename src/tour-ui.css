@@ -648,3 +648,61 @@
   color: white;
   background: #16674b;
 }
+
+/* A clear way into the 360° view, over the room film. */
+#stage .pano-cta {
+  position: absolute;
+  top: calc(var(--room-top) + 18px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 10px 12px;
+  font: 600 14px/1 inherit;
+  color: white;
+  background: #16674b;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px -12px #0b120ecc;
+  cursor: pointer;
+  animation: pano-cta-in 0.5s 0.4s both cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (min-width: 761px) {
+  #stage.room:has(.room-facts) .pano-cta {
+    left: calc((100% - var(--facts)) / 2);
+  }
+}
+#stage .pano-cta:hover {
+  background: #11553d;
+}
+#stage .pano-cta.active {
+  color: #16241c;
+  background: #fffffff2;
+}
+#stage .pano-cta svg {
+  flex: none;
+}
+@keyframes pano-cta-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+#stage .room-choice {
+  position: relative;
+}
+#stage .room-choice .pano-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 3px 6px;
+  font: 700 10px/1 inherit;
+  font-style: normal;
+  letter-spacing: 0.02em;
+  color: white;
+  background: #16674b;
+  border-radius: 999px;
+  pointer-events: none;
+}
