@@ -250,3 +250,7 @@ Sitenin her yerinde zeslee.com ile aynı yazı tipleri kullanılır: metinlerde 
 ## 360° bütün odalarda
 
 49 odanın tamamı 360° görünüme sahip. Mittelhaus Whg. 01–03 odaları önceden AI ile renklendirilmişti; geri kalanlar (Gartenhaus, Straßenhaus, Mittelhaus Whg. 04 ve Whg. 01 salonu) Blender'da iç.max modelinden render edilip renklerini modelle birebir hizalı renkli Grundriss'ten alır (`scripts/pano/plancolour.py`, `render_house_pano.py`, `houses.py`); AI ya da kredi kullanılmaz.
+
+## Katalog: defter
+
+Katalog sayfa sayfa çevrilen bir defter olarak açılır (`src/book.js`): kapakta sessiz oynayan dış cephe filmi, giriş ve içindekiler, her ev için içeriye giren filmiyle bir ara sayfa, her daire tipi için bir sayfada plan, karşı sayfada alan, oda tablosu ve fotoğraflar, en sonda iletişim. Sayfalar ok tuşları, oklar, sayfaya tıklama ya da kaydırma hareketiyle çevrilir; dar ekranda tek sayfa gösterilir. "PDF speichern" her defter sayfasını ayrı bir baskı sayfası olarak verir.

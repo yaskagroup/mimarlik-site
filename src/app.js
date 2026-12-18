@@ -17,6 +17,7 @@ import {
 import dims from "../data/room-dims.json";
 import { panoramaViewer, panoramas } from "./pano.js";
 import { hasTurntable, turntable } from "./turntable.js";
+import { book } from "./book.js";
 import "./style.css";
 import "./residences.css";
 import "./studio.css";
@@ -267,11 +268,13 @@ function flatCrop(id, n) {
     `${x0} ${y0} ${Math.max(...xs) - x0 + 8} ${Math.max(...ys) - y0 + 8}`,
   );
 }
-function catalogPage() {
+// The catalogue as a notebook: spreads of two pages (see src/book.js).
+function catalogSpreads() {
   const entries = catalogEntries();
   const flatsBuilt = entries.reduce((n, e) => n + e.floors.length, 0);
   const areas = entries.map((e) => flatArea(e.id, e.unit)).filter(Boolean);
   const short = ["EG", "1. OG", "2. OG", "DG"];
+  const films = ["gartenhaus", "mittelhaus", "strassenhaus"];
   const types = entries.map((e, i) => {
     const keys = apartmentRooms(e.id, e.unit);
     return {
@@ -283,17 +286,54 @@ function catalogPage() {
       baths: keys.filter((k) => /^bath/.test(k)).length,
     };
   });
-  const index = types
-    .map(
-      (t) => `<tr data-go="cat-jump-${t.code}">
-        <td class="t-code">Typ ${t.code}</td><td>${names[t.house]}</td><td>Whg. ${pad(t.unit)}</td>
-        <td>${t.floors.map((f) => short[f]).join(", ")}</td><td class="num">${t.keys.length}</td>
-        <td class="num">${t.beds || "–"}</td><td class="num strong">${t.area ? metres(t.area) + " m²" : "–"}</td>
-        <td class="go">${icon("ArrowUpRight", 15)}</td></tr>`,
-    )
-    .join("");
-  const details = types
-    .map((t) => {
+  const film = (src, poster) =>
+    `<video class="pg-film" src="${src}" poster="${poster}" muted loop playsinline autoplay preload="metadata"></video>`;
+  const folio = (n, label) =>
+    `<span class="pg-folio">${label}<b>${String(n).padStart(2, "0")}</b></span>`;
+  let n = 1;
+  const spreads = [];
+  spreads.push([
+    `<div class="pg pg-bleed">${film("media/seasons/summer.mp4", "media/seasons/summer.webp")}</div>`,
+    `<div class="pg pg-cover">
+      <span class="kicker">YASKA · Katalog</span>
+      <div class="pg-title">Drei Häuser<br>am Hang</div>
+      <p class="pg-lead">${flatsBuilt} Wohnungen in drei Häusern. Grundrisse, Flächen und Räume aller Wohnungstypen.</p>
+      <dl class="pg-facts"><div><dt>Häuser</dt><dd>${houses.length}</dd></div><div><dt>Wohnungen</dt><dd>${flatsBuilt}</dd></div><div><dt>Typen</dt><dd>${types.length}</dd></div></dl>
+      <span class="pg-foot">Ausgabe ${new Date().getFullYear()}</span>
+    </div>`,
+  ]);
+  spreads.push([
+    `<div class="pg">
+      <span class="kicker">Das Projekt</span>
+      <div class="pg-h2">Wohnen am Hang</div>
+      <p class="pg-text">Drei Häuser stehen gestaffelt an einem Hang: das Gartenhaus oben am Waldrand, das Mittelhaus und das Straßenhaus zur Straße hin. Jedes Haus hat einen eigenen Wohnungstyp je Geschoss.</p>
+      <p class="pg-text">Die Wohnungen haben zwischen ${metres(Math.min(...areas))} und ${metres(Math.max(...areas))} m² Wohnfläche. Alle Flächen sind aus dem 3D-Modell abgeleitet und gerundet; sie ersetzen keine verbindlichen Planmaße.</p>
+      ${folio(n++, "Einführung")}
+    </div>`,
+    `<div class="pg">
+      <span class="kicker">Inhalt</span>
+      <table class="pg-index"><tbody>${types
+        .map(
+          (t) =>
+            `<tr><td>Typ ${t.code}</td><td>${names[t.house]} · Whg. ${pad(t.unit)}</td><td>${t.keys.length} Räume</td><td class="num">${t.area ? metres(t.area) + " m²" : "–"}</td></tr>`,
+        )
+        .join("")}</tbody></table>
+      ${folio(n++, "Inhalt")}
+    </div>`,
+  ]);
+  houses.forEach((h, hi) => {
+    const mine = types.filter((t) => t.house === hi);
+    spreads.push([
+      `<div class="pg pg-bleed">${film(`media/inside/${films[hi]}.mp4?v=2`, `media/inside/${films[hi]}.webp?v=2`)}</div>`,
+      `<div class="pg pg-house">
+        <span class="pg-num">0${hi + 1}</span>
+        <div class="pg-h1">${h.name}</div>
+        <p class="pg-text">${Object.keys(h.floors).length} Geschosse · ${mine.reduce((a, t) => a + t.floors.length, 0)} Wohnungen · ${mine.length} ${mine.length === 1 ? "Typ" : "Typen"}</p>
+        <ul class="pg-types">${mine.map((t) => `<li><span>Typ ${t.code} · Wohnung ${pad(t.unit)}</span><span>${t.area ? metres(t.area) + " m²" : "–"}</span></li>`).join("")}</ul>
+        ${folio(n++, h.name)}
+      </div>`,
+    ]);
+    for (const t of mine) {
       const flat = dims[modelIndex(t.id)]?.[t.unit - 1] ?? {};
       const rooms = t.keys
         .map((k) => {
@@ -308,46 +348,41 @@ function catalogPage() {
             `<figure>${thumbnail(t.id, t.unit, k, t.floors[0])}<figcaption>${labels[k]}</figcaption></figure>`,
         )
         .join("");
-      return `<div class="cat-type" id="typ-${t.code}">
-        <div class="cat-sheet">${flatCrop(t.id, t.unit)}<span class="cat-north">${names[t.house]} · Whg. ${pad(t.unit)}</span></div>
-        <div class="cat-info">
-          <span class="kicker">Typ ${t.code} · ${names[t.house]}</span>
-          <div class="ph3" role="heading" aria-level="3">${t.area ? metres(t.area) + " m²" : "–"}</div>
-          <p class="cat-line">${t.keys.length} Räume · ${t.beds || "–"} Schlafzimmer · ${t.baths || "–"} ${t.baths > 1 ? "Bäder" : "Bad"} · ${t.floors.map((f) => short[f]).join(", ")}</p>
-          <table class="cat-table rooms"><tbody>${rooms}</tbody></table>
-          <div class="cat-pics">${pics}</div>
-          <div class="cat-actions">
-            <button data-go="cat-open-${t.house}-${t.floors[0]}-${t.unit}">Wohnung ansehen ${icon("ArrowUpRight", 15)}</button>
-            <button class="ghost" data-go="cat-ask-${t.house}-${t.floors[0]}-${t.unit}">Anfragen</button>
-          </div>
-        </div>
-      </div>`;
-    })
-    .join("");
-  return `<div class="catalog">
-    <div class="cat-cover" style="background-image:url('media/main-start.webp?v=51')">
-      <div class="cat-cover-text"><span class="kicker">YASKA · Katalog</span><div class="ph1" role="heading" aria-level="1">Drei Häuser am Hang</div></div>
-    </div>
-    <div class="page-inner">
-      <div class="cat-intro">
-        <p>Drei Häuser an einem Hang, ${flatsBuilt} Wohnungen in ${types.length} Typen. Jede Wohnung mit Grundriss, Fläche und Räumen. Die Flächen sind aus dem 3D-Modell abgeleitet und gerundet; sie ersetzen keine verbindlichen Planmaße.</p>
-        <dl class="cat-facts">
-          <div><dt>Häuser</dt><dd>${houses.length}</dd></div>
-          <div><dt>Wohnungen</dt><dd>${flatsBuilt}</dd></div>
-          <div><dt>Typen</dt><dd>${types.length}</dd></div>
-          <div><dt>Wohnfläche</dt><dd>${metres(Math.min(...areas))}–${metres(Math.max(...areas))}<small> m²</small></dd></div>
-        </dl>
-      </div>
-      <div class="cat-section-head"><div class="ph2" role="heading" aria-level="2">Wohnungsübersicht</div><button class="ghost" data-go="print">PDF speichern</button></div>
-      <table class="cat-table index">
-        <thead><tr><th>Typ</th><th>Haus</th><th>Wohnung</th><th>Geschosse</th><th class="num">Räume</th><th class="num">Schlafz.</th><th class="num">Fläche</th><th></th></tr></thead>
-        <tbody>${index}</tbody>
-      </table>
-      <div class="cat-section-head"><div class="ph2" role="heading" aria-level="2">Grundrisse</div></div>
-      ${details}
-      <div class="cat-cta"><div class="ph2" role="heading" aria-level="2">Interesse an einer Wohnung?</div><button data-go="contact">Kontakt aufnehmen ${icon("ArrowUpRight", 15)}</button></div>
-    </div>
-  </div>`;
+      spreads.push([
+        `<div class="pg pg-plan">
+          <span class="kicker">Typ ${t.code} · Grundriss</span>
+          <div class="pg-sheet">${flatCrop(t.id, t.unit)}</div>
+          ${folio(n++, names[t.house])}
+        </div>`,
+        `<div class="pg">
+          <span class="kicker">${names[t.house]} · Wohnung ${pad(t.unit)}</span>
+          <div class="pg-h2">${t.area ? metres(t.area) + " m²" : "Typ " + t.code}</div>
+          <p class="pg-meta">${t.keys.length} Räume · ${t.beds || "–"} Schlafzimmer · ${t.baths || "–"} ${t.baths > 1 ? "Bäder" : "Bad"}<br>${t.floors.map((f) => short[f]).join(" · ")}</p>
+          <table class="pg-rooms"><tbody>${rooms}</tbody></table>
+          <div class="pg-pics">${pics}</div>
+          <div class="pg-actions"><button data-go="cat-open-${t.house}-${t.floors[0]}-${t.unit}">Ansehen</button><button class="ghost" data-go="cat-ask-${t.house}-${t.floors[0]}-${t.unit}">Anfragen</button></div>
+          ${folio(n++, "Typ " + t.code)}
+        </div>`,
+      ]);
+    }
+  });
+  spreads.push([
+    `<div class="pg pg-cover">
+      <span class="kicker">Kontakt</span>
+      <div class="pg-h1">Interesse an einer Wohnung?</div>
+      <p class="pg-text">Schreiben Sie uns, wir melden uns zeitnah.</p>
+      <div class="pg-actions"><button data-go="contact">Kontakt aufnehmen</button><button class="ghost" data-go="print">PDF speichern</button></div>
+      ${folio(n++, "Kontakt")}
+    </div>`,
+    `<div class="pg pg-bleed"><img src="media/main-arrival.webp?v=51" alt=""></div>`,
+  ]);
+  return spreads;
+}
+function catalogPage() {
+  return `<div class="catalog-book"></div><div class="catalog-print">${catalogSpreads()
+    .flat()
+    .map((p) => `<div class="print-page">${p}</div>`)
+    .join("")}</div>`;
 }
 function contactPage(about = "") {
   const options = catalogEntries()
@@ -407,6 +442,8 @@ function showPage(name, about) {
   }
   el.innerHTML = name === "catalog" ? catalogPage() : contactPage(about);
   el.hidden = false;
+  const shelf = el.querySelector(".catalog-book");
+  if (shelf) book(shelf, catalogSpreads());
   el.scrollTop = 0;
   document.body.classList.add("on-page");
   const query = new URLSearchParams({

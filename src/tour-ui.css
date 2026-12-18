@@ -1843,3 +1843,335 @@ header .logo .logo-sub {
     display: none;
   }
 }
+
+/* Catalogue as a notebook: a book on a quiet desk, pages turned like paper. */
+#page:has(.catalog-book) {
+  background: #eceae4;
+}
+#page .catalog-print {
+  display: none;
+}
+#page .book {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  min-height: calc(100svh - var(--bar));
+  padding: clamp(16px, 3vh, 36px) clamp(12px, 3vw, 40px) 14px;
+  box-sizing: border-box;
+}
+#page .book-stage {
+  display: grid;
+  place-items: center;
+  perspective: 2400px;
+  min-height: 0;
+  cursor: pointer;
+}
+#page .book-spread {
+  --page-w: min(calc((100vw - 80px) / 2), calc((100svh - var(--bar) - 120px) * 0.72));
+  position: relative;
+  display: flex;
+  width: calc(var(--page-w) * 2);
+  height: calc(var(--page-w) / 0.72);
+  box-shadow:
+    0 1px 2px #0b120e14,
+    0 30px 60px -30px #0b120e59;
+  transform-style: preserve-3d;
+}
+#page .book-page,
+#page .leaf-face {
+  position: relative;
+  width: var(--page-w);
+  height: 100%;
+  overflow: hidden;
+  background: #fdfcf9;
+  cursor: default;
+}
+#page .book-page.single {
+  width: calc(var(--page-w) * 2);
+}
+/* The fold: a soft shadow along the spine. */
+#page .book-page.left:after,
+#page .book-page.right:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 46px;
+  pointer-events: none;
+}
+#page .book-page.left:after {
+  right: 0;
+  background: linear-gradient(90deg, transparent, #0b120e1a);
+}
+#page .book-page.right:after {
+  left: 0;
+  background: linear-gradient(270deg, transparent, #0b120e14);
+}
+#page .book-leaf {
+  position: absolute;
+  top: 0;
+  width: var(--page-w);
+  height: 100%;
+  transform-style: preserve-3d;
+  z-index: 3;
+}
+#page .book-leaf.from-right {
+  left: 50%;
+  transform-origin: left center;
+}
+#page .book-leaf.from-left {
+  left: 0;
+  transform-origin: right center;
+}
+#page .leaf-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+#page .leaf-face.back {
+  transform: rotateY(180deg);
+}
+#page .book-shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 2;
+  pointer-events: none;
+  background: #0b120e;
+  opacity: 0;
+}
+#page .book-shade.on-left {
+  left: 0;
+}
+#page .book-shade.on-right {
+  right: 0;
+}
+#page .book-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding-top: 14px;
+}
+#page .book-bar button {
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  padding: 0;
+  font: 400 24px/1 "Source Serif 4", Georgia, serif;
+  color: #171917;
+  background: #fff;
+  border: 1px solid var(--line, #dedfdd);
+}
+#page .book-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#page .book-count {
+  min-width: 64px;
+  text-align: center;
+  font: 500 13px/1 Geist, sans-serif;
+  letter-spacing: 0.08em;
+  color: #5d625c;
+}
+/* Page content */
+#page .pg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 9% 10% 12%;
+  font-size: clamp(11px, 0.95vw, 14px);
+}
+#page .pg-bleed {
+  padding: 0;
+}
+#page .pg-bleed :is(video, img),
+#page .pg-film {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#page .pg .kicker {
+  font-size: 0.78em;
+}
+#page .pg-title {
+  margin: 0.5em 0 0.4em;
+  font: 400 4.4em/0.98 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.025em;
+}
+#page .pg-h1 {
+  margin: 0.4em 0 0.5em;
+  font: 400 3.6em/1 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.025em;
+}
+#page .pg-h2 {
+  margin: 0.5em 0 0.4em;
+  font: 400 3em/1 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.025em;
+}
+#page .pg-lead,
+#page .pg-text {
+  margin: 0 0 1em;
+  font: 400 1.18em/1.55 "Source Serif 4", Georgia, serif;
+  color: #3a3f3b;
+}
+#page .pg-cover {
+  justify-content: center;
+}
+#page .pg-facts {
+  display: flex;
+  gap: 2.2em;
+  margin: 1.6em 0 0;
+}
+#page .pg-facts dt,
+#page .pg-folio,
+#page .pg-foot {
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a8e88;
+}
+#page .pg-facts dd {
+  margin: 0.3em 0 0;
+  font: 400 2.4em/1 "Source Serif 4", Georgia, serif;
+}
+#page .pg-foot {
+  position: absolute;
+  left: 10%;
+  bottom: 6%;
+}
+#page .pg-folio {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 6%;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.8em;
+  border-top: 1px solid #e4e3dd;
+}
+#page .pg-folio b {
+  font-weight: 600;
+  color: #171917;
+}
+#page .pg-num {
+  font: 400 1.1em/1 Geist, sans-serif;
+  color: #8a8e88;
+}
+#page .pg-house {
+  justify-content: center;
+}
+#page :is(.pg-index, .pg-rooms) {
+  width: 100%;
+  margin-top: 1.2em;
+  border-collapse: collapse;
+}
+#page :is(.pg-index, .pg-rooms) td {
+  padding: 0.62em 0.4em 0.62em 0;
+  border-bottom: 1px solid #ebeae4;
+}
+#page :is(.pg-index, .pg-rooms) .num {
+  text-align: right;
+  font: 400 1.1em/1 "Source Serif 4", Georgia, serif;
+  white-space: nowrap;
+}
+#page .pg-index td:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+}
+#page .pg-types {
+  margin: 1.2em 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #171917;
+}
+#page .pg-types li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.7em 0;
+  border-bottom: 1px solid #ebeae4;
+}
+#page .pg-plan {
+  padding-bottom: 14%;
+}
+#page .pg-sheet {
+  flex: 1;
+  min-height: 0;
+  margin-top: 1.4em;
+}
+#page .pg-sheet .plate {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#page .pg-sheet .crop-edge {
+  fill: none;
+  stroke: #171917;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+#page .pg-meta {
+  margin: 0;
+  color: #5d625c;
+  line-height: 1.5;
+}
+#page .pg-pics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8em;
+  margin: 1.2em 0;
+}
+#page .pg-pics figure {
+  margin: 0;
+}
+#page .pg-pics img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+#page .pg-pics figcaption {
+  margin-top: 0.4em;
+  font-size: 0.85em;
+  color: #6d716b;
+}
+#page .pg-actions {
+  display: flex;
+  gap: 0.6em;
+}
+#page .pg-actions button {
+  padding: 0.75em 1.2em;
+  font-size: 0.95em;
+}
+@media (max-width: 760px) {
+  #page .book-spread {
+    --page-w: min(calc(100vw - 32px), calc((100svh - var(--bar) - 110px) * 0.72));
+    width: var(--page-w);
+  }
+  #page .pg {
+    font-size: 3.4vw;
+  }
+}
+/* "PDF speichern": one book page per sheet. */
+@media print {
+  #page .catalog-book {
+    display: none;
+  }
+  #page .catalog-print {
+    display: block;
+  }
+  #page .print-page {
+    height: 100vh;
+    page-break-after: always;
+    background: #fdfcf9;
+  }
+  #page .print-page .pg {
+    font-size: 13px;
+  }
+}
