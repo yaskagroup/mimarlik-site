@@ -363,8 +363,14 @@ function open(next, id = room, auto, start) {
               .href +
             '")'
         : 'url("' +
-            new URL("media/arrival.webp?v=38", document.baseURI).href +
+            new URL("media/main-arrival.webp?v=45", document.baseURI).href +
             '")',
+    );
+    stage.style.setProperty(
+      "--opening",
+      winterTour()
+        ? "var(--arrival)"
+        : 'url("' + new URL("media/main-start.webp?v=45", document.baseURI).href + '")',
     );
     engine.show(mode, start, winterTour());
   } else {
@@ -763,6 +769,7 @@ if (params.has("room") || params.has("plan")) {
       "floors",
       "entry",
       "street",
+      "snow",
       "kitchen",
       "exit",
       "rooms",

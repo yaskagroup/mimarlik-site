@@ -1,14 +1,10 @@
-import {
-  manualSpeed,
-  openingTime,
-  playbackSpeed,
-  travelTarget,
-} from "./motion.js";
+import { manualSpeed, playbackSpeed, travelTarget } from "./motion.js";
 import { views } from "../data/floors.json";
 import times from "../media/timing.json";
 import { houses, names } from "./plans";
 import {
-  duration,
+  duration as winterDuration,
+  mainDuration,
   join,
   interiors,
   closing,
@@ -19,9 +15,9 @@ import {
 
 const backwards = (delta) => delta < 0;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const clamp = (t) => Math.min(duration, Math.max(0, t));
+
 const cue = (n) => times.findIndex((t) => t >= n) / 60;
-const stops = {
+const winterStops = {
   full: 0,
   terrace: cue(359),
   inside: cue(1030),
@@ -32,9 +28,25 @@ const stops = {
   kitchen: 57.4,
   exit: 65,
   rooms: interiors,
-  finish: duration,
+  finish: winterDuration,
+};
+const mainStops = {
+  full: 0,
+  terrace: 6,
+  inside: 251 / 24,
+  outlook: 27,
+  entry: 31.46,
+  rooms: 41.46,
+  kitchen: 49.36,
+  exit: 56.96,
+  street: 1793 / 24,
+  snow: 2026 / 24,
+  floors: 1565 / 24,
+  finish: mainDuration,
 };
 export function overview(el, events) {
+  let duration = mainDuration;
+  const clamp = (t) => Math.min(duration, Math.max(0, t));
   const wrap = document.createElement("div");
   wrap.className = "overview";
   wrap.innerHTML = `<div class="reel"><svg class="facade" viewBox="0 0 1600 900"></svg></div><div class="level-tag"></div>`;
@@ -104,14 +116,14 @@ export function overview(el, events) {
   reduced.addEventListener("change", idlePlayback);
   function previewTime() {
     const t = preview.currentTime;
-    return winter ? Math.min(t, Math.max(0, 28 / 24 - t)) : openingTime(t);
+    return Math.min(t, Math.max(0, 28 / 24 - t));
   }
   function startPreview() {
     if (reduced.matches || navigator.connection?.saveData) return;
     idle = true;
     const url = winter
       ? "media/seasons/winter-opening.mp4?v=44"
-      : "media/opening.mp4?v=38";
+      : "media/main-opening.mp4?v=45";
     if (preview.getAttribute("src") !== url) preview.src = url;
     else preview.currentTime = 0;
     idlePlayback();
@@ -132,8 +144,8 @@ export function overview(el, events) {
         (part.reverse ? "back" : "forward") +
         ".mp4?v=44"
       : part.reverse
-        ? "media/film-back.mp4?v=40"
-        : "media/film-forward.mp4?v=40";
+        ? "media/film-back.mp4?v=45"
+        : "media/film-forward.mp4?v=45";
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };
@@ -203,7 +215,7 @@ export function overview(el, events) {
     stop();
     failed = false;
     position = clamp(time);
-    desired = prepare(streamAt(position, sign));
+    desired = prepare(streamAt(position, sign, duration));
     desired.requested = null;
     schedule();
   }
@@ -276,7 +288,7 @@ export function overview(el, events) {
     const sign = Math.sign(diff);
     if (sign > 0 && !navigator.connection?.saveData && !reverseRequested) {
       reverseRequested = true;
-      prepare(streamAt(position, -1));
+      prepare(streamAt(position, -1, duration));
     }
     if (reduced.matches && !auto) {
       seek(target, sign);
@@ -351,7 +363,7 @@ export function overview(el, events) {
       return;
     }
     auto = !reduced.matches || start === "full";
-    const at = stops[start] ?? 0;
+    const at = (winter ? winterStops : mainStops)[start] ?? 0;
     target = auto ? duration : at;
     seek(at, 1);
     sync();
@@ -426,8 +438,7 @@ export function overview(el, events) {
   );
   function sync() {
     if (!active) return;
-    const camera =
-      idle && !preview.hidden ? previewTime() : position;
+    const camera = idle && !preview.hidden ? previewTime() : position;
     const t =
       position >= duration - 0.009
         ? 0
@@ -596,6 +607,7 @@ export function overview(el, events) {
       if (!active) return;
       if (winter !== winterTour) {
         winter = winterTour;
+        duration = winter ? winterDuration : mainDuration;
         reverseRequested = false;
         preview.removeAttribute("src");
         preview.load();
@@ -612,7 +624,7 @@ export function overview(el, events) {
         tour(start);
         return;
       }
-      const first = prepare(streamAt(0, 1));
+      const first = prepare(streamAt(0, 1, duration));
       if (!visible) present(first);
       seek(0, 1);
       sync();

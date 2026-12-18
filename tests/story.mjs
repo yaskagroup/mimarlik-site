@@ -4,7 +4,7 @@ import {
   globalTime,
   localTime,
   streamAt,
-  duration,
+  mainDuration as duration,
   closing,
   join,
   interiors,
@@ -31,21 +31,21 @@ for (const url of [path, reverse]) {
       stream.r_frame_rate,
       Number(stream.nb_frames),
     ],
-    [1920, 1080, "60/1", 5431],
+    [1280, 720, "24/1", 2304],
   );
-  assert.equal(duration, (stream.nb_frames - 1) / 60);
+  assert.equal(duration, (stream.nb_frames - 1) / 24);
   assert(
-    Math.abs(Number(stream.duration) * 60 - Number(stream.nb_frames)) < 0.01,
+    Math.abs(Number(stream.duration) * 24 - Number(stream.nb_frames)) < 0.01,
     "Discontinuous timestamps in " + url,
   );
   assert.equal(closing, 70);
   for (let frame = 0; frame < stream.nb_frames; frame++) {
-    const time = frame / 60;
+    const time = frame / 24;
     for (const sign of [1, -1]) {
-      const part = streamAt(time, sign);
+      const part = streamAt(time, sign, duration);
       assert.equal(part.reverse, sign === -1);
       const local = localTime(time, part);
-      assert.equal(Math.round(local * 60), sign === 1 ? frame : 5430 - frame);
+      assert.equal(Math.round(local * 24), sign === 1 ? frame : 2303 - frame);
       assert(Math.abs(globalTime(local, part) - time) < 1e-9);
     }
   }
@@ -72,13 +72,13 @@ const decode = (url, n) =>
     ],
     { maxBuffer: 14000000 },
   );
-const frames = decode(path, 5431),
-  original = decode(reverse, 5431),
+const frames = decode(path, 2304),
+  original = decode(reverse, 2304),
   size = 64 * 36;
-assert.equal(frames.length, size * 5431);
-for (let f = 0; f < 5431; f++) {
+assert.equal(frames.length, size * 2304);
+for (let f = 0; f < 2304; f++) {
   let diff = 0;
-  const index = 5430 - f;
+  const index = 2303 - f;
   for (let i = 0; i < size; i++)
     diff += Math.abs(frames[f * size + i] - original[index * size + i]);
   assert(diff / size < 2, "Unexpected content at frame " + f);
@@ -92,19 +92,12 @@ function change(a, b) {
   return sum / size;
 }
 // Check both sides of the window approaches, indoor joins and street return.
-for (const f of [
-  2370, 2670, 2820, 2970, 3068, 3248, 3345, 3525, 3623, 3803, 3900, 4725,
-]) {
+for (const f of [251, 371, 1565, 1685, 1793, 1913, 2026, 2146]) {
+  console.log(f, change(f - 1, f), change(f, f + 1));
   assert(change(f - 1, f) < 8, "Jump entering shot " + f);
   assert(change(f, f + 1) < 8, "Jump leaving shot " + f);
-  assert(change(f, f + 60) > 1, "Frozen room " + f);
 }
-const streetStart = 4725;
-const turn = 5223;
-for (let i = streetStart; i + 60 <= turn; i += 60)
-  assert(change(i, i + 60) > 5, "Static street view at frame " + i);
-assert(change(streetStart - 1, streetStart) < 6);
-assert(change(turn - 1, turn) < 1 && change(turn, turn + 1) < 1);
-console.log(
-  "All 5431 frames match across the exterior and indoor shots, forward and back.",
-);
+for (let f = 0; f + 24 < 2304; f += 12) {
+  assert(change(f, f + 24) > 1, "Static shot at frame " + f);
+}
+console.log("All 2304 frames match forward and back.");

@@ -28,7 +28,13 @@ uv run --with numpy scripts/window_trim.py "$stage/media" "$stage/new/media"
 )
 ```
 
-### Ana kurgu ve iç mekânlar
+### Ana tur
+
+96 saniyelik film, terastan ilk salona girişle başlar. `?tour=entry` ilk daireden Mittelhaus’a uçuşu, `?tour=floors` sonbahara geçişi, `?tour=street` sokağa inişi, `?tour=snow` karlı yükselişi açar. Dört bağlantı çekimi kaynak videolardan alınan ilk ve son karelerle üretildi. Mimari ve çevre temsili. İleri ve geri dosyaların her birinde 1280 × 720 çözünürlükte 2304 kare bulunur. `npm run test:story` iki yönü ve sekiz bağlantı noktasını denetler.
+
+### Önceki ana kurgu ve iç mekânlar (f740532)
+
+Aşağıdaki eski kurgu betiklerini önceki sürümün ayrı bir kopyasında çalıştırın.
 
 Ana film 90,5 saniyedir. `?tour=entry` ile 39,5. saniyeden başlayarak Mittelhaus 2. OG’ye geçişi izleyebilirsiniz. Kamera ilk daireden çıkar, orta binanın geniş penceresine yaklaşır ve 49,5. saniyede salona ulaşır. Daire 02’nin tip planı temsilidir. Yemek alanı, mutfak (`?tour=kitchen`) ve yatak odasından sonra kamera 65. saniyede açık pencereye yönelir (`?tour=exit`). Plan 27’de yatak odasından geniş bir terasa çıkış görünmediği için bu sahne kaldırıldı. `?tour=street` ile açılan bölümde kamera 78,75–87,05 saniyeleri arasında caddeyi ve çevreyi havadan izler, ardından evlere döner. Dışarıdan ve içeriden görülen çevre ile uçuş yolu temsilidir. İleri ve geri oynatma için iki ayrı 1080p 60 fps dosya kullanılır. `npm run test:story` her iki yöndeki 5.431 kareyi karşılaştırır.
 

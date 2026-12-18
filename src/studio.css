@@ -349,7 +349,7 @@ body:has(.plan) #utilities button {
   height: 4px;
 }
 .home[data-phase="opening"] .reel {
-  background: center/cover no-repeat var(--arrival);
+  background: center/cover no-repeat var(--opening);
 }
 .film-dock [data-go="explore"] {
   min-width: 10.8em;
