@@ -262,7 +262,7 @@ export function floorOutline(id, unit) {
     .map((path, j) => {
       const [x, y] = labelPoint(path);
       const name = "Whg. " + String(j + 1).padStart(2, "0");
-      return `<g class="unit-label${j + 1 === unit ? " current" : ""}" style="--i:${j}" data-go="enter-${j + 1}" role="button" tabindex="0" aria-label="${name} betreten" transform="translate(${x} ${y})"><rect x="-24" y="-10" width="48" height="20" rx="10"/><text text-anchor="middle" dy="3.6">${name}</text></g>`;
+      return `<g class="unit-label${j + 1 === unit ? " current" : ""}" style="--i:${j}" data-go="pick-Wohnung-${j}" role="button" tabindex="0" aria-label="${name} auswählen" transform="translate(${x} ${y})"><rect x="-24" y="-10" width="48" height="20" rx="10"/><text text-anchor="middle" dy="3.6">${name}</text></g>`;
     })
     .join("");
   return {

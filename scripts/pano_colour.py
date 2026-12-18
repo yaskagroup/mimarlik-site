@@ -13,6 +13,19 @@ import sys
 import cv2
 import numpy as np
 
+
+def warp_pano(img, M, size):
+    """Warp an equirect image: wrap left/right, repeat the poles' rows."""
+    w = img.shape[1]
+    pad = w // 4
+    wide = np.concatenate([img[:, -pad:], img, img[:, :pad]], axis=1)
+    T = np.array([[1, 0, pad], [0, 1, 0], [0, 0, 1]], np.float32)
+    Ti = np.array([[1, 0, -pad], [0, 1, 0], [0, 0, 1]], np.float32)
+    Mw = (T @ np.vstack([M, [0, 0, 1]]) @ Ti)[:2]
+    out = cv2.warpAffine(wide, Mw, (size[0] + 2 * pad, size[1]), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP,
+                         borderMode=cv2.BORDER_REPLICATE)
+    return out[:, pad:pad + size[0]]
+
 render, ai, out = sys.argv[1:4]
 blend = "--blend" in sys.argv
 a = cv2.imread(render)
@@ -38,8 +51,7 @@ try:
 except cv2.error:
     cc = 0
 W[:, 2] /= s
-b = cv2.warpAffine(b, W, a.shape[1::-1], flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP,
-                   borderMode=cv2.BORDER_WRAP)
+b = warp_pano(b, W, a.shape[1::-1])
 if blend:
     la = cv2.cvtColor(a, cv2.COLOR_BGR2LAB).astype(np.float32)
     lb = cv2.cvtColor(b, cv2.COLOR_BGR2LAB).astype(np.float32)
@@ -50,8 +62,7 @@ else:
     full = cv2.imread(ai)
     S = np.diag([full.shape[1] / a.shape[1], full.shape[0] / a.shape[0], 1]).astype(np.float32)
     Wf = (S @ np.vstack([W, [0, 0, 1]]) @ np.linalg.inv(S))[:2]
-    img = cv2.warpAffine(full, Wf, full.shape[1::-1], flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP,
-                         borderMode=cv2.BORDER_WRAP)
+    img = warp_pano(full, Wf, full.shape[1::-1])
 img = cv2.resize(img, (4096, 2048), interpolation=cv2.INTER_AREA)
 cv2.imwrite(out, img, [cv2.IMWRITE_WEBP_QUALITY, 88])
 print("aligned", round(float(cc), 3), "shift", np.round(W[:, 2], 1))

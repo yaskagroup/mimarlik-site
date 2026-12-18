@@ -11,7 +11,22 @@ void main(){
   gl_FragColor=texture2D(t,vec2(u,w));
 }`;
 
-export const panoramas = new Set(["12-living", "12-dining", "12-kitchen", "12-bed"]);
+// Colour 360° renders from iç.max (scripts/pano/, scripts/pano_colour.py).
+export const panoramas = new Set([
+  "11-dining",
+  "11-kitchen",
+  "11-bath",
+  "11-bed",
+  "11-bed2",
+  "12-living",
+  "12-dining",
+  "12-kitchen",
+  "12-bed",
+  "13-living",
+  "13-dining",
+  "13-kitchen",
+  "13-bed",
+]);
 export const panoramaURL = (name) => `media/pano/${name}.webp?v=1`;
 
 export function panoramaViewer(host) {

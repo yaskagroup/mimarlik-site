@@ -706,3 +706,220 @@
   border-radius: 999px;
   pointer-events: none;
 }
+
+/* Grundrisse: the storey as a turnable 3D model and the flat's measures. */
+#stage.plan {
+  --facts: clamp(232px, 19vw, 300px);
+}
+@media (min-width: 761px) {
+  #stage.plan:has(.room-facts) .cutaway {
+    right: calc(var(--facts) + 2%);
+  }
+}
+#stage.plan .room-facts {
+  top: var(--bar, 64px);
+  bottom: 0;
+  translate: none;
+}
+#stage .flat-facts dl div {
+  align-items: baseline;
+}
+#stage .flat-facts dd small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #66706a;
+  text-align: right;
+}
+#stage .flat-facts .facts-total {
+  margin: 14px 0 10px;
+}
+#stage .facts-enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 16px;
+  padding: 11px 14px;
+  font: 600 14px/1 inherit;
+  color: white;
+  background: #16674b;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+#stage .facts-enter:hover {
+  background: #11553d;
+}
+#stage .cutaway.solid {
+  display: grid;
+  place-items: center;
+}
+#stage .turn-host {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+#stage .turn {
+  position: relative;
+  width: min(100%, calc((100svh - 260px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  cursor: grab;
+  touch-action: pan-y;
+  outline: none;
+  user-select: none;
+}
+#stage .turn.turning {
+  cursor: grabbing;
+}
+#stage .turn img,
+#stage .turn svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#stage .turn img {
+  object-fit: contain;
+  pointer-events: none;
+}
+#stage .turn svg g {
+  cursor: pointer;
+}
+#stage .turn svg polygon {
+  fill: #ffffff;
+  fill-opacity: 0;
+  stroke: #16674b;
+  stroke-opacity: 0;
+  stroke-width: 0.25;
+  vector-effect: non-scaling-stroke;
+  transition: fill-opacity 0.2s, stroke-opacity 0.2s;
+}
+#stage .turn svg g.local polygon {
+  stroke-opacity: 0.9;
+  stroke-width: 2;
+  fill: #16674b;
+  fill-opacity: 0.12;
+}
+#stage .turn svg g:is(.lit, :focus-visible) polygon {
+  fill: #16674b;
+  fill-opacity: 0.22;
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+#stage .turn.turning svg {
+  pointer-events: none;
+}
+#stage .turn-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  translate: -50% 0;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  background: #121714b3;
+  border-radius: 999px;
+  pointer-events: none;
+  animation: turn-hint 4s 1s forwards;
+}
+@keyframes turn-hint {
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+#stage .plan-switch {
+  display: inline-flex;
+  padding: 3px;
+  margin-right: 8px;
+  background: #eef0ec;
+  border-radius: 999px;
+}
+#stage .plan-switch button {
+  padding: 7px 14px;
+  font: 600 13px/1 inherit;
+  color: #33403a;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+#stage .plan-switch button[aria-pressed="true"] {
+  color: white;
+  background: #16674b;
+}
+
+/* Houses: the season previews stay with the film, not with the houses. */
+#stage[data-phase="finish"] .season-rail {
+  display: none;
+}
+/* A storey picked on the facade: its facts first, then into the storey. */
+#stage .floor-card {
+  position: fixed;
+  translate: none;
+  top: var(--bar, 70px);
+  bottom: 0;
+  z-index: 9;
+  overflow-y: auto;
+  animation: floor-card-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes floor-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+#stage .floor-card-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: #33403a;
+  background: #eef0ec;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+#stage .floor-card-plan {
+  margin: 14px 0 4px;
+  aspect-ratio: 1;
+  background: #f6f6f3;
+  border-radius: 10px;
+  overflow: hidden;
+}
+#stage .floor-card-plan .plate {
+  width: 100%;
+  height: 100%;
+}
+#stage .floor-card dd small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #66706a;
+  text-align: right;
+}
+/* Picked flat stands out on the plan and in 3D; the others turn grey. */
+#stage.plan .cutaway g.neighbor:not(.lit, :focus-visible) polygon {
+  fill: #c9ccc8;
+  fill-opacity: 0.55;
+  stroke: none;
+}
+#stage.plan .cutaway g.local polygon {
+  fill: transparent;
+}
+#stage .turn svg g.neighbor:not(.lit, :focus-visible) polygon {
+  fill: #c9ccc8;
+  fill-opacity: 0.5;
+  stroke-opacity: 0;
+}

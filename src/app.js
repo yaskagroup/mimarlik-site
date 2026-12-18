@@ -16,6 +16,7 @@ import {
 } from "./sections";
 import dims from "../data/room-dims.json";
 import { panoramaViewer, panoramas } from "./pano.js";
+import { hasTurntable, turntable } from "./turntable.js";
 import "./style.css";
 import "./residences.css";
 import "./studio.css";
@@ -116,8 +117,16 @@ function home() {
   }
   playControl = $('[data-go="explore"]');
 }
+let filmPlaying = false;
 function setPhase(next) {
+  // When the film plays through to its end the visitor goes straight on to
+  // the Grundrisse; picking "Häuser" in the navigation still stops here.
+  const ended = next === "finish" && phase === "film" && filmPlaying;
   phase = next;
+  if (ended)
+    setTimeout(() => {
+      if (phase === "finish" && mode === "home") open("plan");
+    }, 900);
   stage.dataset.phase = next;
   const done = next === "finish";
   $(".opening-title").hidden = done;
@@ -131,6 +140,7 @@ function setPhase(next) {
   navState();
 }
 function progress(t, auto) {
+  filmPlaying = !!auto;
   const step = Math.round(t * 1000) * 10;
   if (
     !scrubber.matches(":active") &&
@@ -221,12 +231,56 @@ function selectLevel(index, level) {
     index === house ? unit : 1,
   ));
   if (mode === "room") return enterApartment();
-
+  // From the houses a storey is first shown beside the film; its button
+  // then opens the storey.
+  if (mode === "home") return floorCard();
   open("plan", "living");
+}
+// Approximate living area of a flat: each room once, open plans once.
+function flatArea(id, n) {
+  const flat = dims[modelIndex(id)]?.[n - 1];
+  if (!flat) return 0;
+  const seen = new Set();
+  let total = 0;
+  for (const k of apartmentRooms(id, n)) {
+    const r = flat[k];
+    if (!r) continue;
+    const key = r.open ? "open" : k;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    total += r.area;
+  }
+  return total;
+}
+function floorCard() {
+  $(".floor-card")?.remove();
+  const id = plan(),
+    flats = plans[id].units;
+  const rows = flats
+    .map((_, j) => {
+      const area = flatArea(id, j + 1);
+      return `<div><dt>Whg. ${pad(j + 1)}</dt><dd>${area ? metres(area) + " m²" : "–"}<small>${apartmentRooms(id, j + 1).length} Räume</small></dd></div>`;
+    })
+    .join("");
+  ui.insertAdjacentHTML(
+    "beforeend",
+    `<aside class="floor-card room-facts" role="dialog" aria-label="${names[house]} · ${levels[floor]}">
+      <button class="floor-card-close" data-go="close-floor" aria-label="Schließen">${icon("X", 16)}</button>
+      <small>${names[house]}</small>
+      <strong>${levels[floor]}</strong>
+      <div class="floor-card-plan">${plate(id, "thumbnail")}</div>
+      <div class="facts-total"><span>${flats.length} ${flats.length === 1 ? "Wohnung" : "Wohnungen"}</span><b>${metres(flats.reduce((s, _, j) => s + flatArea(id, j + 1), 0))} m²</b></div>
+      <dl>${rows}</dl>
+      <button class="facts-enter" data-go="plan">Zu diesem Geschoss ${icon("ArrowUpRight", 15)}</button>
+      <p class="note">Flächen aus dem 3D-Modell abgeleitet, gerundet.</p>
+    </aside>`,
+  );
+  engine.light(house, floor);
 }
 let guided = false,
   overhead = params.get("view") === "plan",
-  view360 = params.get("view") === "360";
+  view360 = params.get("view") === "360",
+  view3d = params.get("view") !== "2d";
 const take = (id) =>
   id === "floor"
     ? (season?.path ?? "media/rooms/" + floorFilm(house, floor))
@@ -429,7 +483,7 @@ function floorMap() {
   const surfaces = unitPolygons(plan())
     .map(
       (points, j) =>
-        `<g class="${j + 1 === unit ? "local" : "neighbor"}" role="button" tabindex="0" data-go="enter-${j + 1}" data-unit="${j + 1}" aria-label="Whg. ${pad(j + 1)} · ${apartmentRooms(plan(), j + 1).length} Räume"><polygon points="${points}"/></g>`,
+        `<g class="${j + 1 === unit ? "local" : "neighbor"}" role="button" tabindex="0" data-go="pick-Wohnung-${j}" data-unit="${j + 1}" aria-label="Whg. ${pad(j + 1)} · ${apartmentRooms(plan(), j + 1).length} Räume"><polygon points="${points}"/></g>`,
     )
     .join("");
   // The side list names the flats of the chosen storey; storeys are picked
@@ -437,11 +491,12 @@ function floorMap() {
   const layers = plans[plan()].units
     .map(
       (_, j) =>
-        `<button data-go="enter-${j + 1}" aria-label="Wohnung ${pad(j + 1)} betreten" aria-pressed="${j + 1 === unit}"><span>Whg. ${pad(j + 1)}</span>${thumbnail(plan(), j + 1, "living", floor)}</button>`,
+        `<button data-go="pick-Wohnung-${j}" aria-label="Wohnung ${pad(j + 1)} auswählen" aria-pressed="${j + 1 === unit}"><span>Whg. ${pad(j + 1)}</span>${thumbnail(plan(), j + 1, "living", floor)}</button>`,
     )
     .join("");
   const count = plans[plan()].units.length;
-  return `<div class="cutaway">${plate(plan(), "selected-floor", outline.under + surfaces + outline.over)}</div><div class="stack flats" role="group" aria-label="Wohnungen · ${levels[floor]}"><small>${levels[floor]} · ${count} ${count === 1 ? "Wohnung" : "Wohnungen"}</small>${layers}</div>`;
+  const solid = view3d && hasTurntable(modelIndex(plan()));
+  return `<div class="cutaway${solid ? " solid" : ""}">${solid ? '<div class="turn-host"></div>' : plate(plan(), "selected-floor", outline.under + surfaces + outline.over)}</div><div class="stack flats" role="group" aria-label="Wohnungen · ${levels[floor]}"><small>${levels[floor]} · ${count} ${count === 1 ? "Wohnung" : "Wohnungen"}</small>${layers}</div>`;
 }
 let shownFloor;
 function showFloor(filters, buttons) {
@@ -450,7 +505,18 @@ function showFloor(filters, buttons) {
   ui.innerHTML =
     filters +
     floorMap() +
-    `<div class="plan-caption"><div><small>${names[house]} · ${unitCount(plan()) === 1 ? "1 Wohnung · Grundriss" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div><button data-go="reference">${icon("Map", 16)}Modellschnitt</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
+    `<div class="plan-caption"><div><small>${names[house]} · ${unitCount(plan()) === 1 ? "1 Wohnung · Grundriss" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${hasTurntable(modelIndex(plan())) ? `<div class="plan-switch" role="group" aria-label="Ansicht"><button data-go="plan-2d" aria-pressed="${!view3d}">Grundriss</button><button data-go="plan-3d" aria-pressed="${view3d}">3D</button></div>` : ""}<button data-go="reference">${icon("Map", 16)}Modellschnitt</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>${flatFacts()}`;
+  const host = ui.querySelector(".turn-host");
+  if (host)
+    Promise.resolve(
+      turntable(
+        host,
+        modelIndex(plan()),
+        unit,
+        (j) =>
+          `Whg. ${pad(j + 1)} · ${apartmentRooms(plan(), j + 1).length} Räume`,
+      ),
+    ).then((box) => box.addEventListener("turned", () => bindZones()));
   // Changing storeys moves the plan like a stack, up or down.
   if (
     previous?.house === house &&
@@ -469,7 +535,13 @@ function showFloor(filters, buttons) {
       { duration: 560, easing: "cubic-bezier(.2,.75,.2,1)" },
     );
   }
+  bindZones();
+}
+// Hovering a flat on the plan or in 3D names it and lights its button.
+function bindZones() {
   const tag = $(".room-tag");
+  if (!tag) return;
+  tag.hidden = true;
   const groups = [...ui.querySelectorAll(".cutaway g[data-unit]")];
   for (const g of groups) {
     const b = ui.querySelector('.room-choice[data-go="' + g.dataset.go + '"]');
@@ -551,6 +623,32 @@ function roomFacts() {
   </div>`;
 }
 const currentRoom = () => room;
+// The chosen flat's measures beside the plan, as in the rooms.
+function flatFacts() {
+  const flat = dims[modelIndex(plan())]?.[unit - 1];
+  if (!flat) return "";
+  const keys = apartmentRooms(plan(), unit).filter((k) => flat[k]);
+  const seen = new Set();
+  let total = 0,
+    rows = "";
+  for (const k of keys) {
+    const r = flat[k];
+    const key = r.open ? "open" : k;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    total += r.area;
+    const name = r.open ? "Wohnen · Essen · Kochen" : labels[k];
+    rows += `<div><dt>${name}</dt><dd>${metres(r.area)} m²<small>${metres(r.w)} × ${metres(r.d)} m</small></dd></div>`;
+  }
+  return `<div class="room-facts flat-facts" role="note" aria-label="Wohnungsmaße">
+    <small>Wohnung · ca.</small>
+    <strong>Whg. ${pad(unit)}</strong>
+    <div class="facts-total"><span>${levels[floor]} · ${apartmentRooms(plan(), unit).length} Räume</span><b>${metres(total)} m²</b></div>
+    <dl>${rows}</dl>
+    <button class="facts-enter" data-go="enter-${unit}">Wohnung betreten ${icon("ArrowUpRight", 15)}</button>
+    <p class="note">Aus dem 3D-Modell abgeleitet, gerundet. Keine verbindlichen Planmaße.</p>
+  </div>`;
+}
 function residence(originBox) {
   const list = mode === "plan" ? ["floor", ...rooms()] : route(),
     i = list.indexOf(room),
@@ -572,7 +670,7 @@ function residence(originBox) {
       meta.units
         .map(
           (_, j) =>
-            `<button class="room-choice" data-go="enter-${j + 1}">Whg. ${pad(j + 1)} · ${apartmentRooms(plan(), j + 1).length} Räume</button>`,
+            `<button class="room-choice" data-go="pick-Wohnung-${j}" aria-pressed="${j + 1 === unit}">Whg. ${pad(j + 1)} · ${apartmentRooms(plan(), j + 1).length} Räume</button>`,
         )
         .join(""),
     );
@@ -656,6 +754,7 @@ document.onclick = (e) => {
 
   if (a === "finish") return finish();
   if (a === "back") return mode === "room" ? open("plan") : finish();
+  if (a === "close-floor") return $(".floor-card")?.remove();
   if (a.startsWith("level-")) {
     const [, h, f] = a.split("-");
     return selectLevel(+h, +f);
@@ -708,6 +807,10 @@ document.onclick = (e) => {
     view360 = false;
     overhead = a === "top-view";
     return open("room", room);
+  }
+  if (a === "plan-2d" || a === "plan-3d") {
+    view3d = a === "plan-3d";
+    return open("plan");
   }
   if (a.startsWith("enter-")) {
     unit = Number(a.slice(6));
@@ -882,6 +985,6 @@ if (params.has("room") || params.has("plan")) {
       "finish",
     ].includes(start)
       ? start
-      : null,
+      : "full", // the film starts by itself on the houses
   );
 }

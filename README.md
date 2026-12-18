@@ -230,3 +230,11 @@ Straßenhaus DG artık tek daire olarak listelenir: Dachterrasse, Wohnbereich, K
 ## Grundrisse: önce daire
 
 Kuşbakışı planda tıklanan alanlar odalar değil dairelerdir. Bir daireye (ya da soldaki listede, alttaki şeritte veya plan etiketinde) tıklamak doğrudan o dairenin salonunu açar; odalar ancak daire açıldıktan sonra alttaki şeritten seçilir.
+
+## Häuser, kat kartı ve daire seçimi
+
+Sayfa açılınca proje filmi kendiliğinden oynar; film sonuna kadar oynayınca Grundrisse açılır (navigasyondaki "Häuser" bu adımda durur). Häuser görünümünde mevsim küçük resimleri gizlidir. Cephede ya da kat listesinde bir kata tıklamak sağda bir kat kartı açar (küçük Grundriss, daireler ve yaklaşık alanları); "Zu diesem Geschoss" kata girer. Grundrisse'de bir daireye tıklamak onu seçer: diğerleri grileşir, sağ sütunda dairenin odaları ve ölçüleri görünür, "Wohnung betreten" daireye girer.
+
+## 3D kat görünümü
+
+`scripts/pano/turntable.py` bir katı Blender'da (Cycles) dollhouse olarak çevresinde döndürerek render eder ve her karede dairelerin plan sınırlarını ekran koordinatlarına izdüşürür (`flats.json`). `src/turntable.js` bu kareleri sürükleyerek döndürülen bir görünüm olarak Grundrisse'de "3D" seçeneğiyle gösterir; daireler tıklanabilir. Kareler `media/turn/<model>/` altına konduğunda `src/turntable.js` içindeki liste ile açılır.
