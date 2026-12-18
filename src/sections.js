@@ -141,3 +141,29 @@ export function thumbnail(id, unit, key, floor = 0) {
   const name = shotName(id, unit, key, floor);
   return `<img alt="" src="media/source/previews/${name}.webp?v=${name === "12-living" ? 40 : 35}">`;
 }
+
+// Follow the exterior and party walls on the same 500-unit projection as the rooms.
+// Include private balconies, leaving shared landings outside the lit boundary.
+const outlines = [
+  [
+    "M111 179V158L151 107L136 96L169 54L185 65L209 33H281V180Z",
+    "M281 33H322V11H386V33H405V230H395V268H328V230H245V179H281Z",
+    "M112 230H255V470H94V432H112Z",
+  ],
+  [
+    "M81 48H225V116H249V230H156V264H92V230H81Z",
+    "M225 48H302V6H365L367 155H312V203H249V116H225Z",
+    "M153 316H258V279H336V339H279V457H153V451H126V384H153Z",
+    "M279 339H336V279H366V306H408V450H353V483H282V450H279Z",
+  ],
+  [
+    "M46 166L174 164L183 206L196 271L205 320V408H190V441H110V407H46Z",
+    "M235 125L387 89L461 419H359V410L205 408V320L194 270L247 258L246 192Z",
+  ],
+];
+export function apartmentOutline(id, unit) {
+  const d = outlines[modelIndex(id)]?.[unit - 1];
+  if (!d) return "";
+  return `<path class="plan-veil" fill-rule="evenodd" d="M0 0H500V500H0Z ${d}"/>
+    <path class="unit-glow" d="${d}"/><path class="unit-edge" d="${d}"/>`;
+}

@@ -74,7 +74,9 @@ PREVIEW_OUTPUT="$work/out" bash scripts/room-previews.sh "$work/out/12-living.mp
 
 Diğer seçeneklerde (`spring`, `summer`, `autumn`, `evening`) kısa çevre filminden sonra seçili dairenin gün ışığında çekilmiş oda videoları oynar. Eski `time=night` bağlantıları akşam filmine yönlendirir. Çevre ve komşu yapıların yerleşimi temsilidir.
 
-**Häuser** ekranında cepheden veya listeden katı, ardından önizlemeden daireyi seçin. Örneğin `?tour=finish&house=Mittelhaus&floor=2&unit=2&season=winter` seçimi geri yükler. Aynı adresi `tour=finish` olmadan açmak, kış ana turunu açar. Straßenhaus çatı katında yalnızca dış görünüm bulunur.
+Ana filmle açılan sayfada sol alttan oynatmayı kontrol edin veya **Zu den Häusern** ile doğrudan seçime geçin. Küçük resimler kısa mevsim önizlemelerini açar. Kapatmak için aynı resme, × düğmesine veya Esc tuşuna basın.
+
+**Häuser** ekranında cepheden veya listeden seçilen kat doğrudan **Grundrisse** sekmesini açar. Yeşil çerçeve seçili daireyi tip plan üzerinde gösterir. Katlara özel ölçülü planlar mevcut değildir. Örneğin `?tour=finish&house=Mittelhaus&floor=2&unit=2&season=winter` seçimi geri yükler. Aynı adresi `tour=finish` olmadan açmak, kış ana turunu açar. Straßenhaus çatı katında yalnızca dış görünüm bulunur.
 
 Kling 3.0 Omni Pro filmlerinin sunum kopyalarını ve kapaklarını oluşturmak için `bash scripts/season-films.sh /path/to/{spring,summer,autumn,winter,evening}.mp4` komutunu kullanın. Bu adım ffmpeg ile cwebp gerektirir. `npm run test:seasons` her filmin zamanlamasını, boyutlarını ve hareketini denetler.
 

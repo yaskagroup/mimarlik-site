@@ -1,0 +1,274 @@
+#stage.home .film-dock {
+  gap: 18px;
+}
+#stage.home .film-dock [data-go="explore"] {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  width: 46px;
+  height: 46px;
+  background: #17231e;
+  color: white;
+  border-radius: 50%;
+  padding: 0;
+  flex: none;
+}
+#stage.home .film-dock [data-go="explore"]:hover {
+  background: #355847;
+}
+.film-dock [data-go="explore"] svg {
+  fill: currentColor;
+}
+#stage.home .film-dock [data-go="finish"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+#stage .film-track {
+  margin-left: 8px;
+}
+.home .overview {
+  --thumb: clamp(64px, min(7.1vw, 12svh), 124px);
+  --gutter: calc(var(--thumb) + 32px);
+}
+#stage.home .overview .reel {
+  width: min(
+    calc(100vw - 2 * var(--gutter)),
+    calc((100svh - var(--bar) - var(--dock)) * 16 / 9)
+  );
+  overflow: visible;
+}
+.season-rail {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.6vh, 22px);
+  position: absolute;
+  right: calc(100% + 20px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  pointer-events: auto;
+}
+#stage .season-rail button {
+  width: var(--thumb);
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  color: #454b47;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border-radius: 0;
+}
+.season-rail img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  transition: transform 0.22s;
+}
+.season-rail button:hover img {
+  transform: scale(1.04);
+}
+.season-rail button[aria-pressed="true"] img {
+  outline: 2px solid #295341;
+  outline-offset: 2px;
+}
+#stage .season-rail button[aria-pressed="true"] {
+  color: #173d29;
+}
+.season-screen {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  z-index: 3;
+  background: #17231e;
+  pointer-events: auto;
+}
+#stage .season-screen video {
+  pointer-events: auto;
+}
+#stage .close-season {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #161816;
+  background: white;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font: 26px/1 Arial;
+  z-index: 1;
+}
+.plan-veil,
+.unit-edge,
+.unit-glow {
+  pointer-events: none;
+}
+.plan-veil {
+  fill: #fff;
+  fill-opacity: 0.63;
+}
+#stage .cutaway g.neighbor:not(.lit, :focus-visible) polygon {
+  fill-opacity: 0;
+}
+.unit-glow,
+.unit-edge {
+  stroke-linejoin: round;
+  stroke: #16674b;
+  fill: none;
+}
+.unit-glow {
+  stroke-width: 6;
+  filter: blur(3px);
+  opacity: 0.48;
+}
+.unit-edge {
+  stroke-width: 1.8;
+  fill: #74cca1;
+  fill-opacity: 0.055;
+}
+#stage .stack button[aria-pressed="true"] img {
+  outline: 2px solid #16674b;
+  box-shadow: 0 0 14px #16674b55;
+}
+#stage .stack button[aria-pressed="true"] span {
+  color: #16674b;
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .unit-glow {
+    animation: illuminate 0.85s ease-out;
+  }
+  @keyframes illuminate {
+    from {
+      opacity: 1;
+      stroke-width: 12;
+    }
+  }
+}
+@media (max-height: 740px) and (orientation: landscape) {
+  .home .overview {
+    --thumb: min(10svh, 8vw);
+  }
+  .season-rail {
+    gap: 6px;
+  }
+  #stage .season-rail button {
+    font-size: 10px;
+    gap: 2px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .home .overview {
+    --thumb: 8svh;
+  }
+  #stage .season-rail button {
+    display: flex;
+    width: auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .season-rail img {
+    width: var(--thumb);
+  }
+  #stage.home .overview .reel {
+    max-width: calc(100vw - 220px);
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  #stage.home .overview .reel {
+    width: 100vw;
+  }
+  .season-rail {
+    flex-direction: row;
+    right: var(--pad);
+    left: var(--pad);
+    top: calc(100% + var(--dock) + 8px);
+    transform: none;
+    gap: 10px;
+  }
+  .home[data-phase="finish"] .season-rail {
+    top: calc(100% + 14px);
+  }
+  #stage .season-rail button {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    font-size: clamp(10px, 2.6vw, 13px);
+  }
+  #stage.home .film-dock {
+    gap: 12px;
+  }
+  #stage.home .film-dock [data-go="explore"] {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  #stage.home[data-phase="finish"] .overview {
+    bottom: calc(var(--dock) + 72px);
+  }
+  #stage.home[data-phase="finish"] .overview .reel {
+    width: min(
+      100vw,
+      calc((100svh - var(--bar) - var(--dock) - 72px) * 16 / 9)
+    );
+  }
+  .home[data-phase="finish"] .season-rail {
+    width: min(92vw, 460px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    top: calc(100% + 7px);
+  }
+  #stage .season-rail img {
+    max-height: 44px;
+    width: 100%;
+  }
+}
+@media (max-aspect-ratio: 11/10) and (min-aspect-ratio: 7/10) {
+  #stage.home:not([data-phase="finish"]) .overview {
+    bottom: calc(var(--dock) + 72px);
+  }
+  #stage.home:not([data-phase="finish"]) .film-dock {
+    top: auto;
+    bottom: 0;
+  }
+  #stage.home:not([data-phase="finish"]) .overview .reel {
+    width: min(
+      100vw,
+      calc((100svh - var(--bar) - var(--dock) - 72px) * 16 / 9)
+    );
+  }
+  .season-rail {
+    width: min(92vw, 460px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    top: calc(100% + 7px);
+  }
+  #stage.home:is([data-phase="opening"], [data-phase="film"]) .opening-title {
+    top: var(--bar);
+    height: calc(var(--film-center) - 36px - 28.125vw - var(--bar));
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-aspect-ratio: 11/10) {
+  #stage.home .opening-title {
+    visibility: hidden !important;
+  }
+}
+@media (max-height: 550px) {
+  #stage.home .film-dock [data-go="explore"] {
+    width: 34px;
+    height: 34px;
+  }
+}

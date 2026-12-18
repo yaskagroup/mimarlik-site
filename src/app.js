@@ -3,11 +3,19 @@ import { houses, names, plans, source } from "./plans";
 import { overview } from "./overview";
 import { apartmentRooms, roomPlayer, roomTake } from "./rooms";
 import { floorFilm, itinerary, selection, wheelGesture } from "./navigation.js";
-import { plate, section, camera, thumbnail, modelURL } from "./sections";
+import {
+  apartmentOutline,
+  plate,
+  section,
+  camera,
+  thumbnail,
+  modelURL,
+} from "./sections";
 import "./style.css";
 import "./residences.css";
 import "./studio.css";
 import "./daylight.css";
+import "./tour-ui.css";
 import {
   Info,
   Maximize,
@@ -71,8 +79,9 @@ function home() {
     <div class="opening-title"><h1>Drei Häuser am Hang</h1>
     <span id="hover">Scrollen zum Erkunden</span></div>
     <div class="film-dock">
-      <button data-go="explore"></button><div class="film-track"><div></div><input type="range" min="0" max="10000" value="0" aria-label="Position im Rundgang"></div>
-      <button data-go="finish">Zur Auswahl ${icon("ArrowUpRight", 15)}</button>
+      <button data-go="explore" aria-label="Film abspielen" title="Film abspielen">${icon("Play", 18)}</button>
+      <button data-go="finish">Zu den Häusern ${icon("ArrowUpRight", 16)}</button><div class="film-track"><div></div><input type="range" min="0" max="10000" value="0" aria-label="Position im Rundgang"></div>
+
     </div>
     <div class="house-index" hidden>${houses
       .map(
@@ -122,8 +131,12 @@ function progress(t, auto) {
   )
     scrubber.value = step;
   progressBar.style.transform = "scaleX(" + t + ")";
-  const state = auto ? "Anhalten" : "Automatisch erkunden";
-  if (playControl.textContent !== state) playControl.textContent = state;
+  const state = auto ? "Film pausieren" : "Film abspielen";
+  if (playControl.title !== state) {
+    playControl.title = state;
+    playControl.setAttribute("aria-label", state);
+    playControl.innerHTML = icon(auto ? "Pause" : "Play", 18);
+  }
 }
 function select(key, options, value) {
   return `<details name="filters"><summary aria-label="${key} · ${options[value]}"><span>${options[value]}</span>${icon("ChevronDown", 15)}</summary><div class="options">${options.map((s, i) => `<button data-go="pick-${key}-${i}" aria-pressed="${i === value}">${s}${i === value ? icon("Check", 15) : ""}</button>`).join("")}</div></details>`;
@@ -205,7 +218,7 @@ function selectLevel(index, level) {
     index === house ? unit : 1,
   ));
   if (mode === "room") return enterApartment();
-  if (mode === "home") return phase === "finish" ? showApartments() : finish();
+
   open("plan", "living");
 }
 let guided = false,
@@ -222,7 +235,9 @@ const engine = overview($("#scene"), {
   progress,
   error() {
     if (mode !== "home") return;
-    playControl.textContent = "Erneut laden";
+    playControl.title = "Erneut laden";
+    playControl.setAttribute("aria-label", playControl.title);
+    playControl.innerHTML = icon("RotateCcw", 18);
   },
   hover(hit) {
     const el = $("#hover");
@@ -370,7 +385,9 @@ function open(next, id = room, auto, start) {
       "--opening",
       winterTour()
         ? "var(--arrival)"
-        : 'url("' + new URL("media/main-start.webp?v=45", document.baseURI).href + '")',
+        : 'url("' +
+            new URL("media/main-start.webp?v=45", document.baseURI).href +
+            '")',
     );
     engine.show(mode, start, winterTour());
   } else {
@@ -415,7 +432,7 @@ function floorMap() {
     )
     .reverse()
     .join("");
-  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp?v=38" alt="Dachgeschoss">` : plate(plan(), "selected-floor", surfaces)}</div><div class="stack" role="group" aria-label="Etagen">${layers}</div>`;
+  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp?v=38" alt="Dachgeschoss">` : plate(plan(), "selected-floor", apartmentOutline(plan(), unit) + surfaces)}</div><div class="stack" role="group" aria-label="Etagen">${layers}</div>`;
 }
 function showFloor(filters, buttons) {
   ui.innerHTML =

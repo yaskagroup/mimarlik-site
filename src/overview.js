@@ -1,3 +1,4 @@
+import { seasonViewer } from "./seasons.js";
 import { manualSpeed, playbackSpeed, travelTarget } from "./motion.js";
 import { views } from "../data/floors.json";
 import times from "../media/timing.json";
@@ -87,13 +88,32 @@ export function overview(el, events) {
   preview.hidden = true;
   preview.setAttribute("aria-hidden", "true");
   reel.insertBefore(preview, svg);
+  let wasPlaying = false;
+  const seasons = seasonViewer(
+    reel,
+    () => {
+      wasPlaying = auto;
+      auto = false;
+      target = position;
+      visible?.video.pause();
+      preview.pause();
+    },
+    () => {
+      if (idle) {
+        events.progress(0, false);
+        idlePlayback();
+      } else if (wasPlaying) advance();
+      sync();
+    },
+    events.progress,
+  );
   function cancelPreview() {
     idle = false;
     preview.pause();
     preview.hidden = true;
   }
   function idlePlayback() {
-    if (!idle) return;
+    if (!idle || seasons.active) return;
     if (reduced.matches || document.hidden) {
       preview.pause();
       preview.hidden = true;
@@ -105,7 +125,7 @@ export function overview(el, events) {
     });
   }
   preview.onplaying = () => {
-    if (!idle) return;
+    if (!idle || seasons.active) return;
     preview.hidden = false;
     sync();
   };
@@ -129,7 +149,7 @@ export function overview(el, events) {
     idlePlayback();
   }
   function resumeFilm() {
-    if (!idle) return;
+    if (!idle || seasons.active) return;
     idle = false;
     preview.pause();
     if (preview.hidden) return;
@@ -350,6 +370,7 @@ export function overview(el, events) {
     target = position;
   }
   function tour(start = "full") {
+    seasons.close(false);
     cancelPreview();
     if (start === "finish") {
       stop();
@@ -369,6 +390,7 @@ export function overview(el, events) {
     sync();
   }
   function advance() {
+    if (seasons.active) return seasons.toggle();
     resumeFilm();
     if (failed) {
       seek(position, 1);
@@ -472,9 +494,10 @@ export function overview(el, events) {
       wrap.dataset.phase = phase;
       events.phase(phase);
     }
-    if (!idle) events.progress(position / duration, auto);
+    if (!idle && !seasons.active) events.progress(position / duration, auto);
   }
   function scrub(fraction) {
+    if (seasons.active) return seasons.scrub(fraction);
     if (!active) return;
     idle = false;
     preview.pause();
@@ -495,6 +518,7 @@ export function overview(el, events) {
     moveTo(travelTarget(position, target, d));
   }
   function wheel(e) {
+    if (seasons.active) return;
     if (
       !active ||
       (lastPhase === "finish" && e.deltaY >= 0) ||
@@ -512,6 +536,7 @@ export function overview(el, events) {
   }
   document.addEventListener("wheel", wheel, { passive: false });
   wrap.onpointerdown = (e) => {
+    if (seasons.active) return;
     if (!active || lastPhase === "finish" || e.target.closest("button")) return;
     if (auto || target !== position) {
       takeControl();
@@ -547,6 +572,14 @@ export function overview(el, events) {
     drag = null;
   };
   document.addEventListener("keydown", (e) => {
+    if (seasons.active) {
+      if (
+        e.key === "Escape" &&
+        !document.querySelector("dialog[open],details[open]")
+      )
+        seasons.close();
+      return;
+    }
     if (
       !active ||
       lastPhase === "finish" ||
@@ -596,6 +629,7 @@ export function overview(el, events) {
     },
     advance,
     show(mode, start, winterTour = false) {
+      seasons.close(false);
       cancelPreview();
 
       stop();
