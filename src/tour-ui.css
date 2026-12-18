@@ -1455,28 +1455,66 @@ body.with-card #stage {
 #page button.ghost:hover {
   background: #f3f4f1;
 }
-/* Catalogue: editorial, like an architect's brochure. */
-#page .catalog .ph1 {
-  font-size: clamp(44px, 5.6vw, 84px);
-  line-height: 1.02;
+/* Catalogue: cover, overview table and plan sheets, like an architect's
+   brochure. */
+#page .catalog > .page-inner {
+  padding-top: 0;
+}
+#page .cat-cover {
+  position: relative;
+  height: min(68vh, 640px);
+  background: #dfe2dc center / cover no-repeat;
+}
+#page .cat-cover:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, #0b120e99);
+}
+#page .cat-cover-text {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 48px) clamp(28px, 5vh, 52px);
+  color: #fff;
+}
+#page .cat-cover .kicker {
+  color: #ffffffcc;
+}
+#page .cat-cover .ph1 {
+  margin-top: 10px;
+  font: 400 clamp(46px, 6.4vw, 96px) / 1 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.025em;
+}
+#page .cat-intro {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: clamp(24px, 5vw, 72px);
+  align-items: end;
+  padding: clamp(36px, 6vh, 64px) 0;
+  border-bottom: 1px solid var(--line, #dedfdd);
+}
+#page .cat-intro p {
+  margin: 0;
+  font: 400 clamp(18px, 1.5vw, 21px) / 1.45 "Source Serif 4", Georgia, serif;
+  color: #2b302c;
 }
 #page .cat-facts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 0.8fr 1fr 0.8fr 1.8fr;
   margin: 0;
-  border-bottom: 1px solid var(--line, #dedfdd);
-}
-#page .cat-facts div {
-  padding: 22px 0 24px;
 }
 #page .cat-facts div + div {
-  padding-left: 24px;
+  padding-left: 20px;
   border-left: 1px solid var(--line, #dedfdd);
 }
 #page .cat-facts dt,
-#page .cat-rooms-list,
-#page .cat-floors span {
-  font-size: 11px;
+#page .cat-table th {
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1484,138 +1522,150 @@ body.with-card #stage {
 }
 #page .cat-facts dd {
   margin: 8px 0 0;
-  font: 400 clamp(28px, 3vw, 44px) / 1 "Source Serif 4", Georgia, serif;
+  font: 400 clamp(28px, 2.8vw, 42px) / 1 "Source Serif 4", Georgia, serif;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
-#page .cat-house {
-  padding-top: clamp(56px, 9vh, 110px);
+#page .cat-facts dd small {
+  font-size: 0.5em;
+  color: #6d716b;
 }
-#page .cat-house-head {
+#page .cat-section-head {
   display: flex;
-  align-items: baseline;
-  gap: 24px;
-  padding-bottom: 18px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: clamp(48px, 8vh, 88px) 0 18px;
   border-bottom: 1px solid #171917;
-}
-#page .cat-index {
-  font: 400 15px/1 Geist, sans-serif;
-  color: #8a8e88;
 }
 #page .ph2 {
   margin: 0;
-  font: 400 clamp(34px, 3.6vw, 54px) / 1 "Source Serif 4", Georgia, serif;
+  font: 400 clamp(30px, 3vw, 44px) / 1 "Source Serif 4", Georgia, serif;
   letter-spacing: -0.025em;
 }
-#page .cat-house-head p {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: #6d716b;
+#page .cat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
 }
-#page .cat-hero {
-  margin: 28px 0 8px;
-  aspect-ratio: 21 / 9;
-  overflow: hidden;
+#page .cat-table th {
+  padding: 14px 10px 10px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line, #dedfdd);
+}
+#page .cat-table td {
+  padding: 14px 10px 14px 0;
+  border-bottom: 1px solid var(--line, #dedfdd);
+}
+#page .cat-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#page .cat-table .strong {
+  font: 400 18px/1 "Source Serif 4", Georgia, serif;
+  color: #171917;
+}
+#page .cat-table.index tbody tr {
+  cursor: pointer;
+  transition: background 0.18s;
+}
+#page .cat-table.index tbody tr:hover {
   background: #f6f6f3;
 }
-#page .cat-hero :is(img, .plate) {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+#page .cat-table .t-code {
+  font-weight: 600;
 }
-#page .cat-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0 clamp(24px, 4vw, 56px);
+#page .cat-table .go {
+  width: 24px;
+  color: #a0a49e;
 }
-#page .cat-item {
+#page .cat-type {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 18px;
-  padding: 36px 0;
+  grid-template-columns: 1.35fr 1fr;
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(32px, 5vh, 56px) 0;
   border-bottom: 1px solid var(--line, #dedfdd);
+  scroll-margin-top: 24px;
   break-inside: avoid;
 }
-#page .cat-plan {
+#page .cat-sheet {
   position: relative;
-  aspect-ratio: 4 / 3;
-  background: #f6f6f3;
-  overflow: hidden;
+  aspect-ratio: 1;
+  padding: 6%;
+  background: #f7f7f4;
 }
-#page .cat-plan .plate {
+#page .cat-sheet .plate {
   display: block;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
-#page .cat-plan .crop-edge {
+#page .cat-sheet .crop-edge {
   fill: none;
   stroke: #171917;
   stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
 }
-#page .cat-type {
+#page .cat-north {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  padding: 6px 10px;
-  font: 600 11px/1 Geist, sans-serif;
+  left: 18px;
+  bottom: 16px;
+  font-size: 10.5px;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  background: #fff;
+  color: #8a8e88;
+}
+#page .cat-info {
+  display: flex;
+  flex-direction: column;
 }
 #page .ph3 {
-  margin: 6px 0 4px;
-  font: 400 34px/1 "Source Serif 4", Georgia, serif;
+  margin: 8px 0 6px;
+  font: 400 clamp(40px, 3.6vw, 56px) / 1 "Source Serif 4", Georgia, serif;
   letter-spacing: -0.025em;
 }
 #page .cat-line {
-  margin: 0 0 14px;
+  margin: 0 0 18px;
   font-size: 14px;
+  color: #5d625c;
+}
+#page .cat-table.rooms td:first-child {
   color: #3a3f3b;
 }
-#page .cat-rooms-list {
-  margin: 0 0 14px;
-  padding: 0;
-  list-style: none;
-  columns: 2;
-  column-gap: 24px;
+#page .cat-pics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 20px 0;
 }
-#page .cat-rooms-list li {
-  display: flex;
-  justify-content: space-between;
-  padding: 7px 0;
-  border-bottom: 1px solid #f0f1ee;
-  break-inside: avoid;
+#page .cat-pics figure {
+  margin: 0;
 }
-#page .cat-rooms-list li span:last-child {
-  color: #2b302c;
-  letter-spacing: 0.04em;
+#page .cat-pics img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: #eef0ec;
 }
-#page .cat-floors {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-#page .cat-floors span {
-  padding: 5px 8px;
-  border: 1px solid var(--line, #dedfdd);
+#page .cat-pics figcaption {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #6d716b;
 }
 #page .cat-actions {
   display: flex;
-  gap: 22px;
+  gap: 10px;
+  margin-top: auto;
 }
-#page button.link {
-  padding: 0 0 3px;
-  color: #171917;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid #171917;
-  border-radius: 0;
-}
-#page button.link:hover {
-  background: none;
-  opacity: 0.65;
+#page .cat-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: clamp(48px, 8vh, 88px);
+  padding: clamp(28px, 4vw, 48px);
+  background: #f6f6f3;
 }
 /* Contact */
 #page .contact-grid {
@@ -1711,10 +1761,15 @@ body.with-card #stage {
   color: #5d625c;
 }
 @media (max-width: 760px) {
-  #page .cat-grid,
+  #page .cat-intro,
+  #page .cat-type,
   #page .contact-grid,
   #page .contact-form {
     grid-template-columns: 1fr;
+  }
+  #page .cat-table.index th:nth-child(n + 4):not(:nth-child(7)),
+  #page .cat-table.index td:nth-child(n + 4):not(:nth-child(7)) {
+    display: none;
   }
   #page .cat-facts {
     grid-template-columns: repeat(2, 1fr);
@@ -1740,8 +1795,14 @@ body.with-card #stage {
   #page button {
     display: none !important;
   }
-  #page .cat-item {
+  #page .cat-type,
+  #page .cat-table tr {
     page-break-inside: avoid;
+  }
+  #page .cat-cover {
+    height: 60vh;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 

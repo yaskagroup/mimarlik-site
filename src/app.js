@@ -269,66 +269,84 @@ function flatCrop(id, n) {
 }
 function catalogPage() {
   const entries = catalogEntries();
-  // Every flat counted on every storey it is built on.
   const flatsBuilt = entries.reduce((n, e) => n + e.floors.length, 0);
   const areas = entries.map((e) => flatArea(e.id, e.unit)).filter(Boolean);
-  const types = "ABCDEFGHIJ";
-  let t = 0;
-  const sections = houses
-    .map((h, hi) => {
-      const mine = entries.filter((e) => e.house === hi);
-      const solid = hasTurntable(modelIndex(mine[0].id))
-        ? `<img src="media/turn/${modelIndex(mine[0].id)}/00.webp?v=3" alt="${h.name}, Geschoss als 3D-Modell">`
-        : plate(mine[0].id, "thumbnail");
-      const items = mine
-        .map((e) => {
-          const keys = apartmentRooms(e.id, e.unit);
-          const flat = dims[modelIndex(e.id)]?.[e.unit - 1] ?? {};
-          const area = flatArea(e.id, e.unit);
-          const beds = keys.filter((k) => /^bed/.test(k)).length;
-          const baths = keys.filter((k) => /^bath/.test(k)).length;
-          const type = "Typ " + types[t++];
-          const rooms = keys
-            .map((k) => {
-              const r = flat[k];
-              return `<li><span>${labels[k]}</span><span>${r ? (r.open ? "offen" : metres(r.area) + " m²") : "–"}</span></li>`;
-            })
-            .join("");
-          return `<div class="cat-item">
-            <div class="cat-plan">${flatCrop(e.id, e.unit)}<span class="cat-type">${type}</span></div>
-            <div class="cat-body">
-              <span class="kicker">${h.name} · Wohnung ${pad(e.unit)}</span>
-              <div class="ph3" role="heading" aria-level="3">${area ? metres(area) + " m²" : "Wohnung " + pad(e.unit)}</div>
-              <p class="cat-line">${keys.length} Räume · ${beds || "–"} Schlafzimmer · ${baths || "–"} ${baths > 1 ? "Bäder" : "Bad"}</p>
-              <ul class="cat-rooms-list">${rooms}</ul>
-              <div class="cat-floors">${e.floors.map((f) => `<span>${["EG", "1. OG", "2. OG", "DG"][f]}</span>`).join("")}</div>
-              <div class="cat-actions">
-                <button class="link" data-go="cat-open-${hi}-${e.floors[0]}-${e.unit}">Wohnung ansehen ${icon("ArrowUpRight", 15)}</button>
-                <button class="link" data-go="cat-ask-${hi}-${e.floors[0]}-${e.unit}">Anfragen ${icon("ArrowUpRight", 15)}</button>
-              </div>
-            </div>
-          </div>`;
+  const short = ["EG", "1. OG", "2. OG", "DG"];
+  const types = entries.map((e, i) => {
+    const keys = apartmentRooms(e.id, e.unit);
+    return {
+      ...e,
+      code: "ABCDEFGHIJKL"[i],
+      keys,
+      area: flatArea(e.id, e.unit),
+      beds: keys.filter((k) => /^bed/.test(k)).length,
+      baths: keys.filter((k) => /^bath/.test(k)).length,
+    };
+  });
+  const index = types
+    .map(
+      (t) => `<tr data-go="cat-jump-${t.code}">
+        <td class="t-code">Typ ${t.code}</td><td>${names[t.house]}</td><td>Whg. ${pad(t.unit)}</td>
+        <td>${t.floors.map((f) => short[f]).join(", ")}</td><td class="num">${t.keys.length}</td>
+        <td class="num">${t.beds || "–"}</td><td class="num strong">${t.area ? metres(t.area) + " m²" : "–"}</td>
+        <td class="go">${icon("ArrowUpRight", 15)}</td></tr>`,
+    )
+    .join("");
+  const details = types
+    .map((t) => {
+      const flat = dims[modelIndex(t.id)]?.[t.unit - 1] ?? {};
+      const rooms = t.keys
+        .map((k) => {
+          const r = flat[k];
+          return `<tr><td>${labels[k]}</td><td class="num">${r ? (r.open ? "offen" : metres(r.area) + " m²") : "–"}</td></tr>`;
         })
         .join("");
-      return `<div class="cat-house">
-        <div class="cat-house-head">
-          <span class="cat-index">0${hi + 1}</span>
-          <div><div class="ph2" role="heading" aria-level="2">${h.name}</div><p>${Object.keys(h.floors).length} Geschosse · ${mine.length} Wohnungstypen · ${mine.reduce((n, e) => n + e.floors.length, 0)} Wohnungen</p></div>
+      const pics = ["living", "bed"]
+        .filter((k) => t.keys.includes(k))
+        .map(
+          (k) =>
+            `<figure>${thumbnail(t.id, t.unit, k, t.floors[0])}<figcaption>${labels[k]}</figcaption></figure>`,
+        )
+        .join("");
+      return `<div class="cat-type" id="typ-${t.code}">
+        <div class="cat-sheet">${flatCrop(t.id, t.unit)}<span class="cat-north">${names[t.house]} · Whg. ${pad(t.unit)}</span></div>
+        <div class="cat-info">
+          <span class="kicker">Typ ${t.code} · ${names[t.house]}</span>
+          <div class="ph3" role="heading" aria-level="3">${t.area ? metres(t.area) + " m²" : "–"}</div>
+          <p class="cat-line">${t.keys.length} Räume · ${t.beds || "–"} Schlafzimmer · ${t.baths || "–"} ${t.baths > 1 ? "Bäder" : "Bad"} · ${t.floors.map((f) => short[f]).join(", ")}</p>
+          <table class="cat-table rooms"><tbody>${rooms}</tbody></table>
+          <div class="cat-pics">${pics}</div>
+          <div class="cat-actions">
+            <button data-go="cat-open-${t.house}-${t.floors[0]}-${t.unit}">Wohnung ansehen ${icon("ArrowUpRight", 15)}</button>
+            <button class="ghost" data-go="cat-ask-${t.house}-${t.floors[0]}-${t.unit}">Anfragen</button>
+          </div>
         </div>
-        <div class="cat-hero">${solid}</div>
-        <div class="cat-grid">${items}</div>
       </div>`;
     })
     .join("");
-  return `<div class="page-inner catalog">
-    <div class="page-head"><span class="kicker">Drei Häuser am Hang · Katalog</span><div class="ph1" role="heading" aria-level="1">Wohnen am Hang,<br>in drei Häusern.</div><p>Alle Wohnungstypen mit Grundriss, Wohnfläche und Räumen. Die Flächen sind aus dem 3D-Modell abgeleitet und gerundet; sie ersetzen keine verbindlichen Planmaße.</p><button class="ghost" data-go="print">PDF speichern</button></div>
-    <dl class="cat-facts">
-      <div><dt>Häuser</dt><dd>${houses.length}</dd></div>
-      <div><dt>Wohnungstypen</dt><dd>${entries.length}</dd></div>
-      <div><dt>Wohnungen</dt><dd>${flatsBuilt}</dd></div>
-      <div><dt>Wohnfläche ca.</dt><dd>${metres(Math.min(...areas))}–${metres(Math.max(...areas))} m²</dd></div>
-    </dl>
-    ${sections}
+  return `<div class="catalog">
+    <div class="cat-cover" style="background-image:url('media/main-start.webp?v=51')">
+      <div class="cat-cover-text"><span class="kicker">YASKA · Katalog</span><div class="ph1" role="heading" aria-level="1">Drei Häuser am Hang</div></div>
+    </div>
+    <div class="page-inner">
+      <div class="cat-intro">
+        <p>Drei Häuser an einem Hang, ${flatsBuilt} Wohnungen in ${types.length} Typen. Jede Wohnung mit Grundriss, Fläche und Räumen. Die Flächen sind aus dem 3D-Modell abgeleitet und gerundet; sie ersetzen keine verbindlichen Planmaße.</p>
+        <dl class="cat-facts">
+          <div><dt>Häuser</dt><dd>${houses.length}</dd></div>
+          <div><dt>Wohnungen</dt><dd>${flatsBuilt}</dd></div>
+          <div><dt>Typen</dt><dd>${types.length}</dd></div>
+          <div><dt>Wohnfläche</dt><dd>${metres(Math.min(...areas))}–${metres(Math.max(...areas))}<small> m²</small></dd></div>
+        </dl>
+      </div>
+      <div class="cat-section-head"><div class="ph2" role="heading" aria-level="2">Wohnungsübersicht</div><button class="ghost" data-go="print">PDF speichern</button></div>
+      <table class="cat-table index">
+        <thead><tr><th>Typ</th><th>Haus</th><th>Wohnung</th><th>Geschosse</th><th class="num">Räume</th><th class="num">Schlafz.</th><th class="num">Fläche</th><th></th></tr></thead>
+        <tbody>${index}</tbody>
+      </table>
+      <div class="cat-section-head"><div class="ph2" role="heading" aria-level="2">Grundrisse</div></div>
+      ${details}
+      <div class="cat-cta"><div class="ph2" role="heading" aria-level="2">Interesse an einer Wohnung?</div><button data-go="contact">Kontakt aufnehmen ${icon("ArrowUpRight", 15)}</button></div>
+    </div>
   </div>`;
 }
 function contactPage(about = "") {
@@ -1203,6 +1221,11 @@ document.onclick = (e) => {
     showPage(null);
   if (a === "catalog" || a === "contact") return showPage(a);
   if (a === "print") return print();
+  if (a.startsWith("cat-jump-"))
+    return $("#typ-" + a.slice(9))?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   if (a.startsWith("cat-open-") || a.startsWith("cat-ask-")) {
     const [h, f, n] = a.split("-").slice(2).map(Number);
     if (a.startsWith("cat-ask-"))
@@ -1340,10 +1363,13 @@ document.addEventListener(
   (e) => {
     if (
       e.defaultPrevented ||
-      mode === "home" ||
+      mode !== "room" ||
+      page ||
       dialog.open ||
       e.ctrlKey ||
-      e.target.closest("header,details,.plan-rooms,.contact-sheet") ||
+      e.target.closest(
+        "header,details,.plan-rooms,.contact-sheet,#page,#side-card",
+      ) ||
       Math.abs(e.deltaX) >= Math.abs(e.deltaY)
     )
       return;

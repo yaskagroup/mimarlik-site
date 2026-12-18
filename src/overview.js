@@ -506,9 +506,12 @@ export function overview(el, events) {
   }
   function wheel(e) {
     if (seasons.active) return;
+    // Only the Projektfilm scrubs with the wheel. On the houses, and over
+    // the pages and the side card, scrolling never moves the film.
     if (
       !active ||
-      (lastPhase === "finish" && e.deltaY >= 0) ||
+      lastPhase === "finish" ||
+      e.target.closest?.("#page, #side-card") ||
       e.defaultPrevented ||
       e.ctrlKey ||
       Math.abs(e.deltaY) <= Math.abs(e.deltaX) ||
