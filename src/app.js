@@ -1,4 +1,4 @@
-import { seasonFilm, weatherMenu } from "./seasons.js";
+import { seasonFilm } from "./seasons.js";
 import { houses, names, plans, source } from "./plans";
 import { overview } from "./overview";
 import { apartmentRooms, roomPlayer, roomTake } from "./rooms";
@@ -176,6 +176,46 @@ let house = 0,
   mode = "home",
   room = "living";
 const winterTour = () => season?.key === "winter";
+// Each screen (houses, storey, flat, room) is its own step in the browser
+// history, so the back button returns to the previous one.
+let restoring = false;
+function navigate(url) {
+  const current = location.search;
+  const key = (q) => {
+    const p = new URLSearchParams(q);
+    p.delete("auto");
+    return p.toString();
+  };
+  if (restoring || key(url) === key(current))
+    history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
+}
+addEventListener("popstate", () => {
+  const p = new URLSearchParams(location.search);
+  restoring = true;
+  const i = houses.findIndex(
+    (h) =>
+      h.name.toLowerCase().replace("ß", "ss") ===
+      p.get("house")?.toLowerCase().replace("ß", "ss"),
+  );
+  if (i >= 0) house = i;
+  if (p.has("floor"))
+    floor = Math.min(storeys().length - 1, Math.max(0, +p.get("floor") || 0));
+  if (p.has("unit"))
+    unit = Math.min(
+      plans[plan()].units.length,
+      Math.max(1, +p.get("unit") || 1),
+    );
+  view360 = p.get("view") === "360";
+  overhead = p.get("view") === "plan";
+  if (p.has("room")) open("room", p.get("room"), false);
+  else if (p.has("plan")) open("plan");
+  else {
+    open("home", room, false, "finish");
+    outside();
+  }
+  restoring = false;
+});
 function setFilmUrl() {
   history.replaceState(
     null,
@@ -380,7 +420,6 @@ function header() {
     .map(([id, name]) => '<button data-go="' + id + '">' + name + "</button>")
     .join("");
   $("#utilities").innerHTML =
-    weatherMenu(season) +
     btn("info", "Info", "Projektinformationen") +
     btn(
       "full",
@@ -424,7 +463,7 @@ function open(next, id = room, auto, start) {
       else if (view360 && hasPano()) query.set("view", "360");
       if (guided || !overhead) query.set("auto", guided ? "1" : "0");
     }
-    history.replaceState(null, "", "?" + query);
+    navigate("?" + query);
   } else setFilmUrl();
   if (mode !== "room") {
     player.hide();
@@ -469,6 +508,53 @@ function step(d) {
 function finish() {
   if (mode !== "home") open("home", room, false, "finish");
   else engine.tour("finish");
+  outside();
+}
+// The houses show the outside (the seasons as one running film) or the
+// inside: one flat of each house, entered from outside in a single shot.
+const insideFilms = [
+  ["gartenhaus", "Gartenhaus"],
+  ["mittelhaus", "Mittelhaus"],
+  ["strassenhaus", "Straßenhaus"],
+];
+function viewSwitch() {
+  const reel = $(".overview .reel");
+  if (!reel || reel.querySelector(".view-switch")) return;
+  reel.insertAdjacentHTML(
+    "beforeend",
+    `<div class="view-switch" role="group" aria-label="Ansicht"><button data-go="outside" aria-pressed="true">Außen</button><button data-go="inside" aria-pressed="false">Innen</button></div>
+    <div class="inside-screen" hidden><video muted playsinline preload="none"></video><div class="inside-tabs" role="group" aria-label="Häuser">${insideFilms.map(([key, name]) => `<button data-go="inside-${key}" aria-pressed="false">${name}</button>`).join("")}</div></div>`,
+  );
+}
+function markView(inside, key) {
+  for (const b of document.querySelectorAll(".view-switch button"))
+    b.setAttribute(
+      "aria-pressed",
+      String((b.dataset.go === "inside") === inside),
+    );
+  for (const b of document.querySelectorAll(".inside-tabs button"))
+    b.setAttribute("aria-pressed", String(b.dataset.go === "inside-" + key));
+}
+function outside() {
+  viewSwitch();
+  const screen = $(".inside-screen");
+  if (screen) {
+    screen.hidden = true;
+    screen.querySelector("video").pause();
+  }
+  markView(false);
+  engine.exterior();
+}
+function inside(key = "mittelhaus") {
+  viewSwitch();
+  engine.tour("finish");
+  const screen = $(".inside-screen"),
+    video = screen.querySelector("video");
+  screen.hidden = false;
+  video.poster = `media/inside/${key}.webp?v=1`;
+  video.src = `media/inside/${key}.mp4?v=1`;
+  video.play().catch(() => (video.controls = true));
+  markView(true, key);
 }
 function popup(html) {
   dialog.innerHTML = btn("close", "X", "Schließen") + html;
@@ -496,7 +582,7 @@ function floorMap() {
     .join("");
   const count = plans[plan()].units.length;
   const solid = view3d && hasTurntable(modelIndex(plan()));
-  return `<div class="cutaway${solid ? " solid" : ""}">${solid ? '<div class="turn-host"></div>' : plate(plan(), "selected-floor", outline.under + surfaces + outline.over)}</div><div class="stack flats" role="group" aria-label="Wohnungen · ${levels[floor]}"><small>${levels[floor]} · ${count} ${count === 1 ? "Wohnung" : "Wohnungen"}</small>${layers}</div>`;
+  return `<div class="cutaway${solid ? " solid" : ""}">${solid ? '<div class="solid-host"></div>' : plate(plan(), "selected-floor", outline.under + surfaces + outline.over)}</div><div class="stack flats" role="group" aria-label="Wohnungen · ${levels[floor]}"><small>${levels[floor]} · ${count} ${count === 1 ? "Wohnung" : "Wohnungen"}</small>${layers}</div>`;
 }
 let shownFloor;
 function showFloor(filters, buttons) {
@@ -506,7 +592,7 @@ function showFloor(filters, buttons) {
     filters +
     floorMap() +
     `<div class="plan-caption"><div><small>${names[house]} · ${unitCount(plan()) === 1 ? "1 Wohnung · Grundriss" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${hasTurntable(modelIndex(plan())) ? `<div class="plan-switch" role="group" aria-label="Ansicht"><button data-go="plan-2d" aria-pressed="${!view3d}">Grundriss</button><button data-go="plan-3d" aria-pressed="${view3d}">3D</button></div>` : ""}<button data-go="reference">${icon("Map", 16)}Modellschnitt</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>${flatFacts()}`;
-  const host = ui.querySelector(".turn-host");
+  const host = ui.querySelector(".solid-host");
   if (host)
     Promise.resolve(
       turntable(
@@ -735,18 +821,9 @@ document.onclick = (e) => {
     a = b?.dataset.go;
   if (e.target === dialog || a === "close") return dialog.close();
   if (!a) return;
-  if (a === "surroundings") {
-    $(".weather").open = true;
-    $(".weather summary").focus();
-    return;
-  }
-  if (a.startsWith("season-")) {
-    season = seasonFilm(a.slice(7));
-    header();
-    playSeason();
-    $(".weather summary").focus({ preventScroll: true });
-    return;
-  }
+  if (a === "surroundings" || a === "outside") return outside();
+  if (a === "inside") return inside();
+  if (a.startsWith("inside-")) return inside(a.slice(7));
   if (a.startsWith("flat-")) {
     unit = Number(a.slice(5));
     return enterApartment();
@@ -985,6 +1062,7 @@ if (params.has("room") || params.has("plan")) {
       "finish",
     ].includes(start)
       ? start
-      : "full", // the film starts by itself on the houses
+      : "finish", // the site opens on the houses
   );
+  if (!start) outside();
 }

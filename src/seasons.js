@@ -141,13 +141,16 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
       if (selected && video.paused) video.controls = true;
     });
   }
-  let joining = false;
+  let joining = false,
+    // On the houses the seasons run as one endless exterior film.
+    looping = false;
+  const after = (i) => (looping ? (i + 1) % queue.length : i + 1);
   // While a season film plays, the next clip waits in the hidden element: the
   // flight to the next season, or the next film itself after a flight.
   function upcoming() {
     if (joining) return queue[index];
     const from = queue[index],
-      to = queue[index + 1];
+      to = queue[after(index)];
     if (!to) return null;
     return bridge(from, to) ? from + ">" + to : to;
   }
@@ -181,10 +184,10 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
       mark();
       return swap();
     }
-    if (index + 1 >= queue.length) return close();
+    if (after(index) >= queue.length) return close();
     const from = queue[index],
-      to = queue[index + 1];
-    index += 1;
+      to = queue[after(index)];
+    index = after(index);
     joining = !!bridge(from, to);
     load(spare, joining ? from + ">" + to : to, true);
     mark();
@@ -213,7 +216,7 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
         },
       );
   }
-  function start(key) {
+  function start(key, quiet = false) {
     const from = order.indexOf(key);
     queue = [...order.slice(from), ...order.slice(0, from)];
     bars.innerHTML = queue.map(() => "<i><b></b></i>").join("");
@@ -224,7 +227,7 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
     video.currentTime = 0;
     mark();
     screen.hidden = false;
-    if (!reduced()) {
+    if (!reduced() && !quiet) {
       screen.animate(
         [
           { transform: shrinkTo(selected), boxShadow: "0 0 0 #0000" },
@@ -239,7 +242,7 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
   }
   function finish(restore) {
     cancelAnimationFrame(frame);
-    joining = false;
+    joining = looping = false;
     for (const a of screen.getAnimations({ subtree: true })) a.cancel();
     closing = null;
     screen.hidden = true;
@@ -259,7 +262,7 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
   }
   function close(restore = true) {
     if (!selected) return;
-    if (!restore || reduced()) return finish(restore);
+    if (!restore || reduced() || looping) return finish(restore);
     if (closing) return;
     video.pause();
     spare.pause();
@@ -304,6 +307,11 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
   };
   return {
     close,
+    loop(key) {
+      if (selected) return;
+      looping = true;
+      start(key, true);
+    },
     toggle() {
       if (closing || !selected) return;
       if (video.paused) play();

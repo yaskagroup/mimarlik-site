@@ -610,6 +610,10 @@ export function overview(el, events) {
   return {
     tour,
     scrub,
+    // The houses open on the seasons as one running exterior film.
+    exterior() {
+      if (active) seasons.loop("spring");
+    },
     light(h, f) {
       for (const p of paths)
         p.path.classList.toggle("lit", p.index === h && p.floor === f);

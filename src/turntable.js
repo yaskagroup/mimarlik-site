@@ -20,7 +20,7 @@ export function turntable(host, model, unit, label) {
     );
   const count = set.flats.length;
   const src = (k) => `${set.path}${String(k).padStart(2, "0")}.webp?v=${set.v}`;
-  host.innerHTML = `<div class="turn" tabindex="0" role="img" aria-label="3D-Ansicht des Geschosses, zum Drehen ziehen"><img alt="" draggable="false" src="${src(0)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg><span class="turn-hint">Ziehen zum Drehen</span></div>`;
+  host.innerHTML = `<div class="solid-view" tabindex="0" role="img" aria-label="3D-Ansicht des Geschosses, zum Drehen ziehen"><img alt="" draggable="false" src="${src(0)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg><span class="solid-hint">Ziehen zum Drehen</span></div>`;
   const box = host.firstChild,
     img = box.querySelector("img"),
     svg = box.querySelector("svg");

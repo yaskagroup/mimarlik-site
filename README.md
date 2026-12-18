@@ -238,3 +238,7 @@ Sayfa açılınca proje filmi kendiliğinden oynar; film sonuna kadar oynayınca
 ## 3D kat görünümü
 
 `scripts/pano/turntable.py` bir katı Blender'da (Cycles) dollhouse olarak çevresinde döndürerek render eder ve her karede dairelerin plan sınırlarını ekran koordinatlarına izdüşürür (`flats.json`). `src/turntable.js` bu kareleri sürükleyerek döndürülen bir görünüm olarak Grundrisse'de "3D" seçeneğiyle gösterir; daireler tıklanabilir. Kareler `media/turn/<model>/` altına konduğunda `src/turntable.js` içindeki liste ile açılır.
+
+## Außen / Innen
+
+Site Häuser görünümünde açılır. "Außen" mevsim filmlerini (aradaki filme alınmış geçişlerle) sürekli dönen bir dış cephe filmi olarak oynatır; "Innen" her binadan bir daireyi dışarıdan tek çekimde girerek gösterir (`media/inside/`): Gartenhaus balkon kapısından (`media/masters/garden-flight.mp4`), Mittelhaus teras kapısından (proje filminin ilk 432 karesi), Straßenhaus çatı katı çatı bahçesinden pencereden (orijinal `joins/0` + `core` 0–336). Sağ üstteki mevsim menüsü kaldırıldı. Ekranlar arası her geçiş tarayıcı geçmişine eklenir; geri tuşu bir önceki ekrana döner.

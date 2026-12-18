@@ -646,7 +646,7 @@
 }
 #stage .room-switch [data-go="pano-view"][aria-pressed="true"] {
   color: white;
-  background: #16674b;
+  background: #171917;
 }
 
 /* A clear way into the 360° view, over the room film. */
@@ -662,7 +662,7 @@
   padding: 10px 16px 10px 12px;
   font: 600 14px/1 inherit;
   color: white;
-  background: #16674b;
+  background: #171917;
   border: 0;
   border-radius: 999px;
   box-shadow: 0 10px 30px -12px #0b120ecc;
@@ -675,7 +675,7 @@
   }
 }
 #stage .pano-cta:hover {
-  background: #11553d;
+  background: #3a3f3b;
 }
 #stage .pano-cta.active {
   color: #16241c;
@@ -702,7 +702,7 @@
   font-style: normal;
   letter-spacing: 0.02em;
   color: white;
-  background: #16674b;
+  background: #171917;
   border-radius: 999px;
   pointer-events: none;
 }
@@ -745,25 +745,25 @@
   padding: 11px 14px;
   font: 600 14px/1 inherit;
   color: white;
-  background: #16674b;
+  background: #171917;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
 }
 #stage .facts-enter:hover {
-  background: #11553d;
+  background: #3a3f3b;
 }
 #stage .cutaway.solid {
   display: grid;
   place-items: center;
 }
-#stage .turn-host {
+#stage .solid-host {
   width: 100%;
   height: 100%;
   display: grid;
   place-items: center;
 }
-#stage .turn {
+#stage .solid-view {
   position: relative;
   width: min(100%, calc((100svh - 260px) * 16 / 9));
   aspect-ratio: 16 / 9;
@@ -772,48 +772,48 @@
   outline: none;
   user-select: none;
 }
-#stage .turn.turning {
+#stage .solid-view.turning {
   cursor: grabbing;
 }
-#stage .turn img,
-#stage .turn svg {
+#stage .solid-view img,
+#stage .solid-view svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-#stage .turn img {
+#stage .solid-view img {
   object-fit: contain;
   pointer-events: none;
 }
-#stage .turn svg g {
+#stage .solid-view svg g {
   cursor: pointer;
 }
-#stage .turn svg polygon {
+#stage .solid-view svg polygon {
   fill: #ffffff;
   fill-opacity: 0;
-  stroke: #16674b;
+  stroke: #171917;
   stroke-opacity: 0;
   stroke-width: 0.25;
   vector-effect: non-scaling-stroke;
   transition: fill-opacity 0.2s, stroke-opacity 0.2s;
 }
-#stage .turn svg g.local polygon {
+#stage .solid-view svg g.local polygon {
   stroke-opacity: 0.9;
   stroke-width: 2;
-  fill: #16674b;
+  fill: #171917;
   fill-opacity: 0.12;
 }
-#stage .turn svg g:is(.lit, :focus-visible) polygon {
-  fill: #16674b;
+#stage .solid-view svg g:is(.lit, :focus-visible) polygon {
+  fill: #171917;
   fill-opacity: 0.22;
   stroke-opacity: 1;
   stroke-width: 2;
 }
-#stage .turn.turning svg {
+#stage .solid-view.turning svg {
   pointer-events: none;
 }
-#stage .turn-hint {
+#stage .solid-hint {
   position: absolute;
   left: 50%;
   bottom: 4%;
@@ -825,9 +825,9 @@
   background: #121714b3;
   border-radius: 999px;
   pointer-events: none;
-  animation: turn-hint 4s 1s forwards;
+  animation: solid-hint 4s 1s forwards;
 }
-@keyframes turn-hint {
+@keyframes solid-hint {
   80% {
     opacity: 1;
   }
@@ -853,7 +853,7 @@
 }
 #stage .plan-switch button[aria-pressed="true"] {
   color: white;
-  background: #16674b;
+  background: #171917;
 }
 
 /* Houses: the season previews stay with the film, not with the houses. */
@@ -918,8 +918,64 @@
 #stage.plan .cutaway g.local polygon {
   fill: transparent;
 }
-#stage .turn svg g.neighbor:not(.lit, :focus-visible) polygon {
+#stage .solid-view svg g.neighbor:not(.lit, :focus-visible) polygon {
   fill: #c9ccc8;
   fill-opacity: 0.5;
   stroke-opacity: 0;
+}
+
+/* Houses: outside (seasons) or inside (one flat of each house). */
+.overview:not([data-phase="finish"]) :is(.view-switch, .inside-screen) {
+  display: none;
+}
+.overview .view-switch {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 8;
+  display: inline-flex;
+  padding: 3px;
+  background: #ffffffe6;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px -10px #0b120e66;
+}
+.overview .view-switch button,
+.overview .inside-tabs button {
+  padding: 8px 16px;
+  font: 600 13px/1 inherit;
+  color: #2d322e;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.overview .view-switch button[aria-pressed="true"],
+.overview .inside-tabs button[aria-pressed="true"] {
+  color: #fff;
+  background: #171917;
+}
+.overview .inside-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: #0f1210;
+}
+.overview .inside-screen[hidden] {
+  display: none;
+}
+.overview .inside-screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.overview .inside-tabs {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  translate: -50% 0;
+  display: inline-flex;
+  padding: 3px;
+  background: #ffffffe6;
+  border-radius: 999px;
 }
