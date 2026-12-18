@@ -3,7 +3,7 @@ export const duration = 5430 / 60;
 export const join = 2370 / 60;
 export const interiors = join + 600 / 60;
 export const closing = 4200 / 60;
-export const mainFrames = 1273;
+export const mainFrames = 1305;
 export const mainDuration = (mainFrames - 1) / 24;
 export function streamAt(time, sign, end = duration) {
   return { offset: 0, end, reverse: sign < 0 };

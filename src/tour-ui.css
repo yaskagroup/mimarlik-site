@@ -501,3 +501,91 @@
     display: none;
   }
 }
+
+/* Back step and trail in the floor and room bar */
+#stage .filters .crumb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+  padding: 6px 12px 6px 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink-studio, #1b1d1a);
+  background: #f1f2ef;
+  border: 1px solid #dfe2dd;
+  border-radius: 999px;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+#stage .filters .crumb-back:hover {
+  background: #e4e8e2;
+  transform: translateX(-2px);
+}
+#stage .filters .crumb {
+  padding: 0;
+  font-size: 13px;
+  color: #6c706b;
+  background: none;
+}
+#stage .filters .crumb:hover {
+  color: var(--ink-studio, #1b1d1a);
+}
+#stage .filters .crumb:after,
+#stage .filters .crumb-here:before {
+  content: "/";
+  margin: 0 10px;
+  color: #a4a7a2;
+  font-weight: 400;
+}
+#stage .filters .crumb-here {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-studio, #1b1d1a);
+  white-space: nowrap;
+}
+
+/* Flats of the chosen storey beside the plan */
+#stage .stack.flats {
+  gap: 8px;
+}
+#stage .stack.flats small {
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7b7f7a;
+}
+#stage .stack.flats button {
+  gap: 12px;
+  height: auto;
+  padding: 4px 0;
+  opacity: 0.62;
+}
+#stage .stack.flats button span {
+  width: 54px;
+  font-size: 12px;
+  font-weight: 700;
+}
+#stage .stack.flats button img {
+  max-width: min(9vw, 132px);
+  border-radius: 3px;
+}
+#stage .stack.flats button[aria-pressed="true"] {
+  opacity: 1;
+}
+#stage .stack.flats button[aria-pressed="true"] span {
+  color: #16674b;
+}
+#stage .stack.flats button[aria-pressed="true"] img {
+  outline: 2px solid #16674b;
+  outline-offset: 2px;
+  box-shadow: 0 0 14px #16674b55;
+}
+@media (max-width: 720px) {
+  #stage .filters .crumb,
+  #stage .filters .crumb-back span {
+    display: none;
+  }
+}

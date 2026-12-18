@@ -36,14 +36,14 @@ const mainStops = {
   full: 0,
   terrace: 0,
   entry: 44 / 24,
-  inside: 283 / 24,
-  rooms: 283 / 24,
-  kitchen: 473 / 24,
-  outlook: 655 / 24,
-  exit: 655 / 24,
-  floors: 853 / 24,
-  street: 973 / 24,
-  snow: 1080 / 24,
+  inside: 315 / 24,
+  rooms: 315 / 24,
+  kitchen: 505 / 24,
+  outlook: 687 / 24,
+  exit: 687 / 24,
+  floors: 885 / 24,
+  street: 1005 / 24,
+  snow: 1112 / 24,
   finish: mainDuration,
 };
 export function overview(el, events) {
@@ -154,8 +154,8 @@ export function overview(el, events) {
         (part.reverse ? "back" : "forward") +
         ".mp4?v=44"
       : part.reverse
-        ? "media/film-back.mp4?v=48"
-        : "media/film-forward.mp4?v=48";
+        ? "media/film-back.mp4?v=49"
+        : "media/film-forward.mp4?v=49";
     if (players.has(url)) return players.get(url);
     const video = document.createElement("video");
     const item = { video, part };

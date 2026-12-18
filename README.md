@@ -30,7 +30,7 @@ uv run --with numpy scripts/window_trim.py "$stage/media" "$stage/new/media"
 
 ### Ana tur
 
-53 saniyelik film yalnız Mittelhaus 2. OG'yi gezer. Açılış uçuşu doğrudan orta binanın penceresine yaklaşır (`?tour=entry`, 1,8 s). Salon `?tour=rooms`, mutfak `?tour=kitchen`, pencereden çıkış `?tour=exit`, sonbahar görünümü `?tour=street`, kışa yükseliş `?tour=snow` ile açılır. İlk dairedeki ziyaret ve sokak seviyesindeki geçiş çıkarıldı. Bu geçişte cephenin sağında duvar ve balkon beliriyordu. İki yeni Kling 3.0 Omni ilk/son kare çekimi `media/masters/single-visit` altındadır. İleri ve geri dosyalarda 1280 × 720 çözünürlükte 1273 kare vardır. `npm run test:story` iki yönü ve yedi bağlantı noktasını denetler.
+54 saniyelik film yalnız Mittelhaus 2. OG'yi gezer. Açılış uçuşu aynı ikindi ışığında orta binanın penceresine iner ve açık sürgüden salona girer (`?tour=entry`, 1,8 s). Pencere önündeki ara kare (`keyframe-window.webp`) açılışın ışığına göre yeniden ışıklandırıldı. İki binanın arasındaki korkuluklu geçidi gösteren eski yaklaşma kareleri kullanılmıyor. Salon `?tour=rooms`, mutfak `?tour=kitchen`, pencereden çıkış `?tour=exit`, sonbahar görünümü `?tour=street`, kışa yükseliş `?tour=snow` ile açılır. İlk dairedeki ziyaret ve sokak seviyesindeki geçiş çıkarıldı. Bu geçişte cephenin sağında duvar ve balkon beliriyordu. Üç Kling 3.0 Omni ilk/son kare çekimi (`approach`, `entry`, `winter`) `media/masters/single-visit` altındadır. Pencere bağlantıları 4 karelik geçişle birleşir. İleri ve geri dosyalarda 1280 × 720 çözünürlükte 1305 kare vardır. `npm run test:story` iki yönü ve sekiz bağlantı noktasını denetler.
 
 ```sh
 python3 scripts/single-visit.py .local-edits/ref6 /tmp/single-visit

@@ -1,8 +1,10 @@
 """Project film with a single apartment visit (Mittelhaus 2. OG).
 
-The opening flight now joins the Mittelhaus approach directly, and the autumn
-view rises to the winter arrival without the street-level passage. Both joins
-are Kling 3.0 Omni first/last-frame shots in media/masters/single-visit.
+The opening flight descends in the same late-afternoon light to the Mittelhaus
+window (approach.mp4) and glides through it into the living room (entry.mp4).
+The autumn view rises to the winter arrival without the street-level passage
+(winter.mp4). All three are Kling 3.0 Omni first/last-frame shots in
+media/masters/single-visit; keyframe-window.webp is the relit window keyframe.
 
     python3 scripts/single-visit.py REF OUT
 
@@ -22,8 +24,9 @@ masters = Path("media/masters/single-visit")
 # (file, first frame, end frame exclusive)
 parts = [
     (ref / "shot1.mp4", 0, 44),  # opening flight up to the approach key
-    (masters / "approach.mp4", 0, 120),  # ends on core frame 505
-    (ref / "core.mp4", 505, 1191),  # Mittelhaus approach, flat and exit
+    (masters / "approach.mp4", 0, 144),  # ends on the window keyframe
+    (masters / "entry.mp4", 0, 120),  # ends on core frame 609
+    (ref / "core.mp4", 609, 1191),  # Mittelhaus flat and exit
     (ref.parent / "v44/film-forward.mp4", 4389, 4395),  # three bridge frames
     (ref / "joins/1.mp4", 0, 120),  # window exit to the autumn view
     (ref / "shot2.mp4", 0, 107),  # autumn view
@@ -49,7 +52,18 @@ for i, (file, a, b) in enumerate(parts):
         f"scale=1280:720:flags=lanczos,setsar=1,format=yuv420p[v{i}]"
     )
     total += b - a
-ops.append("".join(f"[v{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=0,fps=24,split[f][r]")
+# The two new window shots meet their neighbours with a 4-frame blend, which
+# hides the few pixels the generated end frames differ from their keys.
+lengths = [3 if "v44" in str(f) else b - a for f, a, b in parts]
+groups = [(0, 2), (2, 3), (3, len(parts))]
+blend = 4
+for g, (a, b) in enumerate(groups):
+    ops.append("".join(f"[v{i}]" for i in range(a, b)) + f"concat=n={b - a}:v=1:a=0,fps=24,settb=1/24[g{g}]")
+size = sum(lengths[0:2])
+ops.append(f"[g0][g1]xfade=transition=fade:duration={blend / 24}:offset={(size - blend) / 24}[x1]")
+size += lengths[2] - blend
+ops.append(f"[x1][g2]xfade=transition=fade:duration={blend / 24}:offset={(size - blend) / 24},fps=24,split[f][r]")
+total -= 2 * blend
 ops.append("[r]reverse[b]")
 enc = ["-an", "-c:v", "libx264", "-crf", "16", "-preset", "slow", "-g", "12",
        "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
