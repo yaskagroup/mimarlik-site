@@ -30,7 +30,7 @@ uv run --with numpy scripts/window_trim.py "$stage/media" "$stage/new/media"
 
 ### Ana tur
 
-54 saniyelik film yalnız Mittelhaus 2. OG'yi gezer. Açılış uçuşu aynı ikindi ışığında orta binanın penceresine iner ve açık sürgüden salona girer (`?tour=entry`, 1,8 s). Pencere önündeki ara kare (`keyframe-window.webp`) açılışın ışığına göre yeniden ışıklandırıldı. İki binanın arasındaki korkuluklu geçidi gösteren eski yaklaşma kareleri kullanılmıyor. Salon `?tour=rooms`, mutfak `?tour=kitchen`, pencereden çıkış `?tour=exit`, sonbahar görünümü `?tour=street`, kışa yükseliş `?tour=snow` ile açılır. İlk dairedeki ziyaret ve sokak seviyesindeki geçiş çıkarıldı. Bu geçişte cephenin sağında duvar ve balkon beliriyordu. Üç Kling 3.0 Omni ilk/son kare çekimi (`approach`, `entry`, `winter`) `media/masters/single-visit` altındadır. Pencere bağlantıları 4 karelik geçişle birleşir. İleri ve geri dosyalarda 1280 × 720 çözünürlükte 1305 kare vardır. `npm run test:story` iki yönü ve sekiz bağlantı noktasını denetler.
+51 saniyelik film yalnız Mittelhaus 2. OG'yi gezer. Açılış uçuşundan sonra tek bir Kling 3.0 Omni ilk/son kare çekimi (`media/masters/single-visit/bridge.mp4`) orijinal render'ın core 530. karesine, ön çatının ardındaki Mittelhaus çatı katına uçar. Son 50 kaynak karesi 2,3 kata kadar hızlanır, böylece orijinal çekimin hızına ulaşır. Oradan itibaren orijinal çekim değişmeden sürer: çatının üstünden gerçek sürme kapıya ve salona girer (`?tour=entry`). Cephe için üretilmiş bir ara kare kullanılmaz. Salon `?tour=rooms`, mutfak `?tour=kitchen`, pencereden çıkış `?tour=exit`, sonbahar görünümü `?tour=street`, kışa yükseliş `?tour=snow` ile açılır. Köprü orijinal çekime 4 karelik geçişle bağlanır. İleri ve geri dosyalarda 1280 × 720 çözünürlükte 1228 kare vardır. `npm run test:story` iki yönü, köprü geçişini ve altı bağlantı noktasını denetler.
 
 ```sh
 python3 scripts/single-visit.py .local-edits/ref6 /tmp/single-visit
@@ -218,3 +218,11 @@ src/plans.js bina, kat ve daire eşlemelerini içerir. src/sections.js mobilyal�
 - [throw_pillows_01](https://polyhaven.com/a/throw_pillows_01)
 - [vintage_electric_kettle](https://polyhaven.com/a/vintage_electric_kettle)
 - [white_plaster_02](https://polyhaven.com/a/white_plaster_02)
+
+## Mevsim geçişleri
+
+Mevsim önizlemesi bir film bitince sıradakine kaydırmadan geçer. Filmlerin binaya yakın buluştuğu üç çiftte (ilkbahar→yaz, sonbahar→kış, kış→akşam) bir Kling ilk/son kare uçuşu oynar (`media/seasons/<a>-<b>.mp4`). Önceki film, yeni klip oynamaya başlayana kadar son karesinde durur. Diğer iki çift ve elle seçilen mevsimler doğrudan kesilir.
+
+## Dachgeschoss
+
+Straßenhaus DG artık tek daire olarak listelenir: Dachterrasse, Wohnbereich, Küche, Bad, Schlafzimmer. Klipler eski ilk daire çekiminden kesildi (`media/source/rooms/31-*`). Grundriss `media/kat-29.jpg`, kuşbakışı tur `scripts/overhead_tour.py` ile üretildi (`tour-3-1.mp4`).

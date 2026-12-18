@@ -43,7 +43,6 @@ export function seasonRail() {
     </div>`;
 }
 
-
 const expandEase = "cubic-bezier(.16,1,.3,1)";
 const glide = "cubic-bezier(.65,0,.35,1)";
 const closeIcon = createElement(X, {
@@ -78,15 +77,25 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
     index = 0,
     frame = 0,
     closing = null;
-  const reduced = () =>
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const thumb = (key) => rail.querySelector(`[data-preview="${key}"]`);
 
+  // A filmed flight joins a season to the next one in rail order where the
+  // two films meet near the houses; the others cut.
+  const flights = new Set(["spring-summer", "autumn-winter", "winter-evening"]);
+  const bridge = (from, to) =>
+    flights.has(from + "-" + to) ? `media/seasons/${from}-${to}.mp4?v=1` : null;
   function load(target, key, eager = false) {
     if (target.dataset.key === key) return;
-    const film = seasonFilm(key);
     target.dataset.key = key;
     target.preload = eager ? "auto" : "none";
+    if (key.includes(">")) {
+      const [from, to] = key.split(">");
+      target.removeAttribute("poster");
+      target.src = bridge(from, to);
+      return;
+    }
+    const film = seasonFilm(key);
     target.poster = film.path + ".webp";
     target.src = film.path + ".mp4";
   }
@@ -120,7 +129,7 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
   }
   function tick() {
     cancelAnimationFrame(frame);
-    if (!selected) return;
+    if (!selected || joining) return;
     const bar = bars.children[index]?.firstChild;
     if (bar && video.duration)
       bar.style.transform = `scaleX(${video.currentTime / video.duration})`;
@@ -132,48 +141,62 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
       if (selected && video.paused) video.controls = true;
     });
   }
+  let joining = false;
+  // While a season film plays, the next clip waits in the hidden element: the
+  // flight to the next season, or the next film itself after a flight.
+  function upcoming() {
+    if (joining) return queue[index];
+    const from = queue[index],
+      to = queue[index + 1];
+    if (!to) return null;
+    return bridge(from, to) ? from + ">" + to : to;
+  }
   function preloadNext() {
-    const key = queue[index + 1];
-    if (key && !spare.classList.contains("leaving")) load(spare, key, true);
+    const key = upcoming();
+    // Never reload the element that is still on screen.
+    if (key && !spare.classList.contains("current")) load(spare, key, true);
   }
-  function next() {
-    if (index + 1 < queue.length) go(index + 1);
-    else close();
-  }
-  // The next film pushes the current one out to the left.
-  function go(i) {
-    for (const v of [video, spare]) {
-      v.getAnimations().forEach((a) => a.cancel());
-      v.classList.remove("leaving");
-    }
+  // The outgoing clip holds its last frame until the next one plays, so the
+  // hand-over between film and flight is invisible.
+  function swap() {
     const outgoing = video,
       incoming = spare;
-    index = i;
-    load(incoming, queue[i], true);
-    incoming.currentTime = 0;
-    outgoing.pause();
     [video, spare] = [incoming, outgoing];
-    incoming.classList.add("current");
-    outgoing.classList.remove("current");
-    mark();
+    if (incoming.currentTime) incoming.currentTime = 0;
+    const show = () => {
+      if (video !== incoming) return;
+      incoming.classList.add("current");
+      outgoing.classList.remove("current");
+      outgoing.pause();
+      preloadNext();
+    };
+    if (incoming.readyState >= 2 && !incoming.seeking) show();
+    else incoming.addEventListener("playing", show, { once: true });
     play();
-    if (reduced()) return;
-    outgoing.classList.add("leaving");
-    const timing = { duration: 1050, easing: glide };
-    incoming.animate(
-      [{ transform: "translateX(100%)" }, { transform: "none" }],
-      timing,
-    );
-    outgoing
-      .animate(
-        [{ transform: "none" }, { transform: "translateX(-32%) scale(.96)" }],
-        timing,
-      )
-      .finished.then(() => {
-        outgoing.classList.remove("leaving");
-        preloadNext();
-      })
-      .catch(() => {});
+  }
+  function next() {
+    if (joining) {
+      joining = false;
+      load(spare, queue[index], true);
+      mark();
+      return swap();
+    }
+    if (index + 1 >= queue.length) return close();
+    const from = queue[index],
+      to = queue[index + 1];
+    index += 1;
+    joining = !!bridge(from, to);
+    load(spare, joining ? from + ">" + to : to, true);
+    mark();
+    swap();
+  }
+  // Picking another season cuts straight to its film.
+  function go(i) {
+    index = i;
+    joining = false;
+    load(spare, queue[i], true);
+    swap();
+    mark();
   }
   function revealOverlay(delay) {
     for (const el of overlay)
@@ -182,7 +205,12 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
           { opacity: 0, transform: "translateY(-8px)" },
           { opacity: 1, transform: "none" },
         ],
-        { duration: 420, delay, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" },
+        {
+          duration: 420,
+          delay,
+          easing: "cubic-bezier(.2,.7,.2,1)",
+          fill: "backwards",
+        },
       );
   }
   function start(key) {
@@ -211,6 +239,7 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
   }
   function finish(restore) {
     cancelAnimationFrame(frame);
+    joining = false;
     for (const a of screen.getAnimations({ subtree: true })) a.cancel();
     closing = null;
     screen.hidden = true;

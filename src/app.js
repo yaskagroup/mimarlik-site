@@ -73,6 +73,7 @@ const labels = {
   bed3: "Zimmer 3",
   bath: "Bad",
   hall: "Diele",
+  terrace: "Dachterrasse",
 };
 let phase = "opening",
   progressBar,
@@ -198,17 +199,13 @@ function showApartments() {
   engine.light(house, floor);
   panel.innerHTML =
     `<div class="selected-level">${where}</div>` +
-    (plan() === 29
-      ? '<button data-go="visit-floor">Nur Außenansicht ' +
-        icon("ArrowUpRight", 15) +
-        "</button>"
-      : plans[plan()].units
-          .map(
-            (_, j) =>
-              `<button data-go="flat-${j + 1}" aria-label="${where} · Wohnung ${j + 1} · Raumtour" aria-pressed="${j + 1 === unit}">${thumbnail(plan(), j + 1, "living", floor)}<span>Whg. ${pad(j + 1)}</span>${icon("ArrowUpRight", 14)}</button>`,
-          )
-          .join("") +
-        `<button class="to-plan" data-go="plan" aria-label="Grundriss öffnen">${icon("Map", 16)}<span>Grundriss</span></button>`);
+    plans[plan()].units
+      .map(
+        (_, j) =>
+          `<button data-go="flat-${j + 1}" aria-label="${where} · Wohnung ${j + 1} · Raumtour" aria-pressed="${j + 1 === unit}">${thumbnail(plan(), j + 1, "living", floor)}<span>Whg. ${pad(j + 1)}</span>${icon("ArrowUpRight", 14)}</button>`,
+      )
+      .join("") +
+    `<button class="to-plan" data-go="plan" aria-label="Grundriss öffnen">${icon("Map", 16)}<span>Grundriss</span></button>`;
 }
 function enterApartment() {
   overhead = false;
@@ -339,9 +336,7 @@ function refreshToggle() {
   navState();
   const b = $('[data-go="auto"]');
   if (b)
-    b.innerHTML =
-      icon("Route", 15) +
-      (guided ? " Tour beenden" : plan() === 29 ? " Wiederholen" : " Raumtour");
+    b.innerHTML = icon("Route", 15) + (guided ? " Tour beenden" : " Raumtour");
 }
 function open(next, id = room, auto, start) {
   if (id === "floor") overhead = false;
@@ -388,7 +383,7 @@ function open(next, id = room, auto, start) {
               .href +
             '")'
         : 'url("' +
-            new URL("media/main-arrival.webp?v=49", document.baseURI).href +
+            new URL("media/main-arrival.webp?v=51", document.baseURI).href +
             '")',
     );
     stage.style.setProperty(
@@ -396,7 +391,7 @@ function open(next, id = room, auto, start) {
       winterTour()
         ? "var(--arrival)"
         : 'url("' +
-            new URL("media/main-start.webp?v=49", document.baseURI).href +
+            new URL("media/main-start.webp?v=51", document.baseURI).href +
             '")',
     );
     engine.show(mode, start, winterTour());
@@ -437,23 +432,15 @@ function floorMap() {
     )
     .join("");
   // The side list names the flats of the chosen storey; storeys are picked
-  // in the bar above. The roof storey has no flats, so it keeps the storeys.
-  const layers =
-    plan() === 29
-      ? storeys()
-          .map(
-            (_, i) =>
-              `<button data-go="pick-Etage-${i}" aria-label="${levels[i]}" aria-pressed="${i === floor}"><span>${["EG", "1. OG", "2. OG", "DG"][i]}</span><img alt="" src="media/rooms/${floorFilm(house, i)}.webp?v=38"></button>`,
-          )
-          .reverse()
-          .join("")
-      : plans[plan()].units
-          .map(
-            (_, j) =>
-              `<button data-go="pick-Wohnung-${j}" aria-label="Wohnung ${pad(j + 1)}" aria-pressed="${j + 1 === unit}"><span>Whg. ${pad(j + 1)}</span>${thumbnail(plan(), j + 1, "living", floor)}</button>`,
-          )
-          .join("");
-  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp?v=38" alt="Dachgeschoss">` : plate(plan(), "selected-floor", outline.under + surfaces + outline.over)}</div><div class="stack${plan() === 29 ? "" : " flats"}" role="group" aria-label="${plan() === 29 ? "Etagen" : "Wohnungen · " + levels[floor]}">${plan() === 29 ? "" : `<small>${levels[floor]} · ${plans[plan()].units.length} Wohnungen</small>`}${layers}</div>`;
+  // in the bar above.
+  const layers = plans[plan()].units
+    .map(
+      (_, j) =>
+        `<button data-go="pick-Wohnung-${j}" aria-label="Wohnung ${pad(j + 1)}" aria-pressed="${j + 1 === unit}"><span>Whg. ${pad(j + 1)}</span>${thumbnail(plan(), j + 1, "living", floor)}</button>`,
+    )
+    .join("");
+  const count = plans[plan()].units.length;
+  return `<div class="cutaway">${plate(plan(), "selected-floor", outline.under + surfaces + outline.over)}</div><div class="stack flats" role="group" aria-label="Wohnungen · ${levels[floor]}"><small>${levels[floor]} · ${count} ${count === 1 ? "Wohnung" : "Wohnungen"}</small>${layers}</div>`;
 }
 let shownFloor;
 function showFloor(filters, buttons) {
@@ -462,7 +449,7 @@ function showFloor(filters, buttons) {
   ui.innerHTML =
     filters +
     floorMap() +
-    `<div class="plan-caption"><div><small>${names[house]} · ${plan() === 29 ? "Kein Innenmodell verfügbar" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${plan() === 29 ? "" : `<button data-go="reference">${icon("Map", 16)}Modellschnitt</button>`}<button data-go="auto">${icon("Route", 16)} ${plan() === 29 ? "Etagenfilm" : "Raumtour"}</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
+    `<div class="plan-caption"><div><small>${names[house]} · ${unitCount(plan()) === 1 ? "1 Wohnung · Grundriss" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div><button data-go="reference">${icon("Map", 16)}Modellschnitt</button><button data-go="auto">${icon("Route", 16)} Raumtour</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
   // Changing storeys moves the plan like a stack, up or down.
   if (
     previous?.house === house &&
@@ -513,7 +500,6 @@ function showFloor(filters, buttons) {
 function locator() {
   const id = plan(),
     view = section(id);
-  if (id === 29) return "";
   const content = view.units
     .map((flat, j) =>
       Object.entries(flat)
@@ -574,15 +560,11 @@ function residence(originBox) {
     mode === "room"
       ? `<span class="crumb-here">${room === "floor" ? (season ? season.title : "Etagenfilm") : labels[room]}</span>`
       : "";
-  const filters = `<div class="filters glass"><button class="crumb-back" data-go="back" aria-label="${mode === "room" ? "Zurück zum Grundriss" : "Zurück zu den Häusern"}" title="${mode === "room" ? "Zurück zum Grundriss" : "Zurück zu den Häusern"}">${icon("ChevronLeft", 16)}<span>Zurück</span></button><button class="crumb" data-go="finish">Häuser</button>${select("Haus", names, house)}${select("Etage", levels.slice(0, storeys().length), floor)}${
-    plan() === 29
-      ? ""
-      : select(
-          "Wohnung",
-          meta.units.map((_, j) => "Whg. " + (j + 1)),
-          unit - 1,
-        )
-  }${here}</div>`;
+  const filters = `<div class="filters glass"><button class="crumb-back" data-go="back" aria-label="${mode === "room" ? "Zurück zum Grundriss" : "Zurück zu den Häusern"}" title="${mode === "room" ? "Zurück zum Grundriss" : "Zurück zu den Häusern"}">${icon("ChevronLeft", 16)}<span>Zurück</span></button><button class="crumb" data-go="finish">Häuser</button>${select("Haus", names, house)}${select("Etage", levels.slice(0, storeys().length), floor)}${select(
+    "Wohnung",
+    meta.units.map((_, j) => "Whg. " + (j + 1)),
+    unit - 1,
+  )}${here}</div>`;
   const outside = season;
   const floorTitle = outside ? outside.title : levels[floor];
   const buttons = list
@@ -679,7 +661,7 @@ document.onclick = (e) => {
         .catch(() => document.body.classList.toggle("focus"));
     return document.body.classList.toggle("focus");
   }
-  if (a === "reference" && plan() !== 29)
+  if (a === "reference")
     return popup(
       `<div class="references"><h2>${names[house]} · Typengrundriss</h2><img src="${modelURL(plan())}" alt="Modellschnitt aus iç.max"></div>`,
     );

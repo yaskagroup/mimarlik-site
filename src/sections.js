@@ -75,12 +75,23 @@ const units = [
       bed3: "282,121 379,100 393,157 292,181",
     },
   ],
+  // Straßenhaus Dachgeschoss, on the projection of media/kat-29.jpg.
+  [
+    {
+      terrace: "15,160 35,150 135,262 180,232 325,390 275,490",
+      living: "40,148 98,108 140,168 98,222",
+      kitchen: "112,102 128,92 160,160 145,172",
+      bath: "128,92 150,78 185,120 165,135",
+      bed: "148,65 192,30 240,88 200,128",
+    },
+  ],
 ];
-export const modelIndex = (id) => ({ 28: 0, 27: 1, 30: 2 })[id % 100];
+export const modelIndex = (id) => ({ 28: 0, 27: 1, 30: 2, 29: 3 })[id % 100];
 export function section(id) {
   return { units: units[modelIndex(id)] ?? [{}] };
 }
-export const modelURL = (id) => `media/source/house-${modelIndex(id)}.webp?v=48`;
+export const modelURL = (id) =>
+  `media/source/house-${modelIndex(id)}.webp?v=51`;
 export const modelMovie = (id, unit) =>
   `media/source/tour-${modelIndex(id)}-${unit}.mp4`;
 export const segment = 2;
@@ -139,7 +150,8 @@ export function plate(id, key, content = "", box = "0 0 500 500") {
 }
 export function thumbnail(id, unit, key, floor = 0) {
   const name = shotName(id, unit, key, floor);
-  return `<img alt="" src="media/source/previews/${name}.webp?v=${name === "12-living" ? 40 : 35}">`;
+  const v = name === "12-living" ? 40 : name.startsWith("3") ? 51 : 35;
+  return `<img alt="" src="media/source/previews/${name}.webp?v=${v}">`;
 }
 
 // Follow the exterior and party walls on the same 500-unit projection as the rooms.
@@ -160,13 +172,18 @@ const outlines = [
     "M46 166L174 164L183 206L196 271L205 320V408H190V441H110V407H46Z",
     "M235 125L387 89L461 419H359V410L205 408V320L194 270L247 258L246 192Z",
   ],
+  ["M13 165L192 21L267 83L248 121L227 125L202 167L179 229L327 392L275 479Z"],
 ];
 function corners(d) {
   const points = [];
   let x = 0,
     y = 0;
   for (const [, cmd, args] of d.matchAll(/([MLHVZ])([^MLHVZ]*)/g)) {
-    const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    const n = args
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map(Number);
     if (cmd === "H") x = n[0];
     else if (cmd === "V") y = n[0];
     else if (cmd !== "Z") [x, y] = n;
@@ -212,7 +229,10 @@ function labelPoint(d) {
               ((bx - ax) ** 2 + (by - ay) ** 2 || 1),
           ),
         );
-        near = Math.min(near, Math.hypot(gx - ax - t * (bx - ax), gy - ay - t * (by - ay)));
+        near = Math.min(
+          near,
+          Math.hypot(gx - ax - t * (bx - ax), gy - ay - t * (by - ay)),
+        );
       }
       if (near > score) [score, best] = [near, [gx, gy]];
     }

@@ -88,7 +88,7 @@ houses.forEach((h, i) =>
       assert.deepEqual(selection(i, j, unit), { house: i, floor: j, unit });
       const rooms = apartmentRooms(plan, unit);
       assert.deepEqual(itinerary(i, j, unit), ["floor", ...rooms]);
-      assert.equal(rooms.length === 0, plan === 29);
+      assert.ok(rooms.includes("living"));
       checked++;
     });
   }),
