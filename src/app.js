@@ -530,6 +530,7 @@ const insideFilms = [
   ["gartenhaus", "Gartenhaus"],
   ["mittelhaus", "Mittelhaus"],
   ["strassenhaus", "Straßenhaus"],
+  ["dachgeschoss", "Straßenhaus DG"],
 ];
 function viewSwitch() {
   const reel = $(".overview .reel");
@@ -565,8 +566,8 @@ function inside(key = "mittelhaus") {
   const screen = $(".inside-screen"),
     video = screen.querySelector("video");
   screen.hidden = false;
-  video.poster = `media/inside/${key}.webp?v=1`;
-  video.src = `media/inside/${key}.mp4?v=1`;
+  video.poster = `media/inside/${key}.webp?v=2`;
+  video.src = `media/inside/${key}.mp4?v=2`;
   video.play().catch(() => (video.controls = true));
   markView(true, key);
 }
