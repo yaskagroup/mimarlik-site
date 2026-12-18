@@ -4,7 +4,7 @@
 // Models whose storey has been rendered; their outlines come with the frames.
 const sets = {};
 // Frame set versions: bump a house when its storey is rendered again.
-const versions = { 0: 3, 1: 2, 2: 2 };
+const versions = { 0: 3, 1: 3, 2: 3 };
 for (const model of [0, 1, 2])
   sets[model] = { path: `media/turn/${model}/`, v: versions[model] };
 // The view keeps its angle while flats are picked and the plan redraws.
