@@ -30,7 +30,7 @@ uv run --with numpy scripts/window_trim.py "$stage/media" "$stage/new/media"
 
 ### Ana tur
 
-51 saniyelik film yalnız Mittelhaus 2. OG'yi gezer. Açılış uçuşundan sonra tek bir Kling 3.0 Omni ilk/son kare çekimi (`media/masters/single-visit/bridge.mp4`) orijinal render'ın core 530. karesine, ön çatının ardındaki Mittelhaus çatı katına uçar. Son 50 kaynak karesi 2,3 kata kadar hızlanır, böylece orijinal çekimin hızına ulaşır. Oradan itibaren orijinal çekim değişmeden sürer: çatının üstünden gerçek sürme kapıya ve salona girer (`?tour=entry`). Cephe için üretilmiş bir ara kare kullanılmaz. Salon `?tour=rooms`, mutfak `?tour=kitchen`, pencereden çıkış `?tour=exit`, sonbahar görünümü `?tour=street`, kışa yükseliş `?tour=snow` ile açılır. Köprü orijinal çekime 4 karelik geçişle bağlanır. İleri ve geri dosyalarda 1280 × 720 çözünürlükte 1228 kare vardır. `npm run test:story` iki yönü, köprü geçişini ve altı bağlantı noktasını denetler.
+51 saniyelik film yalnız Mittelhaus 2. OG'yi gezer. Açılış uçuşundan sonra tek bir Kling 3.0 Omni ilk/son kare çekimi orijinal render'ın core 530. karesine, ön çatının ardındaki Mittelhaus çatı katına uçar (`media/masters/single-visit/raw/bridge-kling.mp4`). `scripts/bridge_master.py` çekimin sonunu orijinal çekimin hızına getirir ve son karesini core 530 ile hizalar; ikisi geçişsiz, düz kesmeyle birleşir. Oradan orijinal çekim gerçek teras kapısından salona girer. Orijinal çekim kapının önünde durup yeniden kalktığı ve kare kare titrediği için `scripts/retime_entry.py` film karelerini 44–241 arasında, optik akışla tek ve yumuşak bir harekete yeniden zamanlar (kare sayısı ve duraklar değişmez). Tasarımda olmayan kapı, geçit ya da cephe üretilmez. Salon `?tour=rooms`, mutfak `?tour=kitchen`, pencereden çıkış `?tour=exit`, sonbahar görünümü `?tour=street`, kışa yükseliş `?tour=snow` ile açılır. İleri ve geri dosyalarda 1280 × 720 çözünürlükte 1231 kare vardır. `npm run test:story` iki yönü, girişin her karesini ve bağlantı noktalarını denetler.
 
 ```sh
 python3 scripts/single-visit.py .local-edits/ref6 /tmp/single-visit
@@ -226,3 +226,7 @@ Mevsim önizlemesi bir film bitince sıradakine kaydırmadan geçer. Filmlerin b
 ## Dachgeschoss
 
 Straßenhaus DG artık tek daire olarak listelenir: Dachterrasse, Wohnbereich, Küche, Bad, Schlafzimmer. Klipler eski ilk daire çekiminden kesildi (`media/source/rooms/31-*`). Grundriss `media/kat-29.jpg`, kuşbakışı tur `scripts/overhead_tour.py` ile üretildi (`tour-3-1.mp4`).
+
+## Grundrisse: önce daire
+
+Kuşbakışı planda tıklanan alanlar odalar değil dairelerdir. Bir daireye (ya da soldaki listede, alttaki şeritte veya plan etiketinde) tıklamak doğrudan o dairenin salonunu açar; odalar ancak daire açıldıktan sonra alttaki şeritten seçilir.

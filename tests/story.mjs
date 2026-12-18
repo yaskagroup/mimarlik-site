@@ -31,7 +31,7 @@ for (const url of [path, reverse]) {
       stream.r_frame_rate,
       Number(stream.nb_frames),
     ],
-    [1280, 720, "24/1", 1228],
+    [1280, 720, "24/1", 1231],
   );
   assert.equal(duration, (stream.nb_frames - 1) / 24);
   assert(
@@ -45,7 +45,7 @@ for (const url of [path, reverse]) {
       const part = streamAt(time, sign, duration);
       assert.equal(part.reverse, sign === -1);
       const local = localTime(time, part);
-      assert.equal(Math.round(local * 24), sign === 1 ? frame : 1227 - frame);
+      assert.equal(Math.round(local * 24), sign === 1 ? frame : 1230 - frame);
       assert(Math.abs(globalTime(local, part) - time) < 1e-9);
     }
   }
@@ -72,13 +72,13 @@ const decode = (url, n) =>
     ],
     { maxBuffer: 14000000 },
   );
-const frames = decode(path, 1228),
-  original = decode(reverse, 1228),
+const frames = decode(path, 1231),
+  original = decode(reverse, 1231),
   size = 64 * 36;
-assert.equal(frames.length, size * 1228);
-for (let f = 0; f < 1228; f++) {
+assert.equal(frames.length, size * 1231);
+for (let f = 0; f < 1231; f++) {
   let diff = 0;
-  const index = 1227 - f;
+  const index = 1230 - f;
   for (let i = 0; i < size; i++)
     diff += Math.abs(frames[f * size + i] - original[index * size + i]);
   assert(diff / size < 2, "Unexpected content at frame " + f);
@@ -92,18 +92,18 @@ function change(a, b) {
   return sum / size;
 }
 // Check both sides of every join: bridge, original approach, exit and winter rise.
-// The bridge hands over to the original approach at full flight speed, so
-// that join is judged against the motion of the frames around it.
-for (let f = 140; f < 156; f++) {
+// The retimed entry (scripts/retime_entry.py) is one eased move from the
+// opening flight into the living room: no step may jump past its neighbours.
+for (let f = 44; f < 241; f++) {
   const around = Math.max(change(f - 2, f - 1), change(f + 1, f + 2));
   assert(change(f, f + 1) < 1.6 * around + 2, "Jump at bridge frame " + f);
 }
-for (const f of [44, 805, 808, 928, 1035, 1179]) {
+for (const f of [44, 811, 931, 1038, 1182]) {
   console.log(f, change(f - 1, f), change(f, f + 1));
   assert(change(f - 1, f) < 12, "Jump entering shot " + f);
   assert(change(f, f + 1) < 12, "Jump leaving shot " + f);
 }
-for (let f = 0; f + 24 < 1228; f += 12) {
+for (let f = 0; f + 24 < 1231; f += 12) {
   assert(change(f, f + 24) > 1, "Static shot at frame " + f);
 }
-console.log("All 1228 frames match forward and back.");
+console.log("All 1231 frames match forward and back.");

@@ -3,9 +3,11 @@
 After the opening flight (shot1 0-44) one Kling 3.0 Omni first/last-frame
 shot (bridge.mp4 in media/masters/single-visit) flies from that real frame to
 core frame 530 of the original render: the Mittelhaus top storey seen across
-the roof in front. Its last 50 source frames speed up to 2.3x, so the flight
-reaches the pace of the original footage, then from there the original footage continues unchanged: it
-crosses the roof to the real sliding door and enters the living room. No
+the roof in front (scripts/bridge_master.py speeds its end up to the pace of
+the original footage and lines its last frame up with core frame 530, so the
+two meet with a plain cut). From there the original footage continues: it
+crosses the roof to the real sliding door and enters the living room.
+scripts/retime_entry.py then evens that move out into one eased glide. No
 generated keyframe stands in for the facade. The autumn view rises to the
 winter arrival without the street-level passage (winter.mp4).
 
@@ -28,7 +30,7 @@ masters = Path("media/masters/single-visit")
 parts = [
     (ref / "shot1.mp4", 0, 44),  # opening flight up to the approach key
     (masters / "bridge.mp4", 0, 104),  # ends on core frame 530
-    (ref / "core.mp4", 530, 1191),  # real approach, Mittelhaus flat and exit
+    (ref / "core.mp4", 531, 1191),  # real approach, Mittelhaus flat and exit
     (ref.parent / "v44/film-forward.mp4", 4389, 4395),  # three bridge frames
     (ref / "joins/1.mp4", 0, 120),  # window exit to the autumn view
     (ref / "shot2.mp4", 0, 107),  # autumn view
@@ -54,16 +56,8 @@ for i, (file, a, b) in enumerate(parts):
         f"scale=1280:720:flags=lanczos,setsar=1,format=yuv420p[v{i}]"
     )
     total += b - a
-# The bridge meets the original footage with a 4-frame blend, which hides
-# the few pixels its generated end frame differs from core frame 530.
-lengths = [3 if "v44" in str(f) else b - a for f, a, b in parts]
-groups = [(0, 2), (2, len(parts))]
-blend = 4
-for g, (a, b) in enumerate(groups):
-    ops.append("".join(f"[v{i}]" for i in range(a, b)) + f"concat=n={b - a}:v=1:a=0,fps=24,settb=1/24[g{g}]")
-size = sum(lengths[0:2])
-ops.append(f"[g0][g1]xfade=transition=fade:duration={blend / 24}:offset={(size - blend) / 24},fps=24,split[f][r]")
-total -= blend
+ops.append("".join(f"[v{i}]" for i in range(len(parts)))
+           + f"concat=n={len(parts)}:v=1:a=0,fps=24,settb=1/24,split[f][r]")
 ops.append("[r]reverse[b]")
 enc = ["-an", "-c:v", "libx264", "-crf", "16", "-preset", "slow", "-g", "12",
        "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",

@@ -6,6 +6,7 @@ import { floorFilm, itinerary, selection, wheelGesture } from "./navigation.js";
 import {
   floorOutline,
   unitCount,
+  unitPolygons,
   plate,
   section,
   camera,
@@ -424,13 +425,11 @@ document.onfullscreenchange = header;
 function floorMap() {
   const view = section(plan());
   const outline = floorOutline(plan(), unit) || { under: "", over: "" };
-  const zone = (id, points, n) =>
-    `<g class="${n === unit ? "local" : "neighbor"}" role="button" tabindex="0" data-go="visit-${id}" data-unit="${n}" aria-label="Whg. ${n} · ${labels[id]}"><polygon points="${points}"/></g>`;
-  const surfaces = view.units
-    .map((u, j) =>
-      Object.entries(u)
-        .map(([id, points]) => zone(id, points, j + 1))
-        .join(""),
+  // The bird's-eye plan picks whole flats; rooms follow once inside.
+  const surfaces = unitPolygons(plan())
+    .map(
+      (points, j) =>
+        `<g class="${j + 1 === unit ? "local" : "neighbor"}" role="button" tabindex="0" data-go="enter-${j + 1}" data-unit="${j + 1}" aria-label="Whg. ${pad(j + 1)} · ${apartmentRooms(plan(), j + 1).length} Räume"><polygon points="${points}"/></g>`,
     )
     .join("");
   // The side list names the flats of the chosen storey; storeys are picked
@@ -438,7 +437,7 @@ function floorMap() {
   const layers = plans[plan()].units
     .map(
       (_, j) =>
-        `<button data-go="pick-Wohnung-${j}" aria-label="Wohnung ${pad(j + 1)}" aria-pressed="${j + 1 === unit}"><span>Whg. ${pad(j + 1)}</span>${thumbnail(plan(), j + 1, "living", floor)}</button>`,
+        `<button data-go="enter-${j + 1}" aria-label="Wohnung ${pad(j + 1)} betreten" aria-pressed="${j + 1 === unit}"><span>Whg. ${pad(j + 1)}</span>${thumbnail(plan(), j + 1, "living", floor)}</button>`,
     )
     .join("");
   const count = plans[plan()].units.length;
@@ -473,9 +472,7 @@ function showFloor(filters, buttons) {
   const tag = $(".room-tag");
   const groups = [...ui.querySelectorAll(".cutaway g[data-unit]")];
   for (const g of groups) {
-    const b =
-      g.classList.contains("local") &&
-      ui.querySelector('.room-choice[data-go="' + g.dataset.go + '"]');
+    const b = ui.querySelector('.room-choice[data-go="' + g.dataset.go + '"]');
     function light() {
       if (g.classList.contains("lit")) return;
       g.classList.add("lit");
@@ -569,11 +566,19 @@ function residence(originBox) {
   )}${here}</div>`;
   const outside = season;
   const floorTitle = outside ? outside.title : levels[floor];
+  if (mode === "plan")
+    return showFloor(
+      filters,
+      meta.units
+        .map(
+          (_, j) =>
+            `<button class="room-choice" data-go="enter-${j + 1}">Whg. ${pad(j + 1)} · ${apartmentRooms(plan(), j + 1).length} Räume</button>`,
+        )
+        .join(""),
+    );
   const buttons = list
     .map((id, j) => {
       const title = id === "floor" && outside ? outside.title : labels[id];
-      if (mode === "plan")
-        return `<button class="room-choice" data-go="visit-${id}">${title}${take(id) ? "" : " · nur im Plan"}</button>`;
       const preview =
         id === "floor"
           ? `<img src="${take(id)}.webp?v=38" alt="">`
@@ -703,6 +708,13 @@ document.onclick = (e) => {
     view360 = false;
     overhead = a === "top-view";
     return open("room", room);
+  }
+  if (a.startsWith("enter-")) {
+    unit = Number(a.slice(6));
+    overhead = false;
+    view360 = false;
+    const inside = rooms();
+    return open("room", inside.includes("living") ? "living" : inside[0]);
   }
   if (a.startsWith("visit-")) {
     if (mode === "plan") overhead = false;
