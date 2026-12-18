@@ -218,8 +218,16 @@ let house = 0,
   room = "living";
 const winterTour = () => season?.key === "winter";
 // Katalog and Kontakt are pages over the stage, with their own history step.
-// Address the contact form writes to (opens the visitor's mail program).
-const CONTACT_EMAIL = "";
+// Contact details shown on the Kontakt page; the form writes to the e-mail
+// address (opening the visitor's mail program). Empty fields are left out.
+const CONTACT = {
+  company: "YASKA",
+  address: "",
+  phone: "",
+  email: "",
+  hours: "",
+};
+const CONTACT_EMAIL = CONTACT.email;
 document.body.insertAdjacentHTML(
   "beforeend",
   '<div id="page" role="region" hidden></div>',
@@ -261,48 +269,65 @@ function flatCrop(id, n) {
 }
 function catalogPage() {
   const entries = catalogEntries();
+  // Every flat counted on every storey it is built on.
+  const flatsBuilt = entries.reduce((n, e) => n + e.floors.length, 0);
+  const areas = entries.map((e) => flatArea(e.id, e.unit)).filter(Boolean);
+  const types = "ABCDEFGHIJ";
+  let t = 0;
   const sections = houses
     .map((h, hi) => {
-      const items = entries
-        .filter((e) => e.house === hi)
+      const mine = entries.filter((e) => e.house === hi);
+      const solid = hasTurntable(modelIndex(mine[0].id))
+        ? `<img src="media/turn/${modelIndex(mine[0].id)}/00.webp?v=3" alt="${h.name}, Geschoss als 3D-Modell">`
+        : plate(mine[0].id, "thumbnail");
+      const items = mine
         .map((e) => {
           const keys = apartmentRooms(e.id, e.unit);
+          const flat = dims[modelIndex(e.id)]?.[e.unit - 1] ?? {};
           const area = flatArea(e.id, e.unit);
           const beds = keys.filter((k) => /^bed/.test(k)).length;
           const baths = keys.filter((k) => /^bath/.test(k)).length;
-          const where = e.floors.map((f) => levels[f]).join(" · ");
+          const type = "Typ " + types[t++];
           const rooms = keys
-            .slice(0, 4)
-            .map(
-              (k) =>
-                `<figure>${thumbnail(e.id, e.unit, k, e.floors[0])}<figcaption>${labels[k]}</figcaption></figure>`,
-            )
+            .map((k) => {
+              const r = flat[k];
+              return `<li><span>${labels[k]}</span><span>${r ? (r.open ? "offen" : metres(r.area) + " m²") : "–"}</span></li>`;
+            })
             .join("");
           return `<div class="cat-item">
-            <div class="cat-plan">${flatCrop(e.id, e.unit)}</div>
+            <div class="cat-plan">${flatCrop(e.id, e.unit)}<span class="cat-type">${type}</span></div>
             <div class="cat-body">
-              <span class="kicker">${h.name} · ${where}</span>
-              <div class="ph3" role="heading" aria-level="3">Wohnung ${pad(e.unit)}</div>
-              <dl class="cat-figures">
-                <div><dt>Wohnfläche ca.</dt><dd>${area ? metres(area) + " m²" : "–"}</dd></div>
-                <div><dt>Räume</dt><dd>${keys.length}</dd></div>
-                <div><dt>Schlafzimmer</dt><dd>${beds || "–"}</dd></div>
-                <div><dt>Bad</dt><dd>${baths || "–"}</dd></div>
-              </dl>
-              <div class="cat-rooms">${rooms}</div>
+              <span class="kicker">${h.name} · Wohnung ${pad(e.unit)}</span>
+              <div class="ph3" role="heading" aria-level="3">${area ? metres(area) + " m²" : "Wohnung " + pad(e.unit)}</div>
+              <p class="cat-line">${keys.length} Räume · ${beds || "–"} Schlafzimmer · ${baths || "–"} ${baths > 1 ? "Bäder" : "Bad"}</p>
+              <ul class="cat-rooms-list">${rooms}</ul>
+              <div class="cat-floors">${e.floors.map((f) => `<span>${["EG", "1. OG", "2. OG", "DG"][f]}</span>`).join("")}</div>
               <div class="cat-actions">
-                <button data-go="cat-open-${hi}-${e.floors[0]}-${e.unit}">Wohnung ansehen ${icon("ArrowUpRight", 15)}</button>
-                <button class="ghost" data-go="cat-ask-${hi}-${e.floors[0]}-${e.unit}">Anfragen</button>
+                <button class="link" data-go="cat-open-${hi}-${e.floors[0]}-${e.unit}">Wohnung ansehen ${icon("ArrowUpRight", 15)}</button>
+                <button class="link" data-go="cat-ask-${hi}-${e.floors[0]}-${e.unit}">Anfragen ${icon("ArrowUpRight", 15)}</button>
               </div>
             </div>
           </div>`;
         })
         .join("");
-      return `<div class="cat-house"><div class="cat-house-head"><div class="ph2" role="heading" aria-level="2">${h.name}</div><p>${Object.keys(h.floors).length} Geschosse · ${entries.filter((e) => e.house === hi).length} Wohnungstypen</p></div>${items}</div>`;
+      return `<div class="cat-house">
+        <div class="cat-house-head">
+          <span class="cat-index">0${hi + 1}</span>
+          <div><div class="ph2" role="heading" aria-level="2">${h.name}</div><p>${Object.keys(h.floors).length} Geschosse · ${mine.length} Wohnungstypen · ${mine.reduce((n, e) => n + e.floors.length, 0)} Wohnungen</p></div>
+        </div>
+        <div class="cat-hero">${solid}</div>
+        <div class="cat-grid">${items}</div>
+      </div>`;
     })
     .join("");
   return `<div class="page-inner catalog">
-    <div class="page-head"><span class="kicker">Drei Häuser am Hang</span><div class="ph1" role="heading" aria-level="1">Katalog</div><p>Alle Wohnungstypen der drei Häuser mit Grundriss, Flächen und Räumen. Flächen aus dem 3D-Modell abgeleitet und gerundet; keine verbindlichen Planmaße.</p><button class="ghost" data-go="print">${icon("Map", 15)} Als PDF speichern</button></div>
+    <div class="page-head"><span class="kicker">Drei Häuser am Hang · Katalog</span><div class="ph1" role="heading" aria-level="1">Wohnen am Hang,<br>in drei Häusern.</div><p>Alle Wohnungstypen mit Grundriss, Wohnfläche und Räumen. Die Flächen sind aus dem 3D-Modell abgeleitet und gerundet; sie ersetzen keine verbindlichen Planmaße.</p><button class="ghost" data-go="print">PDF speichern</button></div>
+    <dl class="cat-facts">
+      <div><dt>Häuser</dt><dd>${houses.length}</dd></div>
+      <div><dt>Wohnungstypen</dt><dd>${entries.length}</dd></div>
+      <div><dt>Wohnungen</dt><dd>${flatsBuilt}</dd></div>
+      <div><dt>Wohnfläche ca.</dt><dd>${metres(Math.min(...areas))}–${metres(Math.max(...areas))} m²</dd></div>
+    </dl>
     ${sections}
   </div>`;
 }
@@ -315,6 +340,30 @@ function contactPage(about = "") {
     .join("");
   return `<div class="page-inner contact">
     <div class="page-head"><span class="kicker">Drei Häuser am Hang</span><div class="ph1" role="heading" aria-level="1">Kontakt</div><p>Sie interessieren sich für eine Wohnung? Schreiben Sie uns, wir melden uns zeitnah.</p></div>
+    <div class="contact-grid">
+    <div class="contact-details">
+      <div class="ph3" role="heading" aria-level="2">${CONTACT.company}</div>
+      ${
+        [
+          ["Adresse", CONTACT.address.replace(/\n/g, "<br>")],
+          [
+            "Telefon",
+            CONTACT.phone &&
+              `<a href="tel:${CONTACT.phone.replace(/[^+\d]/g, "")}">${CONTACT.phone}</a>`,
+          ],
+          [
+            "E-Mail",
+            CONTACT.email &&
+              `<a href="mailto:${CONTACT.email}">${CONTACT.email}</a>`,
+          ],
+          ["Sprechzeiten", CONTACT.hours],
+        ]
+          .filter(([, v]) => v)
+          .map(([k, v]) => `<dl><dt>${k}</dt><dd>${v}</dd></dl>`)
+          .join("") ||
+        '<p class="contact-missing">Adresse, Telefon und E-Mail folgen.</p>'
+      }
+    </div>
     <form class="contact-form" novalidate>
       <label><span>Name</span><input name="name" autocomplete="name" required></label>
       <label><span>E-Mail</span><input name="email" type="email" autocomplete="email" required></label>
@@ -324,6 +373,7 @@ function contactPage(about = "") {
       <label class="consent wide"><input type="checkbox" name="consent" required><span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung der Anfrage verwendet werden.</span></label>
       <div class="wide form-foot"><button type="submit">Anfrage senden ${icon("ArrowUpRight", 15)}</button><p class="form-note" role="status"></p></div>
     </form>
+    </div>
   </div>`;
 }
 function showPage(name, about) {

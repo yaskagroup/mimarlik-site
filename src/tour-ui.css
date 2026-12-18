@@ -1455,37 +1455,90 @@ body.with-card #stage {
 #page button.ghost:hover {
   background: #f3f4f1;
 }
-/* Catalogue */
+/* Catalogue: editorial, like an architect's brochure. */
+#page .catalog .ph1 {
+  font-size: clamp(44px, 5.6vw, 84px);
+  line-height: 1.02;
+}
+#page .cat-facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  border-bottom: 1px solid var(--line, #dedfdd);
+}
+#page .cat-facts div {
+  padding: 22px 0 24px;
+}
+#page .cat-facts div + div {
+  padding-left: 24px;
+  border-left: 1px solid var(--line, #dedfdd);
+}
+#page .cat-facts dt,
+#page .cat-rooms-list,
+#page .cat-floors span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a8e88;
+}
+#page .cat-facts dd {
+  margin: 8px 0 0;
+  font: 400 clamp(28px, 3vw, 44px) / 1 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.02em;
+}
 #page .cat-house {
-  padding-top: 44px;
+  padding-top: clamp(56px, 9vh, 110px);
 }
 #page .cat-house-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  padding-bottom: 14px;
+  gap: 24px;
+  padding-bottom: 18px;
   border-bottom: 1px solid #171917;
+}
+#page .cat-index {
+  font: 400 15px/1 Geist, sans-serif;
+  color: #8a8e88;
 }
 #page .ph2 {
   margin: 0;
-  font: 400 clamp(26px, 2.6vw, 36px) / 1 "Source Serif 4", Georgia, serif;
+  font: 400 clamp(34px, 3.6vw, 54px) / 1 "Source Serif 4", Georgia, serif;
   letter-spacing: -0.025em;
 }
 #page .cat-house-head p {
-  margin: 0;
+  margin: 8px 0 0;
   font-size: 13px;
-  color: #8a8e88;
+  color: #6d716b;
+}
+#page .cat-hero {
+  margin: 28px 0 8px;
+  aspect-ratio: 21 / 9;
+  overflow: hidden;
+  background: #f6f6f3;
+}
+#page .cat-hero :is(img, .plate) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#page .cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0 clamp(24px, 4vw, 56px);
 }
 #page .cat-item {
   display: grid;
-  grid-template-columns: minmax(220px, 34%) 1fr;
-  gap: clamp(18px, 3vw, 40px);
-  padding: 28px 0;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  padding: 36px 0;
   border-bottom: 1px solid var(--line, #dedfdd);
   break-inside: avoid;
 }
 #page .cat-plan {
-  aspect-ratio: 1;
+  position: relative;
+  aspect-ratio: 4 / 3;
   background: #f6f6f3;
   overflow: hidden;
 }
@@ -1501,69 +1554,105 @@ body.with-card #stage {
   stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
 }
+#page .cat-type {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 10px;
+  font: 600 11px/1 Geist, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: #fff;
+}
 #page .ph3 {
-  margin: 6px 0 18px;
-  font: 400 30px/1 "Source Serif 4", Georgia, serif;
+  margin: 6px 0 4px;
+  font: 400 34px/1 "Source Serif 4", Georgia, serif;
   letter-spacing: -0.025em;
 }
-#page .cat-figures {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin: 0;
-  border-top: 1px solid var(--line, #dedfdd);
-  border-bottom: 1px solid var(--line, #dedfdd);
+#page .cat-line {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #3a3f3b;
 }
-#page .cat-figures div {
-  padding: 12px 14px 12px 0;
+#page .cat-rooms-list {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 24px;
 }
-#page .cat-figures div + div {
-  padding-left: 14px;
-  border-left: 1px solid var(--line, #dedfdd);
+#page .cat-rooms-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid #f0f1ee;
+  break-inside: avoid;
 }
-#page .cat-figures dt {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #8a8e88;
+#page .cat-rooms-list li span:last-child {
+  color: #2b302c;
+  letter-spacing: 0.04em;
 }
-#page .cat-figures dd {
-  margin: 4px 0 0;
-  font: 400 24px/1.1 "Source Serif 4", Georgia, serif;
-  font-variant-numeric: tabular-nums;
+#page .cat-floors {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
 }
-#page .cat-rooms {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  margin: 18px 0;
-}
-#page .cat-rooms figure {
-  margin: 0;
-}
-#page .cat-rooms img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  background: #eef0ec;
-}
-#page .cat-rooms figcaption {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #5d625c;
+#page .cat-floors span {
+  padding: 5px 8px;
+  border: 1px solid var(--line, #dedfdd);
 }
 #page .cat-actions {
   display: flex;
-  gap: 10px;
+  gap: 22px;
+}
+#page button.link {
+  padding: 0 0 3px;
+  color: #171917;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #171917;
+  border-radius: 0;
+}
+#page button.link:hover {
+  background: none;
+  opacity: 0.65;
 }
 /* Contact */
+#page .contact-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 2fr;
+  gap: clamp(24px, 5vw, 72px);
+  margin-top: 36px;
+}
+#page .contact-details dl {
+  margin: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line, #dedfdd);
+}
+#page .contact-details dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a8e88;
+}
+#page .contact-details dd {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#page .contact-details a {
+  color: inherit;
+}
+#page .contact-missing {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: #8a8e88;
+}
 #page .contact-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px 24px;
-  max-width: 780px;
-  margin-top: 32px;
 }
 #page .contact-form label {
   display: grid;
@@ -1622,12 +1711,12 @@ body.with-card #stage {
   color: #5d625c;
 }
 @media (max-width: 760px) {
-  #page .cat-item,
+  #page .cat-grid,
+  #page .contact-grid,
   #page .contact-form {
     grid-template-columns: 1fr;
   }
-  #page .cat-figures,
-  #page .cat-rooms {
+  #page .cat-facts {
     grid-template-columns: repeat(2, 1fr);
   }
   #page .page-head {
@@ -1653,5 +1742,43 @@ body.with-card #stage {
   }
   #page .cat-item {
     page-break-inside: avoid;
+  }
+}
+
+/* Logo: a finer mark, a spaced wordmark and the project name beside it. */
+header .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  color: var(--ink-studio, #161816);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+header .logo .logo-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+header .logo:hover .logo-mark {
+  transform: translateY(-1px);
+}
+header .logo .logo-word {
+  font: 600 17px/1 Geist, sans-serif;
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+}
+header .logo .logo-sub {
+  padding-left: 12px;
+  font: 400 15px/1 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.01em;
+  color: #6d716b;
+  border-left: 1px solid var(--line, #dedfdd);
+}
+@media (max-width: 1100px) {
+  header .logo .logo-sub {
+    display: none;
   }
 }
