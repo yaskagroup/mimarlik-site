@@ -1,6 +1,6 @@
 import { seasonViewer } from "./seasons.js";
 import { manualSpeed, playbackSpeed, travelTarget } from "./motion.js";
-import { views } from "../data/floors.json";
+import { frames as outlines } from "../data/facade.json";
 import times from "../media/timing.json";
 import { houses, names } from "./plans";
 import {
@@ -60,8 +60,7 @@ export function overview(el, events) {
   let retry,
     reverseRequested = false;
   let active = false,
-    frame = -1,
-    chapter = -1,
+    still,
     drag = null,
     focus = null,
     auto = false;
@@ -137,16 +136,6 @@ export function overview(el, events) {
   function previewTime() {
     const t = preview.currentTime;
     return Math.min(t, Math.max(0, 28 / 24 - t));
-  }
-  function startPreview() {
-    if (reduced.matches || navigator.connection?.saveData) return;
-    idle = true;
-    const url = winter
-      ? "media/seasons/winter-opening.mp4?v=44"
-      : "media/main-opening.mp4?v=45";
-    if (preview.getAttribute("src") !== url) preview.src = url;
-    else preview.currentTime = 0;
-    idlePlayback();
   }
   function resumeFilm() {
     if (!idle || seasons.active) return;
@@ -420,7 +409,7 @@ export function overview(el, events) {
       path.onpointermove = (e) => {
         if (
           !active ||
-          chapter > 0 ||
+          !still ||
           drag ||
           e.buttons ||
           e.pointerType === "touch" ||
@@ -447,10 +436,10 @@ export function overview(el, events) {
         path.classList.remove("lit");
         if (focus !== path) return;
         tag.classList.remove("visible");
-        if (chapter === 0) events.hover(null);
+        if (still) events.hover(null);
       };
       path.onclick = () => {
-        if (active && !drag?.moved && chapter === 0) {
+        if (active && !drag?.moved && still) {
           focus = path;
           events.select({ index, floor });
         }
@@ -460,28 +449,25 @@ export function overview(el, events) {
   );
   function sync() {
     if (!active) return;
-    const camera = idle && !preview.hidden ? previewTime() : position;
-    const t =
-      position >= duration - 0.009
-        ? 0
-        : times[Math.min(times.length - 1, Math.round(camera * 60))] / 60;
-    const i = t < 1.06 ? 0 : 1;
-    if (chapter !== i) {
-      chapter = i;
-      wrap.classList.toggle("guided", i !== 0);
+    // Storey outlines are traced on the opening and arrival frames of the
+    // project film, so floors can be picked while the camera rests there.
+    const rest = winter
+      ? null
+      : position >= duration - 0.009
+        ? "end"
+        : position < 0.02 && !auto
+          ? "start"
+          : null;
+    if (still !== rest) {
+      still = rest;
+      wrap.classList.toggle("guided", !rest);
       svg.querySelector(".lit")?.classList.remove("lit");
       focus = null;
       tag.classList.remove("visible");
       events.hover(null);
-    }
-
-    if (i === 0) {
-      const index = Math.min(21, Math.round(t * 20));
-      if (frame !== index) {
+      if (rest)
         for (const { path, key, level } of paths)
-          path.setAttribute("d", views[index].p[key][level]);
-        frame = index;
-      }
+          path.setAttribute("d", outlines[rest][key][level] ?? "");
     }
     const phase =
       position >= duration - 0.009
@@ -646,7 +632,7 @@ export function overview(el, events) {
         preview.removeAttribute("src");
         preview.load();
       }
-      chapter = -1;
+      still = undefined;
       lastPhase = null;
       position = target = 0;
       tag.classList.remove("visible");
@@ -660,9 +646,9 @@ export function overview(el, events) {
       }
       const first = prepare(streamAt(0, 1, duration));
       if (!visible) present(first);
+      // The opening holds on the first frame until the visitor starts the film.
       seek(0, 1);
       sync();
-      startPreview();
     },
   };
 }

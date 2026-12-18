@@ -4,7 +4,8 @@ import { overview } from "./overview";
 import { apartmentRooms, roomPlayer, roomTake } from "./rooms";
 import { floorFilm, itinerary, selection, wheelGesture } from "./navigation.js";
 import {
-  apartmentOutline,
+  floorOutline,
+  unitCount,
   plate,
   section,
   camera,
@@ -76,8 +77,7 @@ let phase = "opening",
   playControl;
 function home() {
   ui.innerHTML = `<div class="shade"></div>
-    <div class="opening-title"><h1>Drei Häuser am Hang</h1>
-    <span id="hover">Scrollen zum Erkunden</span></div>
+    <div class="opening-title"><span id="hover">Scrollen zum Erkunden</span></div>
     <div class="film-dock">
       <button data-go="explore" aria-label="Film abspielen" title="Film abspielen">${icon("Play", 18)}</button>
       <button data-go="finish">Zu den Häusern ${icon("ArrowUpRight", 16)}</button><div class="film-track"><div></div><input type="range" min="0" max="10000" value="0" aria-label="Position im Rundgang"></div>
@@ -296,7 +296,6 @@ function startGuide() {
 }
 
 function navState() {
-  $("nav").hidden = mode === "home" && phase !== "finish";
   for (const b of document.querySelectorAll("nav button")) {
     const current =
       b.dataset.go ===
@@ -416,6 +415,7 @@ dialog.onclose = () => dialog.replaceChildren();
 document.onfullscreenchange = header;
 function floorMap() {
   const view = section(plan());
+  const outline = floorOutline(plan(), unit) || { under: "", over: "" };
   const zone = (id, points, n) =>
     `<g class="${n === unit ? "local" : "neighbor"}" role="button" tabindex="0" data-go="visit-${id}" data-unit="${n}" aria-label="Whg. ${n} · ${labels[id]}"><polygon points="${points}"/></g>`;
   const surfaces = view.units
@@ -432,15 +432,36 @@ function floorMap() {
     )
     .reverse()
     .join("");
-  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp?v=38" alt="Dachgeschoss">` : plate(plan(), "selected-floor", apartmentOutline(plan(), unit) + surfaces)}</div><div class="stack" role="group" aria-label="Etagen">${layers}</div>`;
+  return `<div class="cutaway">${plan() === 29 ? `<img class="roof" src="media/rooms/${floorFilm(house, floor)}.webp?v=38" alt="Dachgeschoss">` : plate(plan(), "selected-floor", outline.under + surfaces + outline.over)}</div><div class="stack" role="group" aria-label="Etagen">${layers}</div>`;
 }
+let shownFloor;
 function showFloor(filters, buttons) {
+  const previous = shownFloor;
+  shownFloor = { house, floor };
   ui.innerHTML =
     filters +
     floorMap() +
-    `<div class="plan-caption"><div><small>${names[house]} · ${plan() === 29 ? "Kein Innenmodell verfügbar" : "Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${plan() === 29 ? "" : `<button data-go="reference">${icon("Map", 16)}Modellschnitt</button>`}<button data-go="auto">${icon("Route", 16)} ${plan() === 29 ? "Etagenfilm" : "Raumtour"}</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
+    `<div class="plan-caption"><div><small>${names[house]} · ${plan() === 29 ? "Kein Innenmodell verfügbar" : unitCount(plan()) + " Wohnungen · Typengrundriss · Whg. " + pad(unit)}</small><h2>${levels[floor]}</h2></div>${plan() === 29 ? "" : `<button data-go="reference">${icon("Map", 16)}Modellschnitt</button>`}<button data-go="auto">${icon("Route", 16)} ${plan() === 29 ? "Etagenfilm" : "Raumtour"}</button></div><div class="plan-rooms">${buttons}</div><div class="room-tag" hidden></div>`;
+  // Changing storeys moves the plan like a stack, up or down.
+  if (
+    previous?.house === house &&
+    previous.floor !== floor &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    const up = floor > previous.floor;
+    ui.querySelector(".cutaway .plate")?.animate(
+      [
+        {
+          transform: `translateY(${up ? -48 : 48}px) scale(.97)`,
+          opacity: 0,
+        },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 560, easing: "cubic-bezier(.2,.75,.2,1)" },
+    );
+  }
   const tag = $(".room-tag");
-  const groups = [...ui.querySelectorAll(".cutaway g")];
+  const groups = [...ui.querySelectorAll(".cutaway g[data-unit]")];
   for (const g of groups) {
     const b =
       g.classList.contains("local") &&

@@ -161,9 +161,86 @@ const outlines = [
     "M235 125L387 89L461 419H359V410L205 408V320L194 270L247 258L246 192Z",
   ],
 ];
-export function apartmentOutline(id, unit) {
-  const d = outlines[modelIndex(id)]?.[unit - 1];
+function corners(d) {
+  const points = [];
+  let x = 0,
+    y = 0;
+  for (const [, cmd, args] of d.matchAll(/([MLHVZ])([^MLHVZ]*)/g)) {
+    const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    if (cmd === "H") x = n[0];
+    else if (cmd === "V") y = n[0];
+    else if (cmd !== "Z") [x, y] = n;
+    if (cmd !== "Z") points.push([x, y]);
+  }
+  return points;
+}
+function inside([x, y], pts) {
+  let hit = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i],
+      [xj, yj] = pts[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
+      hit = !hit;
+  }
+  return hit;
+}
+// A label position well inside the flat, also for L-shaped outlines.
+function labelPoint(d) {
+  const pts = corners(d);
+  const xs = pts.map((p) => p[0]),
+    ys = pts.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [
+    Math.min(...xs),
+    Math.max(...xs),
+    Math.min(...ys),
+    Math.max(...ys),
+  ];
+  let best = [(x0 + x1) / 2, (y0 + y1) / 2],
+    score = -1;
+  for (let gx = x0; gx <= x1; gx += 4)
+    for (let gy = y0; gy <= y1; gy += 4) {
+      if (!inside([gx, gy], pts)) continue;
+      let near = Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        const [ax, ay] = pts[i],
+          [bx, by] = pts[(i + 1) % pts.length];
+        const t = Math.max(
+          0,
+          Math.min(
+            1,
+            ((gx - ax) * (bx - ax) + (gy - ay) * (by - ay)) /
+              ((bx - ax) ** 2 + (by - ay) ** 2 || 1),
+          ),
+        );
+        near = Math.min(near, Math.hypot(gx - ax - t * (bx - ax), gy - ay - t * (by - ay)));
+      }
+      if (near > score) [score, best] = [near, [gx, gy]];
+    }
+  return best;
+}
+export const unitCount = (id) => outlines[modelIndex(id)]?.length ?? 0;
+// Every flat of the storey is outlined and labelled. The chosen flat glows.
+export function floorOutline(id, unit) {
+  const flats = outlines[modelIndex(id)] ?? [];
+  const d = flats[unit - 1];
   if (!d) return "";
-  return `<path class="plan-veil" fill-rule="evenodd" d="M0 0H500V500H0Z ${d}"/>
-    <path class="unit-glow" d="${d}"/><path class="unit-edge" d="${d}"/>`;
+  const others = flats
+    .map((path, j) =>
+      j + 1 === unit
+        ? ""
+        : `<path class="unit-other" pathLength="1" style="--i:${j}" d="${path}"/>`,
+    )
+    .join("");
+  const labels = flats
+    .map((path, j) => {
+      const [x, y] = labelPoint(path);
+      const name = "Whg. " + String(j + 1).padStart(2, "0");
+      return `<g class="unit-label${j + 1 === unit ? " current" : ""}" style="--i:${j}" data-go="pick-Wohnung-${j}" role="button" tabindex="0" aria-label="${name}" transform="translate(${x} ${y})"><rect x="-24" y="-10" width="48" height="20" rx="10"/><text text-anchor="middle" dy="3.6">${name}</text></g>`;
+    })
+    .join("");
+  return {
+    under: `<path class="plan-veil" fill-rule="evenodd" d="M0 0H500V500H0Z ${d}"/>${others}
+    <path class="unit-glow" d="${d}"/><path class="unit-edge" pathLength="1" d="${d}"/>`,
+    over: `<g class="unit-labels">${labels}</g>`,
+  };
 }

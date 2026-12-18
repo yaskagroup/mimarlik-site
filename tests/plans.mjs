@@ -14,11 +14,13 @@ assert.deepEqual(
     [130, 30, 30, 29],
   ],
 );
-const { views } = JSON.parse(
-  readFileSync(new URL("../data/floors.json", import.meta.url), "utf8"),
+const { frames } = JSON.parse(
+  readFileSync(new URL("../data/facade.json", import.meta.url), "utf8"),
 );
 for (const { key, floors } of houses) {
-  assert.deepEqual(Object.keys(floors), Object.keys(views[0].p[key]));
+  for (const outline of Object.values(frames))
+    for (const level of Object.keys(floors))
+      assert.match(outline[key][level], /^M[\d .LMZ-]+Z$/, key + " " + level);
   for (const id of Object.values(floors))
     if (id !== null) assert.ok(plans[id]?.units.length);
 }

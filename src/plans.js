@@ -2,7 +2,7 @@
 // Coordinates are local estimates in metres. +x projects right, +z left.
 // Walls: axis, constant, from, to, then opening centres. [centre,width] is glazing.
 // Fixtures: x, z, quarter-turns clockwise. Optional last pair overrides the eye.
-// One entry per selectable storey, in the order used by data/floors.json.
+// One entry per selectable storey, in the order used by data/facade.json.
 // draft floors combine measured shell sections and inferred residential layouts.
 export const houses = [
   { key: "haus-a", name: "Gartenhaus", floors: { eg: 128, og1: 28, og2: 28 } },

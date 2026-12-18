@@ -74,7 +74,17 @@ PREVIEW_OUTPUT="$work/out" bash scripts/room-previews.sh "$work/out/12-living.mp
 
 Diğer seçeneklerde (`spring`, `summer`, `autumn`, `evening`) kısa çevre filminden sonra seçili dairenin gün ışığında çekilmiş oda videoları oynar. Eski `time=night` bağlantıları akşam filmine yönlendirir. Çevre ve komşu yapıların yerleşimi temsilidir.
 
-Ana filmle açılan sayfada sol alttan oynatmayı kontrol edin veya **Zu den Häusern** ile doğrudan seçime geçin. Küçük resimler kısa mevsim önizlemelerini açar. Kapatmak için aynı resme, × düğmesine veya Esc tuşuna basın.
+Ana filmle açılan sayfada üst menü hep görünür. Sol alttan oynatmayı kontrol edin veya **Zu den Häusern** ile doğrudan seçime geçin. Soldaki küçük resimler mevsim önizlemelerini açar. Önizleme küçük resimden büyüyerek açılır. Seçilen mevsimden başlayarak beş film sırayla oynar ve bir sonraki film öncekini sola iterek gelir. Son film bitince önizleme küçük resmine geri küçülür ve ana film kaldığı yerden devam eder. Kapatmak için aynı resme, × düğmesine veya Esc tuşuna basın.
+
+### Cephedeki kat seçimi
+
+Kat sınırları ana filmin ilk karesinde çizildi ve `data/facade.json` içinde tutulur. Her bina, köşelerinde kat çizgilerinin yüksekliğini veren bir köşe zinciri olarak tanımlanır. Öndeki bina ve çatılar arkadakini örter. Son kare için `scripts/facade-arrival.npy` dönüşümü kullanılır. Bu dönüşüm iki kareyi kenar görüntüsü üzerinden eşleştirir. Sınırlar yalnız film ilk karede veya sonda dururken görünür. Kış turunda kat seçimi alttaki listeden yapılır.
+
+```sh
+uv run --with shapely --with numpy python scripts/facade_floors.py end=scripts/facade-arrival.npy > data/facade.json
+```
+
+**Grundrisse** görünümünde katın bütün daireleri kesik çizgi ve etiketle gösterilir. Seçili daire parlak çerçeveyle vurgulanır. Etikete tıklayınca o daire seçilir. Kat değişince plan yukarı veya aşağı kayarak yenilenir.
 
 **Häuser** ekranında cepheden veya listeden seçilen kat doğrudan **Grundrisse** sekmesini açar. Yeşil çerçeve seçili daireyi tip plan üzerinde gösterir. Katlara özel ölçülü planlar mevcut değildir. Örneğin `?tour=finish&house=Mittelhaus&floor=2&unit=2&season=winter` seçimi geri yükler. Aynı adresi `tour=finish` olmadan açmak, kış ana turunu açar. Straßenhaus çatı katında yalnızca dış görünüm bulunur.
 
@@ -93,7 +103,7 @@ uv run --with opencv-python-headless scripts/room_finish.py "$base/source/rooms"
 bash scripts/room-previews.sh media/source/rooms/{01,02,03,11,12,13,14}-living*.mp4 media/source/rooms/11-dining-*.mp4
 ```
 
-Ana sayfa beklerken ilk 34 kare aralığını 6,4 saniyede ileri geri izler. İlk kaydırma o anki kamera konumunu devralır. Hareket azaltma veya veri tasarrufu etkinse döngü başlamaz. Ana film değiştiğinde `uv run --with opencv-python-headless --with scipy scripts/opening.py` ile açılışı yenileyin. `src/motion.js` ve `scripts/opening.py` aynı zaman eğrisini kullanır.
+Açılışta film ilk karede durur. Oynatma düğmesine basılınca veya kaydırılınca başlar.
 
 `media/source/rooms/` içindeki 49 çekim 1080p olarak sunulur. Gartenhaus’un 38 dosyasında kareler arası hareket ölçülerek zamanlama düzeltilir ve çift yönlü optik akış ile 24 fps kaynaklardan 60 fps çıktı alınır. Mittelhaus ve Straßenhaus 24 fps olarak korunur. 18 çekimde kat başına ayrı pencere görünümüyle toplam 85 dosya vardır. Zemin kat bahçeye, birinci kat dalların arasına, ikinci kat ağaç tepelerine ve uzak tepelere bakar. Bu görünümler HDR panoramadan üretilen temsili 1080p BT.709 SDR görüntülerdir. Her film bir kez oynar. Bir oda seçildiğinde tur oradan başlar ve son odada durur. Turdan çıkmak için “Tour beenden” seçilir. `&auto=0` veya hareket azaltma tercihinde otomatik ilerleme kapalıdır. Odalar arasında iki ayrı çekimin görüş açıları kamera dönüşüyle bağlanır. Banyo ve ek yatak odaları 3 saniye, Gartenhaus daire 3 yemek odası 5 saniye, diğer odalar 4 saniyedir. Kuşbakışı bölümler 2 saniyedir.
 

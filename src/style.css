@@ -882,18 +882,21 @@ canvas {
 }
 .reel path {
   cursor: pointer;
-  fill: #f1f8ff;
-  fill-opacity: 0.17;
-  stroke: white;
-  stroke-width: 1;
+  fill: #ffffff;
+  fill-opacity: 0.2;
+  stroke: #ffffff;
+  stroke-width: 1.6;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition:
+    opacity 0.28s ease,
+    fill-opacity 0.28s ease;
 }
 .facade path.lit {
   opacity: 1;
-  filter: drop-shadow(0 0 6px #fff9);
+  fill-opacity: 0.26;
+  filter: drop-shadow(0 0 4px #ffffffb3) drop-shadow(0 0 14px #ffffff66);
 }
 .level-tag {
   position: absolute;

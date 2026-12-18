@@ -87,35 +87,152 @@
   inset: 0;
   transform-origin: 0 0;
   z-index: 3;
+  overflow: hidden;
   background: #17231e;
   pointer-events: auto;
+  will-change: transform;
+}
+.season-films {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 #stage .season-screen video {
+  object-fit: cover;
+  visibility: hidden;
   pointer-events: auto;
+}
+#stage .season-screen video.current {
+  visibility: visible;
+  z-index: 2;
+  box-shadow: -40px 0 70px #0b120e66;
+}
+#stage .season-screen video.leaving {
+  visibility: visible;
+  z-index: 1;
+}
+.season-chrome {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 2.2vw, 26px) clamp(64px, 6vw, 84px) 46px
+    clamp(14px, 2.2vw, 26px);
+  color: white;
+  background: linear-gradient(#0b120e8c, #0b120e00);
+  pointer-events: none;
+}
+.season-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: clamp(14px, 1.35vw, 19px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 10px #0006;
+}
+.season-title small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+.season-bars {
+  display: flex;
+  gap: 6px;
+  max-width: 520px;
+}
+.season-bars i {
+  flex: 1;
+  height: 2px;
+  overflow: hidden;
+  background: #ffffff47;
+  border-radius: 2px;
+}
+.season-bars b {
+  display: block;
+  height: 100%;
+  background: white;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 #stage .close-season {
   position: absolute;
-  right: 14px;
-  top: 14px;
+  right: clamp(12px, 1.8vw, 22px);
+  top: clamp(12px, 1.8vw, 22px);
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #161816;
-  background: white;
   width: 38px;
   height: 38px;
+  padding: 0;
+  color: #161816;
+  background: #ffffffeb;
   border-radius: 50%;
-  font: 26px/1 Arial;
-  z-index: 1;
+  box-shadow: 0 4px 18px #0b120e40;
+  transition: transform 0.2s, background 0.2s;
+}
+#stage .close-season svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+#stage .close-season:hover {
+  background: white;
+  transform: scale(1.06);
 }
 .plan-veil,
 .unit-edge,
-.unit-glow {
+.unit-glow,
+.unit-other {
   pointer-events: none;
 }
 .plan-veil {
   fill: #fff;
-  fill-opacity: 0.63;
+  fill-opacity: 0.42;
+}
+.unit-other {
+  fill: none;
+  stroke: #16674b;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  stroke-opacity: 0.55;
+  stroke-dasharray: 0.012 0.008;
+}
+.unit-labels {
+  font:
+    650 9.5px/1 Manrope,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+.unit-label {
+  cursor: pointer;
+  outline: none;
+}
+.unit-label rect {
+  fill: #ffffffeb;
+  stroke: #16674b40;
+  stroke-width: 0.8;
+  transition: fill 0.2s;
+}
+.unit-label text {
+  fill: #24352c;
+  pointer-events: none;
+}
+.unit-label:is(:hover, :focus-visible) rect {
+  fill: #e5f3eb;
+  stroke: #16674b;
+}
+.unit-label.current rect {
+  fill: #16674b;
+  stroke: #16674b;
+}
+.unit-label.current text {
+  fill: white;
 }
 #stage .cutaway g.neighbor:not(.lit, :focus-visible) polygon {
   fill-opacity: 0;
@@ -147,6 +264,24 @@
 @media (prefers-reduced-motion: no-preference) {
   .unit-glow {
     animation: illuminate 0.85s ease-out;
+  }
+  .unit-edge {
+    stroke-dasharray: 1;
+    animation: trace 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+  .unit-label {
+    animation: label-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(0.25s + var(--i) * 70ms);
+  }
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes label-in {
+    from {
+      opacity: 0;
+    }
   }
   @keyframes illuminate {
     from {
