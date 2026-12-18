@@ -268,7 +268,9 @@ function flatCrop(id, n) {
     `${x0} ${y0} ${Math.max(...xs) - x0 + 8} ${Math.max(...ys) - y0 + 8}`,
   );
 }
-// The catalogue as a notebook: spreads of two pages (see src/book.js).
+// The catalogue as a notebook: a cloth cover, then spreads of two pages
+// (see src/book.js). Every page carries a running head and a folio; plan
+// pages carry a title block as on a drawing sheet.
 function catalogSpreads() {
   const entries = catalogEntries();
   const flatsBuilt = entries.reduce((n, e) => n + e.floors.length, 0);
@@ -286,101 +288,127 @@ function catalogSpreads() {
       baths: keys.filter((k) => /^bath/.test(k)).length,
     };
   });
+  const mark = `<svg class="pg-mark" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 35V14L21 4V40M10 39V18L21 12M28 37V10L40 17V32M34 34V14"/></svg>`;
   const film = (src, poster) =>
     `<video class="pg-film" src="${src}" poster="${poster}" muted loop playsinline autoplay preload="metadata"></video>`;
-  const folio = (n, label) =>
-    `<span class="pg-folio">${label}<b>${String(n).padStart(2, "0")}</b></span>`;
-  let n = 1;
+  let n = 0;
+  // Running head on top, folio at the outer foot of every page.
+  const sheet = (section, body, cls = "") => {
+    n += 1;
+    return `<div class="pg ${cls}"><div class="pg-run"><span>Drei Häuser am Hang</span><span>${section}</span></div>${body}<div class="pg-folio"><b>${String(n).padStart(2, "0")}</b><span>YASKA</span></div></div>`;
+  };
+  const bleed = (inner, caption = "") => {
+    n += 1;
+    return `<div class="pg pg-bleed">${inner}${caption ? `<span class="pg-caption">${caption}</span>` : ""}</div>`;
+  };
   const spreads = [];
+  // Closed book: the cloth cover alone.
   spreads.push([
-    `<div class="pg pg-bleed">${film("media/seasons/summer.mp4", "media/seasons/summer.webp")}</div>`,
-    `<div class="pg pg-cover">
-      <span class="kicker">YASKA · Katalog</span>
-      <div class="pg-title">Drei Häuser<br>am Hang</div>
-      <p class="pg-lead">${flatsBuilt} Wohnungen in drei Häusern. Grundrisse, Flächen und Räume aller Wohnungstypen.</p>
-      <dl class="pg-facts"><div><dt>Häuser</dt><dd>${houses.length}</dd></div><div><dt>Wohnungen</dt><dd>${flatsBuilt}</dd></div><div><dt>Typen</dt><dd>${types.length}</dd></div></dl>
-      <span class="pg-foot">Ausgabe ${new Date().getFullYear()}</span>
-    </div>`,
+    null,
+    `<div class="pg pg-cloth">${mark}<span class="pg-cloth-name">YASKA</span><div class="pg-cloth-title">Drei Häuser<br>am Hang</div><span class="pg-cloth-foot">Katalog der Wohnungen · ${new Date().getFullYear()}</span></div>`,
   ]);
   spreads.push([
-    `<div class="pg">
-      <span class="kicker">Das Projekt</span>
-      <div class="pg-h2">Wohnen am Hang</div>
-      <p class="pg-text">Drei Häuser stehen gestaffelt an einem Hang: das Gartenhaus oben am Waldrand, das Mittelhaus und das Straßenhaus zur Straße hin. Jedes Haus hat einen eigenen Wohnungstyp je Geschoss.</p>
+    bleed(
+      film("media/seasons/summer.mp4", "media/seasons/summer.webp"),
+      "Sommer am Hang",
+    ),
+    sheet(
+      "Titel",
+      `<div class="pg-mid"><span class="kicker">YASKA · Katalog</span><div class="pg-title">Drei Häuser<br>am Hang</div><p class="pg-lead">${flatsBuilt} Wohnungen in drei Häusern. Grundrisse, Flächen und Räume aller ${types.length} Wohnungstypen.</p></div>`,
+    ),
+  ]);
+  spreads.push([
+    sheet(
+      "Einführung",
+      `<span class="kicker">Das Projekt</span><div class="pg-h2">Wohnen am Hang</div>
+      <p class="pg-text pg-drop">Drei Häuser stehen gestaffelt an einem Hang: das Gartenhaus oben am Waldrand, das Mittelhaus in der Mitte und das Straßenhaus zur Straße hin. Jedes Haus hat seinen eigenen Typengrundriss, der sich über die Geschosse wiederholt.</p>
       <p class="pg-text">Die Wohnungen haben zwischen ${metres(Math.min(...areas))} und ${metres(Math.max(...areas))} m² Wohnfläche. Alle Flächen sind aus dem 3D-Modell abgeleitet und gerundet; sie ersetzen keine verbindlichen Planmaße.</p>
-      ${folio(n++, "Einführung")}
-    </div>`,
-    `<div class="pg">
-      <span class="kicker">Inhalt</span>
-      <table class="pg-index"><tbody>${types
+      <dl class="pg-facts"><div><dt>Häuser</dt><dd>${houses.length}</dd></div><div><dt>Wohnungen</dt><dd>${flatsBuilt}</dd></div><div><dt>Typen</dt><dd>${types.length}</dd></div></dl>`,
+    ),
+    sheet(
+      "Inhalt",
+      `<span class="kicker">Inhalt</span><div class="pg-h2">Wohnungstypen</div>
+      <ol class="pg-toc">${types
         .map(
           (t) =>
-            `<tr><td>Typ ${t.code}</td><td>${names[t.house]} · Whg. ${pad(t.unit)}</td><td>${t.keys.length} Räume</td><td class="num">${t.area ? metres(t.area) + " m²" : "–"}</td></tr>`,
+            `<li><span class="toc-code">${t.code}</span><span class="toc-name">${names[t.house]}<em>Wohnung ${pad(t.unit)} · ${t.keys.length} Räume</em></span><span class="toc-dots"></span><span class="toc-area">${t.area ? metres(t.area) + " m²" : "–"}</span></li>`,
         )
-        .join("")}</tbody></table>
-      ${folio(n++, "Inhalt")}
-    </div>`,
+        .join("")}</ol>`,
+    ),
   ]);
   houses.forEach((h, hi) => {
     const mine = types.filter((t) => t.house === hi);
     spreads.push([
-      `<div class="pg pg-bleed">${film(`media/inside/${films[hi]}.mp4?v=2`, `media/inside/${films[hi]}.webp?v=2`)}</div>`,
-      `<div class="pg pg-house">
-        <span class="pg-num">0${hi + 1}</span>
-        <div class="pg-h1">${h.name}</div>
+      bleed(
+        film(
+          `media/inside/${films[hi]}.mp4?v=2`,
+          `media/inside/${films[hi]}.webp?v=2`,
+        ),
+        `${h.name} · innen`,
+      ),
+      sheet(
+        h.name,
+        `<div class="pg-mid"><span class="pg-num">0${hi + 1}</span><div class="pg-h1">${h.name}</div>
         <p class="pg-text">${Object.keys(h.floors).length} Geschosse · ${mine.reduce((a, t) => a + t.floors.length, 0)} Wohnungen · ${mine.length} ${mine.length === 1 ? "Typ" : "Typen"}</p>
-        <ul class="pg-types">${mine.map((t) => `<li><span>Typ ${t.code} · Wohnung ${pad(t.unit)}</span><span>${t.area ? metres(t.area) + " m²" : "–"}</span></li>`).join("")}</ul>
-        ${folio(n++, h.name)}
-      </div>`,
+        <ul class="pg-types">${mine.map((t) => `<li><span>Typ ${t.code}</span><span>Wohnung ${pad(t.unit)}</span><span>${t.area ? metres(t.area) + " m²" : "–"}</span></li>`).join("")}</ul></div>`,
+        "pg-house",
+      ),
     ]);
     for (const t of mine) {
       const flat = dims[modelIndex(t.id)]?.[t.unit - 1] ?? {};
       const rooms = t.keys
         .map((k) => {
           const r = flat[k];
-          return `<tr><td>${labels[k]}</td><td class="num">${r ? (r.open ? "offen" : metres(r.area) + " m²") : "–"}</td></tr>`;
+          return `<li><span>${labels[k]}</span><span class="toc-dots"></span><span>${r ? (r.open ? "offen" : metres(r.area) + " m²") : "–"}</span></li>`;
         })
         .join("");
       const pics = ["living", "bed"]
         .filter((k) => t.keys.includes(k))
         .map(
-          (k) =>
-            `<figure>${thumbnail(t.id, t.unit, k, t.floors[0])}<figcaption>${labels[k]}</figcaption></figure>`,
+          (k, i) =>
+            `<figure>${thumbnail(t.id, t.unit, k, t.floors[0])}<figcaption><b>${i + 1}</b>${labels[k]}</figcaption></figure>`,
         )
         .join("");
+      const plate = n + 1;
       spreads.push([
-        `<div class="pg pg-plan">
-          <span class="kicker">Typ ${t.code} · Grundriss</span>
-          <div class="pg-sheet">${flatCrop(t.id, t.unit)}</div>
-          ${folio(n++, names[t.house])}
-        </div>`,
-        `<div class="pg">
-          <span class="kicker">${names[t.house]} · Wohnung ${pad(t.unit)}</span>
-          <div class="pg-h2">${t.area ? metres(t.area) + " m²" : "Typ " + t.code}</div>
-          <p class="pg-meta">${t.keys.length} Räume · ${t.beds || "–"} Schlafzimmer · ${t.baths || "–"} ${t.baths > 1 ? "Bäder" : "Bad"}<br>${t.floors.map((f) => short[f]).join(" · ")}</p>
-          <table class="pg-rooms"><tbody>${rooms}</tbody></table>
+        sheet(
+          `${h.name} · Typ ${t.code}`,
+          `<div class="pg-sheet">${flatCrop(t.id, t.unit)}</div>
+          <table class="pg-titleblock"><tbody>
+            <tr><th>Projekt</th><td>Drei Häuser am Hang</td><th>Typ</th><td>${t.code}</td></tr>
+            <tr><th>Haus</th><td>${h.name} · Wohnung ${pad(t.unit)}</td><th>Blatt</th><td>${String(plate).padStart(2, "0")}</td></tr>
+            <tr><th>Geschosse</th><td>${t.floors.map((f) => short[f]).join(", ")}</td><th>Maßstab</th><td>o. M.</td></tr>
+          </tbody></table>`,
+          "pg-plan",
+        ),
+        sheet(
+          `${h.name} · Typ ${t.code}`,
+          `<span class="kicker">Typ ${t.code} · ${h.name}</span>
+          <div class="pg-h2 pg-area">${t.area ? metres(t.area) + "<small> m²</small>" : "–"}</div>
+          <p class="pg-meta">${t.keys.length} Räume · ${t.beds || "–"} Schlafzimmer · ${t.baths || "–"} ${t.baths > 1 ? "Bäder" : "Bad"}</p>
+          <ul class="pg-rooms">${rooms}</ul>
           <div class="pg-pics">${pics}</div>
-          <div class="pg-actions"><button data-go="cat-open-${t.house}-${t.floors[0]}-${t.unit}">Ansehen</button><button class="ghost" data-go="cat-ask-${t.house}-${t.floors[0]}-${t.unit}">Anfragen</button></div>
-          ${folio(n++, "Typ " + t.code)}
-        </div>`,
+          <div class="pg-actions"><button data-go="cat-open-${t.house}-${t.floors[0]}-${t.unit}">Wohnung ansehen</button><button class="ghost" data-go="cat-ask-${t.house}-${t.floors[0]}-${t.unit}">Anfragen</button></div>`,
+        ),
       ]);
     }
   });
   spreads.push([
-    `<div class="pg pg-cover">
-      <span class="kicker">Kontakt</span>
-      <div class="pg-h1">Interesse an einer Wohnung?</div>
-      <p class="pg-text">Schreiben Sie uns, wir melden uns zeitnah.</p>
-      <div class="pg-actions"><button data-go="contact">Kontakt aufnehmen</button><button class="ghost" data-go="print">PDF speichern</button></div>
-      ${folio(n++, "Kontakt")}
-    </div>`,
-    `<div class="pg pg-bleed"><img src="media/main-arrival.webp?v=51" alt=""></div>`,
+    sheet(
+      "Kontakt",
+      `<div class="pg-mid"><span class="kicker">Kontakt</span><div class="pg-h1">Interesse an einer Wohnung?</div><p class="pg-text">Schreiben Sie uns, wir melden uns zeitnah.</p><div class="pg-actions"><button data-go="contact">Kontakt aufnehmen</button><button class="ghost" data-go="print">PDF speichern</button></div></div>`,
+    ),
+    bleed(
+      `<img src="media/main-arrival.webp?v=51" alt="">`,
+      "Die drei Häuser im Winter",
+    ),
   ]);
   return spreads;
 }
 function catalogPage() {
   return `<div class="catalog-book"></div><div class="catalog-print">${catalogSpreads()
     .flat()
+    .filter((p) => p !== null)
     .map((p) => `<div class="print-page">${p}</div>`)
     .join("")}</div>`;
 }
