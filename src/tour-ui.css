@@ -953,56 +953,270 @@
   border-radius: 999px;
 }
 
-/* The side panel: a card that slides in from the right while the page
-   (film, plan, house list) moves left to make room for it. */
+/* The side card: a floating panel that slides in from the right while the
+   page (film, plan, house list) moves left to make room for it. */
 :root {
-  --side: clamp(260px, 21vw, 320px);
-}
-body.with-card #stage {
-  right: var(--side);
+  --side: clamp(280px, 22vw, 340px);
+  --side-gap: 14px;
+  --card-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 #stage {
-  transition: right 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: right 0.5s var(--card-ease);
+}
+body.with-card #stage {
+  right: calc(var(--side) + var(--side-gap) * 2);
 }
 #side-card {
   position: fixed;
-  top: var(--bar);
-  right: 0;
-  bottom: 0;
+  top: calc(var(--bar) + var(--side-gap));
+  right: var(--side-gap);
+  bottom: var(--side-gap);
   z-index: 30;
   width: var(--side);
+  overflow: hidden;
+  color: var(--ink-studio, #161816);
   background: #fff;
-  border-left: 1px solid var(--line, #e3e5e1);
-  box-shadow: -18px 0 40px -30px #0b120e55;
+  border: 1px solid #e7e8e5;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px #0b120e0d,
+    0 24px 60px -24px #0b120e40;
 }
 #side-card[hidden] {
   display: none;
 }
-#side-card .room-facts {
-  position: relative;
-  inset: auto;
-  width: auto;
-  height: 100%;
-  translate: none;
-  display: flex;
-  flex-direction: column;
-  padding: clamp(18px, 2.4vh, 30px) clamp(18px, 1.8vw, 28px);
-  overflow-y: auto;
-  border: 0;
+#side-card:has(.arrive) {
+  animation: card-in 0.5s var(--card-ease) both;
 }
-#side-card .arrive {
-  animation: side-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
+#side-card.closing {
+  animation: card-out 0.26s cubic-bezier(0.4, 0, 1, 1) both;
 }
-@keyframes side-in {
+@keyframes card-in {
   from {
-    transform: translateX(100%);
+    transform: translateX(calc(100% + var(--side-gap)));
   }
 }
-#side-card .facts-total {
-  margin-top: 14px;
+@keyframes card-out {
+  to {
+    transform: translateX(calc(100% + var(--side-gap)));
+  }
 }
-#side-card .facts-enter {
-  margin-top: auto;
+#side-card .card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+/* Content rises in step after the card arrives, or when it changes. */
+#side-card :is(.arrive, .swap) > *,
+#side-card :is(.arrive, .swap) .card-list li {
+  animation: card-rise 0.45s var(--card-ease) both;
+}
+#side-card .arrive > * {
+  animation-delay: 0.12s;
+}
+#side-card .arrive .card-stat {
+  animation-delay: 0.17s;
+}
+#side-card :is(.arrive, .swap) .card-list li {
+  animation-delay: calc(0.2s + var(--i, 0) * 0.04s);
+}
+#side-card .swap > *,
+#side-card .swap .card-list li {
+  animation-duration: 0.32s;
+}
+#side-card .swap .card-list li {
+  animation-delay: calc(var(--i, 0) * 0.03s);
+}
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #side-card,
+  #side-card * {
+    animation: none !important;
+  }
+  #stage {
+    transition: none;
+  }
+}
+#side-card .card-head {
+  position: relative;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid #eeefec;
+}
+#side-card .card-head small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a8e88;
+}
+#side-card .card-head strong {
+  display: block;
+  margin-top: 6px;
+  font: 400 clamp(26px, 2vw, 30px) / 1.05 var(--serif, Georgia, serif);
+  letter-spacing: -0.02em;
+}
+#side-card .card-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #3a3f3b;
+  background: #f3f4f1;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+#side-card .card-close:hover {
+  background: #e7e9e5;
+  transform: rotate(90deg);
+}
+#side-card .card-plan {
+  margin: 16px 24px 0;
+  aspect-ratio: 4 / 3;
+  background: #f6f6f3;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#side-card .card-plan .plate {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#side-card .card-stat {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 24px 4px;
+  padding: 14px 16px;
+  background: #f6f6f3;
+  border-radius: 12px;
+}
+#side-card .card-stat span {
+  font-size: 12px;
+  color: #6d716b;
+}
+#side-card .card-stat em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-weight: 600;
+  color: #2b302c;
+}
+#side-card .card-stat b {
+  white-space: nowrap;
+  font: 500 28px/1 var(--serif, Georgia, serif);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+#side-card .card-stat b small {
+  font: 600 12px/1 inherit;
+  letter-spacing: 0;
+  color: #6d716b;
+}
+#side-card .card-list {
+  flex: 1;
+  margin: 8px 0 0;
+  padding: 0 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+#side-card .card-list button {
+  display: grid;
+  grid-template-columns: 1fr auto 14px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #f0f1ee;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+#side-card .card-list li:last-child button {
+  border-bottom-color: transparent;
+}
+#side-card .card-list button:hover {
+  background: #f6f6f3;
+}
+#side-card .card-list button svg {
+  color: #a2a69f;
+  transition: transform 0.2s, color 0.2s;
+}
+#side-card .card-list button:hover svg {
+  color: #2b302c;
+  transform: translateX(2px);
+}
+#side-card .card-name {
+  color: #3a3f3b;
+}
+#side-card .card-value {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#side-card .card-value em {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+  color: #8a8e88;
+}
+#side-card .card-foot {
+  padding: 14px 24px 20px;
+  border-top: 1px solid #eeefec;
+}
+#side-card .card-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 16px;
+  font: 600 14px/1 inherit;
+  color: #fff;
+  background: #171917;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+#side-card .card-go:hover {
+  background: #2d322e;
+}
+#side-card .card-go:active {
+  transform: scale(0.98);
+}
+#side-card .card-go svg {
+  transition: transform 0.2s;
+}
+#side-card .card-go:hover svg {
+  transform: translate(2px, -2px);
+}
+#side-card .card-foot p {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  text-align: center;
+  color: #a0a49e;
 }
 @media (max-width: 760px) {
   body.with-card #stage {
@@ -1010,12 +1224,21 @@ body.with-card #stage {
   }
   #side-card {
     top: auto;
-    left: 0;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
     width: auto;
-    height: 62svh;
-    border-left: 0;
-    border-top: 1px solid var(--line, #e3e5e1);
-    border-radius: 16px 16px 0 0;
+    height: 64svh;
+  }
+  @keyframes card-in {
+    from {
+      transform: translateY(105%);
+    }
+  }
+  @keyframes card-out {
+    to {
+      transform: translateY(105%);
+    }
   }
 }
 

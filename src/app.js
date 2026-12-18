@@ -123,15 +123,36 @@ document.body.insertAdjacentHTML(
   "beforeend",
   '<div id="side-card" role="complementary" aria-live="polite" hidden></div>',
 );
+let cardTimer;
 function sideCard(html = "") {
   const panel = $("#side-card");
-  const was = !panel.hidden;
+  const open = !panel.hidden && !panel.classList.contains("closing");
+  clearTimeout(cardTimer);
+  if (!html) {
+    if (!open) return;
+    // Slide out first, then give the page its width back.
+    panel.classList.add("closing");
+    cardTimer = setTimeout(() => {
+      panel.hidden = true;
+      panel.innerHTML = "";
+      panel.classList.remove("closing");
+      document.body.classList.remove("with-card");
+      dispatchEvent(new Event("resize"));
+    }, 260);
+    return;
+  }
+  panel.classList.remove("closing");
   panel.innerHTML = html;
-  panel.hidden = !html;
-  document.body.classList.toggle("with-card", !!html);
-  if (html && !was) panel.firstElementChild?.classList.add("arrive");
-  if (!!html !== was) dispatchEvent(new Event("resize"));
+  // A new card slides in; a card that changes while open only refreshes.
+  panel.firstElementChild?.classList.add(open ? "swap" : "arrive");
+  if (!open) {
+    panel.hidden = false;
+    document.body.classList.add("with-card");
+    dispatchEvent(new Event("resize"));
+  }
 }
+const cardRow = (go, name, value, note) =>
+  `<li><button data-go="${go}"><span class="card-name">${name}</span><span class="card-value">${value}${note ? `<em>${note}</em>` : ""}</span>${icon("ChevronRight", 14)}</button></li>`;
 let filmPlaying = false;
 function setPhase(next) {
   // When the film plays through to its end the visitor goes straight on to
@@ -313,19 +334,22 @@ function floorCard() {
   const rows = flats
     .map((_, j) => {
       const area = flatArea(id, j + 1);
-      return `<div><dt>Whg. ${pad(j + 1)}</dt><dd>${area ? metres(area) + " m²" : "–"}<small>${apartmentRooms(id, j + 1).length} Räume</small></dd></div>`;
+      return cardRow(
+        `pick-Wohnung-${j}`,
+        `Wohnung ${pad(j + 1)}`,
+        area ? metres(area) + " m²" : "–",
+        `${apartmentRooms(id, j + 1).length} Räume`,
+      ).replace("<li>", `<li style="--i:${j}">`);
     })
     .join("");
+  const total = flats.reduce((s, _, j) => s + flatArea(id, j + 1), 0);
   sideCard(
-    `<div class="floor-card room-facts" role="dialog" aria-label="${names[house]} · ${levels[floor]}">
-      <button class="floor-card-close" data-go="close-floor" aria-label="Schließen">${icon("X", 16)}</button>
-      <small>${names[house]}</small>
-      <strong>${levels[floor]}</strong>
-      <div class="floor-card-plan">${plate(id, "thumbnail")}</div>
-      <div class="facts-total"><span>${flats.length} ${flats.length === 1 ? "Wohnung" : "Wohnungen"}</span><b>${metres(flats.reduce((s, _, j) => s + flatArea(id, j + 1), 0))} m²</b></div>
-      <dl>${rows}</dl>
-      <button class="facts-enter" data-go="plan">Zu diesem Geschoss ${icon("ArrowUpRight", 15)}</button>
-      <p class="note">Flächen aus dem 3D-Modell abgeleitet, gerundet.</p>
+    `<div class="card" role="dialog" aria-label="${names[house]} · ${levels[floor]}">
+      <div class="card-head"><small>${names[house]}</small><strong>${levels[floor]}</strong><button class="card-close" data-go="close-floor" aria-label="Schließen">${icon("X", 16)}</button></div>
+      <div class="card-plan">${plate(id, "thumbnail")}</div>
+      <div class="card-stat"><span>Wohnfläche ca.<em>${flats.length} ${flats.length === 1 ? "Wohnung" : "Wohnungen"}</em></span><b>${metres(total)}<small> m²</small></b></div>
+      <ul class="card-list">${rows}</ul>
+      <div class="card-foot"><button class="card-go" data-go="plan">Zu diesem Geschoss ${icon("ArrowUpRight", 16)}</button><p>Flächen aus dem 3D-Modell abgeleitet, gerundet.</p></div>
     </div>`,
   );
   engine.light(house, floor);
@@ -530,7 +554,6 @@ const insideFilms = [
   ["gartenhaus", "Gartenhaus"],
   ["mittelhaus", "Mittelhaus"],
   ["strassenhaus", "Straßenhaus"],
-  ["dachgeschoss", "Straßenhaus DG"],
 ];
 function viewSwitch() {
   const reel = $(".overview .reel");
@@ -732,7 +755,8 @@ function flatFacts() {
   const keys = apartmentRooms(plan(), unit).filter((k) => flat[k]);
   const seen = new Set();
   let total = 0,
-    rows = "";
+    rows = "",
+    i = 0;
   for (const k of keys) {
     const r = flat[k];
     const key = r.open ? "open" : k;
@@ -740,15 +764,18 @@ function flatFacts() {
     seen.add(key);
     total += r.area;
     const name = r.open ? "Wohnen · Essen · Kochen" : labels[k];
-    rows += `<div><dt>${name}</dt><dd>${metres(r.area)} m²<small>${metres(r.w)} × ${metres(r.d)} m</small></dd></div>`;
+    rows += cardRow(
+      "visit-" + k,
+      name,
+      metres(r.area) + " m²",
+      `${metres(r.w)} × ${metres(r.d)} m`,
+    ).replace("<li>", `<li style="--i:${i++}">`);
   }
-  return `<div class="room-facts flat-facts" role="note" aria-label="Wohnungsmaße">
-    <small>Wohnung · ca.</small>
-    <strong>Whg. ${pad(unit)}</strong>
-    <div class="facts-total"><span>${levels[floor]} · ${apartmentRooms(plan(), unit).length} Räume</span><b>${metres(total)} m²</b></div>
-    <dl>${rows}</dl>
-    <button class="facts-enter" data-go="enter-${unit}">Wohnung betreten ${icon("ArrowUpRight", 15)}</button>
-    <p class="note">Aus dem 3D-Modell abgeleitet, gerundet. Keine verbindlichen Planmaße.</p>
+  return `<div class="card" role="region" aria-label="Whg. ${pad(unit)} · Maße">
+    <div class="card-head"><small>${names[house]} · ${levels[floor]}</small><strong>Wohnung ${pad(unit)}</strong></div>
+    <div class="card-stat"><span>Wohnfläche ca.<em>${apartmentRooms(plan(), unit).length} Räume</em></span><b>${metres(total)}<small> m²</small></b></div>
+    <ul class="card-list">${rows}</ul>
+    <div class="card-foot"><button class="card-go" data-go="enter-${unit}">Wohnung betreten ${icon("ArrowUpRight", 16)}</button><p>Aus dem 3D-Modell abgeleitet, gerundet. Keine verbindlichen Planmaße.</p></div>
   </div>`;
 }
 function residence(originBox) {
