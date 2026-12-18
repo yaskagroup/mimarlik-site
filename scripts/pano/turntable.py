@@ -5,7 +5,13 @@ from mathutils import Vector
 args = sys.argv[sys.argv.index("--") + 1:]
 width, frames = int(args[0]), int(args[1])
 HDR = "/Users/hacimertgokhan/.codex/visualizations/2026/12/16/01a27da7-9559-7801-862a-896f3b8f3a3d/ic-max/repaired/gamrig_8k.hdr"
-X, Y, W, FLOOR = 396, -450, 1110, 348.4252
+import os
+HOUSE = os.environ.get("HOUSE", "mittelhaus")
+X, Y, W, FLOOR = {
+    "mittelhaus": (396, -450, 1110, 348.4252),
+    "gartenhaus": (-602.0, -450.0, 1110.0, 348.4252),
+    "strassenhaus": (1355.7, -653.4, 848.5, 232.283),
+}[HOUSE]
 def model(px, py):
     return Vector((X + (px - 250) * W / 500, Y - (py - 250) * W / 500))
 # plan-unit position, plan-unit look-at target (Mittelhaus Whg. 02)
@@ -154,8 +160,12 @@ stage("materials done")
 cut = []
 # Keep only this house's storey: drop geometry whose centre lies outside the
 # flats' outline box on the plan (walls and railings of the neighbours).
-x0, y1 = model(74, -2)
-x1, y0 = model(416, 492)
+import json as _jj
+_fl = [p for poly in _jj.loads(open(sys.argv[sys.argv.index("--") + 4]).read()) for p in poly]
+PX0, PX1 = min(p[0] for p in _fl) - 8, max(p[0] for p in _fl) + 8
+PY0, PY1 = min(p[1] for p in _fl) - 8, max(p[1] for p in _fl) + 8
+x0, y1 = model(PX0, PY0)
+x1, y0 = model(PX1, PY1)
 for o in list(bpy.data.objects):
     if o.type != "MESH":
         continue
@@ -246,7 +256,7 @@ for poly in _json.loads(open(sys.argv[sys.argv.index("--") + 4]).read()):
     ob = bpy.data.objects.new("flat-floor", me)
     sc.collection.objects.link(ob)
 # A soft contact shadow under the floor slab.
-c0 = model(245, 245)
+c0 = model((PX0 + PX1) / 2, (PY0 + PY1) / 2)
 bpy.ops.mesh.primitive_plane_add(size=1, location=(c0.x, c0.y, FLOOR - 2))
 ground = bpy.context.object
 ground.scale = (4000, 4000, 1)
@@ -281,11 +291,11 @@ sc.render.resolution_x, sc.render.resolution_y = width, width * 9 // 16
 sc.render.image_settings.file_format = "PNG"
 sc.render.image_settings.color_mode = "RGBA"
 # Orbit around the middle of the floor (plan unit 250, 250 is the centre).
-c = model(245, 245)
+c = model((PX0 + PX1) / 2, (PY0 + PY1) / 2)
 target = Vector((c.x, c.y, FLOOR + 20))
 cam = bpy.data.objects.new("orbit", bpy.data.cameras.new("orbit"))
 cam.data.type = "ORTHO"
-cam.data.ortho_scale = W * 1.36
+cam.data.ortho_scale = max(PX1 - PX0, PY1 - PY0) * W / 500 * 1.3
 sc.collection.objects.link(cam)
 sc.camera = cam
 import json
