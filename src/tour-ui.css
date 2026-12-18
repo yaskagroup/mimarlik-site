@@ -447,7 +447,7 @@
 .room-facts strong {
   display: block;
   margin: 6px 0 18px;
-  font: 400 clamp(22px, 1.9vw, 28px) / 1.08 var(--serif, Geist, sans-serif);
+  font: 400 clamp(22px, 1.9vw, 28px) / 1.08 var(--serif, "Source Serif 4", serif);
   letter-spacing: -0.02em;
 }
 .room-facts dl {
@@ -1056,7 +1056,7 @@ body.with-card #stage {
 #side-card .card-head strong {
   display: block;
   margin-top: 6px;
-  font: 400 clamp(26px, 2vw, 30px) / 1.05 var(--serif, Geist, sans-serif);
+  font: 400 clamp(26px, 2vw, 30px) / 1.05 var(--serif, "Source Serif 4", serif);
   letter-spacing: -0.02em;
 }
 #side-card .card-close {
@@ -1114,7 +1114,7 @@ body.with-card #stage {
 }
 #side-card .card-stat b {
   white-space: nowrap;
-  font: 500 28px/1 var(--serif, Geist, sans-serif);
+  font: 500 28px/1 var(--serif, "Source Serif 4", serif);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -1330,7 +1330,7 @@ body.with-card #stage {
 }
 #side-card .card-figures dd {
   margin: 3px 0 0;
-  font: 500 22px/1.1 var(--serif, Geist, sans-serif);
+  font: 500 22px/1.1 var(--serif, "Source Serif 4", serif);
   font-variant-numeric: tabular-nums;
 }
 #side-card .card-list.rooms button {
@@ -1417,8 +1417,8 @@ body.with-card #stage {
 #page .ph1 {
   grid-column: 1;
   margin: 0;
-  font: 500 clamp(40px, 5vw, 72px) / 1 Geist, sans-serif;
-  letter-spacing: -0.04em;
+  font: 400 clamp(40px, 5vw, 72px) / 1 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.025em;
 }
 #page .page-head p {
   grid-column: 1;
@@ -1468,8 +1468,8 @@ body.with-card #stage {
 }
 #page .ph2 {
   margin: 0;
-  font: 500 clamp(26px, 2.6vw, 36px) / 1 Geist, sans-serif;
-  letter-spacing: -0.03em;
+  font: 400 clamp(26px, 2.6vw, 36px) / 1 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.025em;
 }
 #page .cat-house-head p {
   margin: 0;
@@ -1503,8 +1503,8 @@ body.with-card #stage {
 }
 #page .ph3 {
   margin: 6px 0 18px;
-  font: 500 30px/1 Geist, sans-serif;
-  letter-spacing: -0.03em;
+  font: 400 30px/1 "Source Serif 4", Georgia, serif;
+  letter-spacing: -0.025em;
 }
 #page .cat-figures {
   display: grid;
@@ -1529,7 +1529,7 @@ body.with-card #stage {
 }
 #page .cat-figures dd {
   margin: 4px 0 0;
-  font: 500 22px/1.1 Geist, sans-serif;
+  font: 400 24px/1.1 "Source Serif 4", Georgia, serif;
   font-variant-numeric: tabular-nums;
 }
 #page .cat-rooms {

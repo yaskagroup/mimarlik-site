@@ -9,7 +9,7 @@
     #e4e1d8 66%,
     #c6c1b6
   );
-  --serif: Geist, system-ui, sans-serif;
+  --serif: "Source Serif 4", Georgia, serif;
 }
 [hidden],
 header nav[hidden],

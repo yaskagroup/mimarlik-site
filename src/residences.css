@@ -431,9 +431,9 @@
 .plan-caption h2,
 .room-info h2 {
   font:
-    400 clamp(34px, 4.3vw, 72px)/1.04 Geist,
+    400 clamp(34px, 4.3vw, 72px)/1.04 "Source Serif 4",
     serif;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
 }
 .plan-caption button {
   font-size: 13px;
