@@ -1368,3 +1368,11 @@ body.with-card #stage {
   font-style: normal;
   color: #8a8e88;
 }
+
+/* The 3D storey gets the whole plan area: wider and taller than the flat plan. */
+#stage.plan .cutaway.solid {
+  inset: 9% 2% 15% 14%;
+}
+#stage .solid-view {
+  width: min(100%, calc((100svh - 220px) * 16 / 9));
+}

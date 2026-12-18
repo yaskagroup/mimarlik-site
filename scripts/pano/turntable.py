@@ -295,7 +295,7 @@ c = model((PX0 + PX1) / 2, (PY0 + PY1) / 2)
 target = Vector((c.x, c.y, FLOOR + 20))
 cam = bpy.data.objects.new("orbit", bpy.data.cameras.new("orbit"))
 cam.data.type = "ORTHO"
-cam.data.ortho_scale = max(PX1 - PX0, PY1 - PY0) * W / 500 * 1.3
+cam.data.ortho_scale = max(PX1 - PX0, PY1 - PY0) * W / 500 * 1.6
 sc.collection.objects.link(cam)
 sc.camera = cam
 import json

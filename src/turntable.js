@@ -3,7 +3,10 @@
 // outline projected into each frame, so flats stay clickable while it turns.
 // Models whose storey has been rendered; their outlines come with the frames.
 const sets = {};
-for (const model of [0, 1, 2]) sets[model] = { path: `media/turn/${model}/`, v: 2 };
+// Frame set versions: bump a house when its storey is rendered again.
+const versions = { 0: 3, 1: 2, 2: 2 };
+for (const model of [0, 1, 2])
+  sets[model] = { path: `media/turn/${model}/`, v: versions[model] };
 // The view keeps its angle while flats are picked and the plan redraws.
 const angle = {};
 export const hasTurntable = (model) => model in sets;
