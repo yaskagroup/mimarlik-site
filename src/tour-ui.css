@@ -964,23 +964,19 @@
   transition: right 0.5s var(--card-ease);
 }
 body.with-card #stage {
-  right: calc(var(--side) + var(--side-gap) * 2);
+  right: var(--side);
 }
 #side-card {
   position: fixed;
-  top: calc(var(--bar) + var(--side-gap));
-  right: var(--side-gap);
-  bottom: var(--side-gap);
+  top: var(--bar);
+  right: 0;
+  bottom: 0;
   z-index: 30;
   width: var(--side);
   overflow: hidden;
   color: var(--ink-studio, #161816);
   background: #fff;
-  border: 1px solid #e7e8e5;
-  border-radius: 18px;
-  box-shadow:
-    0 1px 2px #0b120e0d,
-    0 24px 60px -24px #0b120e40;
+  border-left: 1px solid var(--line, #dedfdd);
 }
 #side-card[hidden] {
   display: none;
@@ -993,12 +989,12 @@ body.with-card #stage {
 }
 @keyframes card-in {
   from {
-    transform: translateX(calc(100% + var(--side-gap)));
+    transform: translateX(100%);
   }
 }
 @keyframes card-out {
   to {
-    transform: translateX(calc(100% + var(--side-gap)));
+    transform: translateX(100%);
   }
 }
 #side-card .card {
@@ -1085,7 +1081,7 @@ body.with-card #stage {
   margin: 16px 24px 0;
   aspect-ratio: 4 / 3;
   background: #f6f6f3;
-  border-radius: 12px;
+  border-radius: 0;
   overflow: hidden;
 }
 #side-card .card-plan .plate {
@@ -1101,7 +1097,7 @@ body.with-card #stage {
   margin: 16px 24px 4px;
   padding: 14px 16px;
   background: #f6f6f3;
-  border-radius: 12px;
+  border-radius: 0;
 }
 #side-card .card-stat span {
   font-size: 12px;
@@ -1146,7 +1142,7 @@ body.with-card #stage {
   background: transparent;
   border: 0;
   border-bottom: 1px solid #f0f1ee;
-  border-radius: 10px;
+  border-radius: 0;
   cursor: pointer;
   transition: background 0.18s;
 }
@@ -1224,11 +1220,13 @@ body.with-card #stage {
   }
   #side-card {
     top: auto;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     width: auto;
     height: 64svh;
+    border-left: 0;
+    border-top: 1px solid var(--line, #dedfdd);
   }
   @keyframes card-in {
     from {
