@@ -69,6 +69,11 @@ M = {
     "metal": material("metal", (0.55, 0.53, 0.5), 0.35),
     "furniture": material("furniture", (0.70, 0.68, 0.64), 0.6),
 }
+import os as _os
+if _os.environ.get("PLAN"):
+    sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)) if "__file__" in dir() else ".")
+    import plancolour
+    plancolour.apply(M.values(), X, Y, W, _os.environ["PLAN"])
 order = list(M)
 for o in bpy.data.objects:
     if o.type != "MESH" or not o.data.polygons:

@@ -246,3 +246,7 @@ Site Häuser görünümünde açılır. "Außen" mevsim filmlerini (aradaki film
 ## Yazı tipi, Katalog ve Kontakt
 
 Sitenin her yerinde zeslee.com ile aynı yazı tipleri kullanılır: metinlerde **Geist**, başlık ve rakamlarda **Source Serif 4** (`@fontsource-variable/geist`, `@fontsource-variable/source-serif-4`, ikisi de SIL Open Font License). Navigasyonda iki sayfa var: **Katalog** (`?page=katalog`) her binanın daire tiplerini renkli plandan kırpılmış grundriss, alanlar, oda sayıları ve oda görselleriyle listeler; "Als PDF speichern" katalogu ayrı bir baskı düzeniyle yazdırır. **Kontakt** (`?page=kontakt`) bir iletişim formudur; katalogdaki "Anfragen" ilgilenilen daireyi seçili getirir. İletişim bilgileri (adres, telefon, e-posta, saatler) `src/app.js` içindeki `CONTACT` nesnesinden gelir; boş alanlar gösterilmez. Form, `CONTACT.email` adresine ziyaretçinin e-posta programıyla gönderir; adres girilene kadar form bunu belirtir. Katalog: proje rakamları, her ev için kat 3D görüntüsü ve "Typ A–J" diye adlandırılmış daire tipleri.
+
+## 360° bütün odalarda
+
+49 odanın tamamı 360° görünüme sahip. Mittelhaus Whg. 01–03 odaları önceden AI ile renklendirilmişti; geri kalanlar (Gartenhaus, Straßenhaus, Mittelhaus Whg. 04 ve Whg. 01 salonu) Blender'da iç.max modelinden render edilip renklerini modelle birebir hizalı renkli Grundriss'ten alır (`scripts/pano/plancolour.py`, `render_house_pano.py`, `houses.py`); AI ya da kredi kullanılmaz.
