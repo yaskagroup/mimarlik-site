@@ -14,6 +14,7 @@ import {
   modelIndex,
 } from "./sections";
 import dims from "../data/room-dims.json";
+import { panoramaViewer, panoramas } from "./pano.js";
 import "./style.css";
 import "./residences.css";
 import "./studio.css";
@@ -224,7 +225,8 @@ function selectLevel(index, level) {
   open("plan", "living");
 }
 let guided = false,
-  overhead = params.get("view") === "plan";
+  overhead = params.get("view") === "plan",
+  view360 = params.get("view") === "360";
 const take = (id) =>
   id === "floor"
     ? (season?.path ?? "media/rooms/" + floorFilm(house, floor))
@@ -253,6 +255,9 @@ const engine = overview($("#scene"), {
   },
 });
 const player = roomPlayer($("#scene"), step, onRoomEnd, showPlayback);
+const pano = panoramaViewer($("#scene"));
+const panoName = () => `${modelIndex(plan())}${unit}-${room}`;
+const hasPano = () => pano.supported && panoramas.has(panoName());
 function showPlayback(paused) {
   const button = $('[data-go="play-room"]');
   if (!button) return;
@@ -364,11 +369,15 @@ function open(next, id = room, auto, start) {
     else {
       query.set("room", room);
       if (overhead) query.set("view", "plan");
+      else if (view360 && hasPano()) query.set("view", "360");
       if (guided || !overhead) query.set("auto", guided ? "1" : "0");
     }
     history.replaceState(null, "", "?" + query);
   } else setFilmUrl();
-  if (mode !== "room") player.hide();
+  if (mode !== "room") {
+    player.hide();
+    pano.hide();
+  }
   if (mode === "home") {
     home();
     stage.style.setProperty(
@@ -592,7 +601,7 @@ function residence(originBox) {
   const switcher =
     room === "floor"
       ? `<div class="room-switch"><button data-go="play-room" disabled aria-label="Video laden">${icon("Play", 15)}</button></div>`
-      : `<div class="room-switch" role="group" aria-label="Raumansicht"><button data-go="top-view" aria-pressed="${overhead}">Draufsicht</button><button data-go="walk-view" aria-pressed="${!overhead}">3D-Video</button>${overhead ? "" : `<button data-go="play-room" disabled aria-label="Video laden">${icon("Play", 15)}</button>`}</div>`;
+      : `<div class="room-switch" role="group" aria-label="Raumansicht"><button data-go="top-view" aria-pressed="${overhead}">Draufsicht</button><button data-go="walk-view" aria-pressed="${!overhead && !(view360 && hasPano())}">3D-Video</button>${hasPano() ? `<button data-go="pano-view" aria-pressed="${view360}" title="360°-Ansicht: Ziehen zum Umsehen">360°</button>` : ""}${overhead || (view360 && hasPano()) ? "" : `<button data-go="play-room" disabled aria-label="Video laden">${icon("Play", 15)}</button>`}</div>`;
   ui.innerHTML =
     filters +
     `<div class="shade"></div>${locator()}${roomFacts()}<div class="room-footer"><div class="room-info"><div><small>${pad(i + 1)} / ${pad(list.length)} &nbsp; · &nbsp; ${room === "floor" ? (outside ? "Umgebung" : names[house]) : overhead ? "Modellschnitt" : "3D · Typengrundriss"}</small><h2>${room === "floor" ? floorTitle : labels[room]}</h2></div>${switcher}<button data-go="auto"></button>${btn("prev", "ChevronLeft", "Voriger Raum", "turn")}${btn("next", "ChevronRight", "Nächster Raum", "turn")}</div><div class="contact-sheet">${buttons}</div></div>`;
@@ -621,6 +630,14 @@ function residence(originBox) {
       guided && nextIndoor() ? take(nextIndoor()) : null,
     );
   else player.focus(plan(), unit, room, originBox, progress, overhead, floor);
+  // The 360° view sits over the room film and keeps it paused.
+  if (room !== "floor" && view360 && hasPano()) {
+    if (guided) stopGuide();
+    pano.show(panoName());
+    requestAnimationFrame(() =>
+      document.querySelectorAll(".room-film video").forEach((v) => v.pause()),
+    );
+  } else pano.hide();
 }
 document.onclick = (e) => {
   const b = e.target.closest("[data-go]"),
@@ -689,7 +706,13 @@ document.onclick = (e) => {
     if (!player.toggle()) open("room", room);
     return;
   }
+  if (a === "pano-view") {
+    view360 = true;
+    overhead = false;
+    return open("room", room, false);
+  }
   if (a === "top-view" || a === "walk-view") {
+    view360 = false;
     overhead = a === "top-view";
     return open("room", room);
   }

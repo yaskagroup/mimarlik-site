@@ -43,6 +43,14 @@ Kaynaklar yerel `.local-edits/ref6` klasöründedir (önceki 96 saniyelik kurgun
 
 Grundrisse ve Räume içindeki kuşbakışı planlar (`media/source/house-0..2.webp`) renklidir. Higgsfield Nano Banana 3 gri plan render'larını renklendirdi (`media/masters/plans`). `scripts/plan_colour.py` render'ı özgün gri plana hizalar ve yalnız rengini alır. Duvar, kapı ve mobilyaların yeri özgün plandan gelir. Özgün gri planlar 3f77dc7 sürümündedir.
 
+### 360° odalar
+
+Mittelhaus Whg. 02'nin salon, yemek, mutfak ve yatak odası 360° görünümle açılır (Räume → **360°**, ya da `&view=360`). Fare, parmak veya ok tuşlarıyla çevrilir; tekerlek ve iki parmak yakınlaştırır. Görüntüleyici `src/pano.js` içindeki küçük bir WebGL gölgelendiricidir.
+
+1. `iç.zip` içindeki `iç.max` dosyasını `interior.max` olarak açın ve Codex içe aktarıcısını (`io_scene_max`) yanına koyun. `blender -b -P scripts/pano/import_mittelhaus.py` Mittelhaus katını `mittelhaus.blend` olarak kaydeder.
+2. `blender -b mittelhaus.blend -P scripts/pano/render_pano.py -- 3072 96 12-living,12-dining,12-kitchen,12-bed` yüzeylere malzeme atar (meşe parke, sıva, perde, kumaş, doğrama) ve eşdikdörtgen panoramaları render eder. Kat dilimi tavanı içermediği için duvar üstüne bir tavan düzlemi eklenir.
+3. Higgsfield Nano Banana 3 her panoramayı oda filmlerinin renkleriyle renklendirir. `scripts/pano_colour.py` sonucu render'a hizalar ve `media/pano/*.webp` olarak 4096 × 2048 yazar. Renklendirme bir nesneyi değiştirirse `--blend` ile ışık render'dan alınır.
+
 ### Oda ölçüleri
 
 Oda filmlerinde sağ üstte yaklaşık oda ölçüleri gösterilir. Değerler `media/source/house-*.webp` kuşbakışı projeksiyonundaki duvarlardan `scripts/room_dims.py` ile ölçülür ve `data/room-dims.json` içinde tutulur. Ölçek yatak ve klozet gibi standart mobilyalardan tahmin edilmiştir. Kapı boşlukları kapatılarak oda alanı bulunur. Açık mutfaklı salonlar tek alan olarak gösterilir. İki daire elle düzeltildi. Değerler bağlayıcı plan ölçüsü değildir.

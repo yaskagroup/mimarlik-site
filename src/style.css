@@ -842,7 +842,7 @@ canvas {
   transition: width 0.35s;
 }
 .reel video,
-.reel svg {
+.reel svg.facade {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -880,7 +880,7 @@ canvas {
 .unmapped h2 {
   font-size: 36px;
 }
-.reel path {
+.reel .facade path {
   cursor: pointer;
   fill: #ffffff;
   fill-opacity: 0.2;
