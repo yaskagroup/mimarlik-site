@@ -2487,25 +2487,53 @@ header .menu-toggle {
     padding: 7px 12px;
     font-size: 12px;
   }
-  .overview .inside-screen:not([hidden]) ~ .view-switch {
-    bottom: auto;
-    top: 10px;
-  }
   .overview .inside-tabs {
     bottom: 10px;
   }
-  /* Houses: film at the top, the houses and flats right under it. */
+  /* Houses: a tall film at the top, cropped at the sides, so the screen
+     is filled; the houses and flats right under it. */
+  #stage.home[data-phase="finish"] {
+    --film-h: max(56.25vw, calc(100svh - var(--bar) - 280px));
+  }
   #stage[data-phase="finish"] .overview {
     top: var(--bar);
     bottom: auto;
-    height: calc(100vw * 0.5625 + 16px);
+    height: var(--film-h);
+    overflow: hidden;
+  }
+  #stage.home[data-phase="finish"] .overview .reel {
+    width: calc(var(--film-h) * 16 / 9);
+    max-width: none;
+    transition: none;
+  }
+  /* Controls on the film stay inside the visible part of the frame. */
+  #stage.home[data-phase="finish"] .reel .season-chrome {
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+  }
+  #stage.home[data-phase="finish"] .reel .close-season {
+    right: calc(50% - 50vw + 12px);
+  }
+  #stage.home[data-phase="finish"] .reel .inside-tabs {
+    left: 50%;
+    right: auto;
+    bottom: 12px;
+    max-width: calc(100vw - 24px);
+    transform: none;
+    translate: -50% 0;
+  }
+  #stage.home[data-phase="finish"]
+    .reel:has(.inside-screen:not([hidden]))
+    .view-switch {
+    top: 12px;
+    bottom: auto;
   }
   #stage[data-phase="finish"] .house-index {
-    top: calc(var(--bar) + 100vw * 0.5625 + 36px);
+    top: calc(var(--bar) + var(--film-h) + 20px);
     bottom: auto;
   }
   #stage[data-phase="finish"] .apartments {
-    top: calc(var(--bar) + 100vw * 0.5625 + 168px);
+    top: calc(var(--bar) + var(--film-h) + 152px);
     bottom: auto;
   }
   /* Rooms: the 360° choice lives in the view switch on phones. */
