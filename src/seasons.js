@@ -136,7 +136,7 @@ export function seasonViewer(reel, pauseTour, resumeTour, progress) {
     if (!video.paused) frame = requestAnimationFrame(tick);
   }
   function play() {
-    video.controls = reel.parentElement.dataset.phase === "finish";
+    video.controls = false;
     video.play().catch(() => {
       if (selected && video.paused) video.controls = true;
     });

@@ -130,6 +130,12 @@ document.body.insertAdjacentHTML(
   '<div id="side-card" role="complementary" aria-live="polite" hidden></div>',
 );
 let cardTimer;
+// On phones the side card is a bottom sheet; its head opens it fully.
+document.addEventListener("click", (e) => {
+  const head = e.target.closest("#side-card .card-head");
+  if (head && !e.target.closest("button"))
+    $("#side-card").classList.toggle("expanded");
+});
 function sideCard(html = "") {
   const panel = $("#side-card");
   const open = !panel.hidden && !panel.classList.contains("closing");
@@ -1186,7 +1192,7 @@ function flatFacts() {
       String(count(/^bed/)),
       count(/^bed/) === 1 ? "Schlafzimmer" : "Schlafzimmer",
     ],
-    [String(count(/^bath/)), count(/^bath/) === 1 ? "Bad" : "Bäder"],
+    [String(count(/^bath/) || "–"), count(/^bath/) > 1 ? "Bäder" : "Bad"],
   ];
   return `<div class="card flat-card" role="region" aria-label="Whg. ${pad(unit)} · Maße">
     <div class="card-head"><small>${names[house]} · ${levels[floor]}</small><strong>Wohnung ${pad(unit)}</strong></div>
@@ -1277,6 +1283,20 @@ function residence(originBox) {
     );
   } else pano.hide();
 }
+// Phone menu: the navigation opens as a sheet under the header.
+const menuButton = $(".menu-toggle");
+function setMenu(open) {
+  document.body.classList.toggle("menu-open", open);
+  menuButton?.setAttribute("aria-expanded", String(open));
+}
+if (menuButton)
+  menuButton.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMenu(!document.body.classList.contains("menu-open"));
+  });
+document.addEventListener("click", (e) => {
+  if (e.target.closest("nav button")) setMenu(false);
+});
 document.onclick = (e) => {
   const b = e.target.closest("[data-go]"),
     a = b?.dataset.go;
