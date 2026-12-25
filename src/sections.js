@@ -91,7 +91,7 @@ export function section(id) {
   return { units: units[modelIndex(id)] ?? [{}] };
 }
 export const modelURL = (id) =>
-  `media/source/house-${modelIndex(id)}.webp?v=51`;
+  `media/source/house-${modelIndex(id)}.webp?v=${modelIndex(id) === 2 ? 54 : 51}`;
 export const modelMovie = (id, unit) =>
   `media/source/tour-${modelIndex(id)}-${unit}.mp4`;
 export const segment = 2;
@@ -150,7 +150,7 @@ export function plate(id, key, content = "", box = "0 0 500 500") {
 }
 export function thumbnail(id, unit, key, floor = 0) {
   const name = shotName(id, unit, key, floor);
-  const v = name === "12-living" ? 40 : name.startsWith("3") ? 51 : 35;
+  const v = name === "12-living" ? 40 : ({ 2: 54, 3: 51 }[name[0]] ?? 35);
   return `<img alt="" src="media/source/previews/${name}.webp?v=${v}">`;
 }
 

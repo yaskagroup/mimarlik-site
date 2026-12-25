@@ -562,6 +562,7 @@ export function overview(el, events) {
     drag = null;
   };
   document.addEventListener("keydown", (e) => {
+    if (document.body.classList.contains("on-page")) return;
     if (seasons.active) {
       if (
         e.key === "Escape" &&

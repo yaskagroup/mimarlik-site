@@ -17,13 +17,19 @@ import {
 import dims from "../data/room-dims.json";
 import { panoramaViewer, panoramas } from "./pano.js";
 import { hasTurntable, turntable } from "./turntable.js";
-import { book } from "./book.js";
+
 import "./style.css";
 import "./residences.css";
 import "./studio.css";
 import "./daylight.css";
 import "./tour-ui.css";
+import "./collection.css";
+import "./folio.css";
+import { bookGallery } from "./book-gallery.js";
+import { book } from "./book.js";
 import {
+  Download,
+  Copy,
   Info,
   Maximize,
   Minimize,
@@ -49,6 +55,8 @@ const icons = {
   Minus,
   Scan,
   Rotate3d,
+  Download,
+  Copy,
   Info,
   Maximize,
   Minimize,
@@ -177,6 +185,12 @@ function setPhase(next) {
     }, 900);
   stage.dataset.phase = next;
   const done = next === "finish";
+  const foot = stage.querySelector(".site-foot");
+  if (done && !foot) stage.insertAdjacentHTML("beforeend", siteFoot());
+  if (!done) {
+    foot?.remove();
+    stage.scrollTop = 0;
+  }
   $(".opening-title").hidden = done;
   $(".apartments").hidden = !done;
   if (done) showApartments();
@@ -257,7 +271,7 @@ function catalogEntries() {
   });
   return list;
 }
-function flatCrop(id, n) {
+function flatCrop(id, n, prefix = "print") {
   const pts = (unitPolygons(id)[n - 1] ?? "")
     .split(" ")
     .filter(Boolean)
@@ -267,23 +281,16 @@ function flatCrop(id, n) {
     ys = pts.map((p) => p[1]);
   const x0 = Math.min(...xs) - 8,
     y0 = Math.min(...ys) - 8;
-  return plate(
-    id,
-    "flat-crop",
-    `<polygon class="crop-edge" points="${pts.map((p) => p.join(",")).join(" ")}"/>`,
-    `${x0} ${y0} ${Math.max(...xs) - x0 + 8} ${Math.max(...ys) - y0 + 8}`,
-  );
+  const clip = prefix + "-flat-" + id + "-" + n;
+  const points = pts.map((p) => p.join(",")).join(" ");
+  return `<svg class="plate" viewBox="${x0} ${y0} ${Math.max(...xs) - x0 + 8} ${Math.max(...ys) - y0 + 8}">
+  <defs><clipPath id="${clip}"><polygon points="${points}"/></clipPath></defs>
+  <image width="500" height="500" href="${modelURL(id)}" clip-path="url(#${clip})"/>
+  <polygon class="crop-edge" points="${points}"/></svg>`;
 }
-// The catalogue as a notebook: a cloth cover, then spreads of two pages
-// (see src/book.js). Every page carries a running head and a folio; plan
-// pages carry a title block as on a drawing sheet.
-function catalogSpreads() {
-  const entries = catalogEntries();
-  const flatsBuilt = entries.reduce((n, e) => n + e.floors.length, 0);
-  const areas = entries.map((e) => flatArea(e.id, e.unit)).filter(Boolean);
-  const short = ["EG", "1. OG", "2. OG", "DG"];
-  const films = ["gartenhaus", "mittelhaus", "strassenhaus"];
-  const types = entries.map((e, i) => {
+const short = ["EG", "1. OG", "2. OG", "DG"];
+function catalogueTypes() {
+  return catalogEntries().map((e, i) => {
     const keys = apartmentRooms(e.id, e.unit);
     return {
       ...e,
@@ -294,176 +301,133 @@ function catalogSpreads() {
       baths: keys.filter((k) => /^bath/.test(k)).length,
     };
   });
-  const mark = `<svg class="pg-mark" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 35V14L21 4V40M10 39V18L21 12M28 37V10L40 17V32M34 34V14"/></svg>`;
-  const film = (src, poster) =>
-    `<video class="pg-film" src="${src}" poster="${poster}" muted loop playsinline autoplay preload="metadata"></video>`;
-  let n = 0;
-  // Running head on top, folio at the outer foot of every page.
-  const sheet = (section, body, cls = "") => {
-    n += 1;
-    return `<div class="pg ${cls}"><div class="pg-run"><span>Drei Häuser am Hang</span><span>${section}</span></div>${body}<div class="pg-folio"><b>${String(n).padStart(2, "0")}</b><span>YASKA</span></div></div>`;
-  };
-  const bleed = (inner, caption = "") => {
-    n += 1;
-    return `<div class="pg pg-bleed">${inner}${caption ? `<span class="pg-caption">${caption}</span>` : ""}</div>`;
-  };
-  const spreads = [];
-  // Closed book: the cloth cover alone.
-  spreads.push([
-    null,
-    `<div class="pg pg-cloth">${mark}<span class="pg-cloth-name">YASKA</span><div class="pg-cloth-title">Drei Häuser<br>am Hang</div><span class="pg-cloth-foot">Katalog der Wohnungen · ${new Date().getFullYear()}</span></div>`,
-  ]);
-  spreads.push([
-    bleed(
-      film("media/seasons/summer.mp4", "media/seasons/summer.webp"),
-      "Sommer am Hang",
-    ),
-    sheet(
-      "Titel",
-      `<div class="pg-mid"><span class="kicker">YASKA · Katalog</span><div class="pg-title">Drei Häuser<br>am Hang</div><p class="pg-lead">${flatsBuilt} Wohnungen in drei Häusern. Grundrisse, Flächen und Räume aller ${types.length} Wohnungstypen.</p></div>`,
-    ),
-  ]);
-  spreads.push([
-    sheet(
-      "Einführung",
-      `<span class="kicker">Das Projekt</span><div class="pg-h2">Wohnen am Hang</div>
-      <p class="pg-text pg-drop">Drei Häuser stehen gestaffelt an einem Hang: das Gartenhaus oben am Waldrand, das Mittelhaus in der Mitte und das Straßenhaus zur Straße hin. Jedes Haus hat seinen eigenen Typengrundriss, der sich über die Geschosse wiederholt.</p>
-      <p class="pg-text">Die Wohnungen haben zwischen ${metres(Math.min(...areas))} und ${metres(Math.max(...areas))} m² Wohnfläche. Alle Flächen sind aus dem 3D-Modell abgeleitet und gerundet; sie ersetzen keine verbindlichen Planmaße.</p>
-      <dl class="pg-facts"><div><dt>Häuser</dt><dd>${houses.length}</dd></div><div><dt>Wohnungen</dt><dd>${flatsBuilt}</dd></div><div><dt>Typen</dt><dd>${types.length}</dd></div></dl>`,
-    ),
-    sheet(
-      "Inhalt",
-      `<span class="kicker">Inhalt</span><div class="pg-h2">Wohnungstypen</div>
-      <ol class="pg-toc">${types
-        .map(
-          (t) =>
-            `<li><span class="toc-code">${t.code}</span><span class="toc-name">${names[t.house]}<em>Wohnung ${pad(t.unit)} · ${t.keys.length} Räume</em></span><span class="toc-dots"></span><span class="toc-area">${t.area ? metres(t.area) + " m²" : "–"}</span></li>`,
-        )
-        .join("")}</ol>`,
-    ),
-  ]);
-  houses.forEach((h, hi) => {
-    const mine = types.filter((t) => t.house === hi);
-    spreads.push([
-      bleed(
-        film(
-          `media/inside/${films[hi]}.mp4?v=2`,
-          `media/inside/${films[hi]}.webp?v=2`,
-        ),
-        `${h.name} · innen`,
+}
+function roomAreas(t) {
+  const flat = dims[modelIndex(t.id)]?.[t.unit - 1];
+  return `<dl>${t.keys
+    .map((k) => {
+      const room = flat?.[k];
+      return `<div><dt>${labels[k]}</dt><dd>${room ? (room.open ? "offen" : metres(room.area) + " m²") : "–"}</dd></div>`;
+    })
+    .join("")}</dl>`;
+}
+function catalogPrint(types) {
+  return `<div class="catalog-print">
+    <div class="res-cover"><b>YASKA &nbsp; / &nbsp; Wohnungskatalog</b>
+    <h1>Drei Häuser am Hang</h1>
+    <img alt="" src="media/main-start.webp">
+    <p>${types.length} Wohnungstypen in drei Häusern. Vom Gartenhaus am Waldrand über das Mittelhaus bis zum Straßenhaus.</p>
+    ${houses
+      .map(
+        (h, i) =>
+          `<div>${h.name}<span>${types
+            .filter((t) => t.house === i)
+            .map((t) => "Typ " + t.code)
+            .join(" &nbsp; · &nbsp; ")}</span></div>`,
+      )
+      .join("")}</div>
+    ${types
+      .map(
+        (t, i) => `<div class="res-sheet">
+      <b>YASKA &nbsp; / &nbsp; Drei Häuser am Hang <span>Typ ${t.code} &nbsp; / &nbsp; ${pad(i + 1)}</span></b>
+      <h2>${flatName(t)}</h2>
+      <p>${t.floors.map((f) => levels[f]).join(" · ")} &nbsp; / &nbsp; ${t.keys.length} Räume &nbsp; / &nbsp; ${t.beds} Schlafzimmer${t.baths ? " · " + t.baths + (t.baths === 1 ? " Bad" : " Bäder") : ""}</p>
+      ${thumbnail(t.id, t.unit, "living", t.floors[0])}
+      <div class="res-parts">${flatCrop(t.id, t.unit)}<div><strong>${t.area ? metres(t.area) + " m²" : "–"}</strong>${roomAreas(t)}</div></div>
+      <p>Typengrundriss ohne Maßstab. Wohnflächen aus dem 3D-Modell, gerundet.</p>
+    </div>`,
+      )
+      .join("")}</div>`;
+}
+function flatName(t) {
+  return (
+    names[t.house] +
+    " · " +
+    (t.floors[0] === 3 ? "Dachgeschoss" : "Wohnung " + pad(t.unit))
+  );
+}
+function siteFoot() {
+  return `<div class="site-foot" role="contentinfo">
+ <div class="foot-top"><div class="foot-brand"><button data-go="finish">${$("header .logo-mark").outerHTML}YASKA</button><strong>Drei Häuser am Hang</strong></div>
+ <div><span>Entdecken</span><button data-go="finish">Häuser</button><button data-go="plan">Grundrisse</button><button data-go="room">Räume</button></div>
+ <div><span>Projekt</span><button data-go="tour">Projektfilm</button><button data-go="catalog">Katalog</button><button data-go="info">Informationen</button></div>
+ <button data-go="contact">Kontakt ${icon("ArrowUpRight", 26)}</button></div>
+ <div class="foot-base"><span>© ${new Date().getFullYear()} YASKA</span><button data-go="top">Nach oben ${icon("ArrowUpRight", 16)}</button></div></div>`;
+}
+function catalogueSpreads(types) {
+  const folio = (number, section, html) =>
+    `<div class="paper"><div class="running"><span>YASKA</span>${section}</div>${html}<div class="folio"><span>Drei Häuser am Hang</span>${pad(number)}</div></div>`;
+  const spreads = [
+    [
+      null,
+      `<div class="binding"><div>${$("header .logo-mark").outerHTML} YASKA</div><h1>Drei Häuser<br>am Hang</h1><img src="media/main-start.webp" alt="Die drei Häuser am Hang"><div>Wohnungskatalog <span>01 — 10</span></div></div>`,
+    ],
+    [
+      folio(
+        1,
+        "3D · Geschosse",
+        `<h2>Die Häuser</h2><div class="atlas-slot" data-gallery="models"><img src="media/turn/0/00.webp?v=3" alt="Gartenhaus"></div>`,
       ),
-      sheet(
-        h.name,
-        `<div class="pg-mid"><span class="pg-num">0${hi + 1}</span><div class="pg-h1">${h.name}</div>
-        <p class="pg-text">${Object.keys(h.floors).length} Geschosse · ${mine.reduce((a, t) => a + t.floors.length, 0)} Wohnungen · ${mine.length} ${mine.length === 1 ? "Typ" : "Typen"}</p>
-        <ul class="pg-types">${mine.map((t) => `<li><span>Typ ${t.code}</span><span>Wohnung ${pad(t.unit)}</span><span>${t.area ? metres(t.area) + " m²" : "–"}</span></li>`).join("")}</ul></div>`,
-        "pg-house",
+      folio(
+        2,
+        "Wohnungskatalog",
+        `<h2>Inhalt</h2>${houses.map((h, i) => `<div class="contents"><h3>${h.name}</h3>${types.map((t, j) => (t.house === i ? `<button data-spread="${j + 2}"><span>Typ ${t.code}</span> ${t.floors[0] === 3 ? "Dachgeschoss" : "Wohnung " + pad(t.unit)} <em>${metres(t.area)} m²</em> ${pad(j * 2 + 3)}</button>` : "")).join("")}</div>`).join("")}`,
+      ),
+    ],
+  ];
+  types.forEach((t, i) => {
+    const key = [t.house, t.floors[0], t.unit].join("-");
+    spreads.push([
+      folio(
+        3 + i * 2,
+        "Typ " + t.code,
+        `<h2>${names[t.house]}</h2><div class="folio-meta">${t.floors[0] === 3 ? "Dachwohnung" : "Wohnung " + pad(t.unit)} &nbsp; / &nbsp; ${t.floors.map((f) => short[f]).join(" · ")}</div><div class="atlas-slot" data-gallery="${i}">${thumbnail(t.id, t.unit, "living", t.floors[0])}</div>`,
+      ),
+      folio(
+        4 + i * 2,
+        "Typ " + t.code + " · " + names[t.house],
+        `<div class="folio-plan">${flatCrop(t.id, t.unit, "screen")}</div><div class="folio-area">${metres(t.area)} m²</div>${roomAreas(t)}<div class="folio-note">Wohnflächen gerundet · Plan ohne Maßstab</div><div class="folio-buttons"><button data-go="cat-open-${key}">Grundriss ${icon("Map")}</button><button data-go="cat-ask-${key}">Anfragen ${icon("ArrowUpRight")}</button></div>`,
       ),
     ]);
-    for (const t of mine) {
-      const flat = dims[modelIndex(t.id)]?.[t.unit - 1] ?? {};
-      const rooms = t.keys
-        .map((k) => {
-          const r = flat[k];
-          return `<li><span>${labels[k]}</span><span class="toc-dots"></span><span>${r ? (r.open ? "offen" : metres(r.area) + " m²") : "–"}</span></li>`;
-        })
-        .join("");
-      const pics = ["living", "bed"]
-        .filter((k) => t.keys.includes(k))
-        .map(
-          (k, i) =>
-            `<figure>${thumbnail(t.id, t.unit, k, t.floors[0])}<figcaption><b>${i + 1}</b>${labels[k]}</figcaption></figure>`,
-        )
-        .join("");
-      const plate = n + 1;
-      spreads.push([
-        sheet(
-          `${h.name} · Typ ${t.code}`,
-          `<div class="pg-sheet">${flatCrop(t.id, t.unit)}</div>
-          <table class="pg-titleblock"><tbody>
-            <tr><th>Projekt</th><td>Drei Häuser am Hang</td><th>Typ</th><td>${t.code}</td></tr>
-            <tr><th>Haus</th><td>${h.name} · Wohnung ${pad(t.unit)}</td><th>Blatt</th><td>${String(plate).padStart(2, "0")}</td></tr>
-            <tr><th>Geschosse</th><td>${t.floors.map((f) => short[f]).join(", ")}</td><th>Maßstab</th><td>o. M.</td></tr>
-          </tbody></table>`,
-          "pg-plan",
-        ),
-        sheet(
-          `${h.name} · Typ ${t.code}`,
-          `<span class="kicker">Typ ${t.code} · ${h.name}</span>
-          <div class="pg-h2 pg-area">${t.area ? metres(t.area) + "<small> m²</small>" : "–"}</div>
-          <p class="pg-meta">${t.keys.length} Räume · ${t.beds || "–"} Schlafzimmer · ${t.baths || "–"} ${t.baths > 1 ? "Bäder" : "Bad"}</p>
-          <ul class="pg-rooms">${rooms}</ul>
-          <div class="pg-pics">${pics}</div>
-          <div class="pg-actions"><button data-go="cat-open-${t.house}-${t.floors[0]}-${t.unit}">Wohnung ansehen</button><button class="ghost" data-go="cat-ask-${t.house}-${t.floors[0]}-${t.unit}">Anfragen</button></div>`,
-        ),
-      ]);
-    }
   });
-  spreads.push([
-    sheet(
-      "Kontakt",
-      `<div class="pg-mid"><span class="kicker">Kontakt</span><div class="pg-h1">Interesse an einer Wohnung?</div><p class="pg-text">Schreiben Sie uns, wir melden uns zeitnah.</p><div class="pg-actions"><button data-go="contact">Kontakt aufnehmen</button><button class="ghost" data-go="print">PDF speichern</button></div></div>`,
-    ),
-    bleed(
-      `<img src="media/main-arrival.webp?v=51" alt="">`,
-      "Die drei Häuser im Winter",
-    ),
-  ]);
   return spreads;
 }
-function catalogPage() {
-  return `<div class="catalog-book"></div><div class="catalog-print">${catalogSpreads()
-    .flat()
-    .filter((p) => p !== null)
-    .map((p) => `<div class="print-page">${p}</div>`)
-    .join("")}</div>`;
-}
 function contactPage(about = "") {
-  const options = catalogEntries()
-    .map((e) => {
-      const v = `${names[e.house]} · Wohnung ${pad(e.unit)}`;
-      return `<option${v === about ? " selected" : ""}>${v}</option>`;
-    })
+  const types = catalogEntries();
+  const options = names
+    .map(
+      (name, i) =>
+        `<optgroup label="${name}">${types
+          .filter((t) => t.house === i)
+          .map(flatName)
+          .map((v) => `<option${v === about ? " selected" : ""}>${v}</option>`)
+          .join("")}</optgroup>`,
+    )
     .join("");
-  return `<div class="page-inner contact">
-    <div class="page-head"><span class="kicker">Drei Häuser am Hang</span><div class="ph1" role="heading" aria-level="1">Kontakt</div><p>Sie interessieren sich für eine Wohnung? Schreiben Sie uns, wir melden uns zeitnah.</p></div>
-    <div class="contact-grid">
-    <div class="contact-details">
-      <div class="ph3" role="heading" aria-level="2">${CONTACT.company}</div>
-      ${
-        [
-          ["Adresse", CONTACT.address.replace(/\n/g, "<br>")],
-          [
-            "Telefon",
-            CONTACT.phone &&
-              `<a href="tel:${CONTACT.phone.replace(/[^+\d]/g, "")}">${CONTACT.phone}</a>`,
-          ],
-          [
-            "E-Mail",
-            CONTACT.email &&
-              `<a href="mailto:${CONTACT.email}">${CONTACT.email}</a>`,
-          ],
-          ["Sprechzeiten", CONTACT.hours],
-        ]
-          .filter(([, v]) => v)
-          .map(([k, v]) => `<dl><dt>${k}</dt><dd>${v}</dd></dl>`)
-          .join("") ||
-        '<p class="contact-missing">Adresse, Telefon und E-Mail folgen.</p>'
-      }
+  return `<section class="enquiry">
+    <div class="enquiry-view">
+      <img src="media/seasons/evening.webp" alt="">
+      <div><span>Drei Häuser am Hang</span><h1>Kontakt</h1>
+      <button data-go="catalog">Zum Wohnungskatalog ${icon("ArrowUpRight", 18)}</button></div>
     </div>
-    <form class="contact-form" novalidate>
-      <label><span>Name</span><input name="name" autocomplete="name" required></label>
-      <label><span>E-Mail</span><input name="email" type="email" autocomplete="email" required></label>
-      <label><span>Telefon <em>optional</em></span><input name="phone" type="tel" autocomplete="tel"></label>
-      <label><span>Interesse</span><select name="about"><option value="">Allgemeine Anfrage</option>${options}</select></label>
-      <label class="wide"><span>Nachricht</span><textarea name="message" rows="5"></textarea></label>
-      <label class="consent wide"><input type="checkbox" name="consent" required><span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung der Anfrage verwendet werden.</span></label>
-      <div class="wide form-foot"><button type="submit">Anfrage senden ${icon("ArrowUpRight", 15)}</button><p class="form-note" role="status"></p></div>
+    <form class="contact-form">
+      <h2>Ihre Anfrage</h2>
+      <label>Interesse<span class="choice">${icon("Map", 18)}<select name="about"><option value="">Allgemeine Anfrage</option>${options}</select>${icon("ChevronDown", 18)}</span></label>
+      <label>Vor- und Nachname<input name="name" placeholder="Ihr Name" autocomplete="name" required></label>
+      <div class="enquiry-pair">
+        <label>E-Mail<input name="email" type="email" placeholder="name@beispiel.de" autocomplete="email" required></label>
+        <label>Telefon <small>(optional)</small><input name="phone" type="tel" placeholder="+49" autocomplete="tel"></label>
+      </div>
+      <label>Nachricht <small>(optional)</small><textarea name="message" rows="3" placeholder="Was möchten Sie über die Wohnung wissen?"></textarea></label>
+      <label class="permission"><input type="checkbox" name="consent" required>Ich bin einverstanden, dass meine Angaben zur Bearbeitung meiner Anfrage verwendet werden.</label>
+      <button type="submit">${CONTACT_EMAIL ? "E-Mail vorbereiten " + icon("ArrowUpRight") : "Anfrage kopieren " + icon("Copy", 17)}</button>
+      <p class="form-note" role="status">${CONTACT_EMAIL ? "Die Anfrage öffnet sich in Ihrem E-Mail-Programm." : "Der Versand ist derzeit nicht verfügbar. Sie können Ihre Anfrage kopieren."}</p>
+      ${[CONTACT.address, CONTACT.phone, CONTACT.email, CONTACT.hours].filter(Boolean).join(" · ")}
     </form>
-    </div>
-  </div>`;
+  </section>`;
 }
 function showPage(name, about) {
+  document.querySelector(".reader")?.dispose?.();
   const el = $("#page");
   page = name;
   sideCard();
@@ -474,10 +438,16 @@ function showPage(name, about) {
     navState();
     return;
   }
-  el.innerHTML = name === "catalog" ? catalogPage() : contactPage(about);
   el.hidden = false;
-  const shelf = el.querySelector(".catalog-book");
-  if (shelf) book(shelf, catalogSpreads());
+  if (name === "catalog") {
+    const types = catalogueTypes();
+    el.innerHTML = `<div class="reader"></div>${catalogPrint(types)}${siteFoot()}`;
+    book(
+      el.querySelector(".reader"),
+      catalogueSpreads(types),
+      bookGallery(types, names, labels, icon),
+    );
+  } else el.innerHTML = contactPage(about) + siteFoot();
   el.scrollTop = 0;
   document.body.classList.add("on-page");
   const query = new URLSearchParams({
@@ -487,15 +457,24 @@ function showPage(name, about) {
   navState();
   const form = el.querySelector(".contact-form");
   if (form)
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
       const note = form.querySelector(".form-note");
       if (!form.reportValidity()) return;
       const d = new FormData(form);
       const body = `Name: ${d.get("name")}\nE-Mail: ${d.get("email")}\nTelefon: ${d.get("phone") || "–"}\nInteresse: ${d.get("about") || "Allgemeine Anfrage"}\n\n${d.get("message") || ""}`;
       if (!CONTACT_EMAIL) {
-        note.textContent =
-          "Das Kontaktformular ist noch nicht mit einer Adresse verbunden.";
+        try {
+          await navigator.clipboard.writeText(body);
+          note.textContent =
+            "Anfrage kopiert. Es wurde keine Nachricht versendet.";
+        } catch {
+          const copy = document.createElement("textarea");
+          copy.readOnly = true;
+          copy.value = body;
+          note.replaceChildren("Bitte kopieren Sie den Text manuell.", copy);
+          copy.select();
+        }
         return;
       }
       location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Anfrage · " + (d.get("about") || "Drei Häuser am Hang"))}&body=${encodeURIComponent(body)}`;
@@ -792,6 +771,8 @@ function open(next, id = room, auto, start) {
   if (id === "floor" || rooms().includes(id)) room = id;
   else room = "living";
 
+  stage.querySelector(".site-foot")?.remove();
+  stage.scrollTop = 0;
   stage.className = mode;
   if (mode !== "home") {
     const query = selectionParams();
@@ -1305,16 +1286,18 @@ document.onclick = (e) => {
   if (page && ["finish", "plan", "room", "tour", "home"].includes(a))
     showPage(null);
   if (a === "catalog" || a === "contact") return showPage(a);
-  if (a === "print") return print();
-  if (a.startsWith("cat-jump-"))
-    return $("#typ-" + a.slice(9))?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
+  if (a === "top")
+    return (page ? $("#page") : stage).scrollTo({
+      top: 0,
+      behavior: matchMedia("(prefers-reduced-motion:reduce)").matches
+        ? "instant"
+        : "smooth",
     });
+  if (a === "print") return print();
   if (a.startsWith("cat-open-") || a.startsWith("cat-ask-")) {
     const [h, f, n] = a.split("-").slice(2).map(Number);
     if (a.startsWith("cat-ask-"))
-      return showPage("contact", `${names[h]} · Wohnung ${pad(n)}`);
+      return showPage("contact", flatName({ house: h, floors: [f], unit: n }));
     showPage(null);
     house = h;
     floor = f;
@@ -1329,7 +1312,10 @@ document.onclick = (e) => {
     return enterApartment();
   }
 
-  if (a === "finish") return finish();
+  if (a === "finish") {
+    stage.scrollTop = 0;
+    return finish();
+  }
   if (a === "back") return mode === "room" ? open("plan") : finish();
   if (a === "close-floor") return sideCard();
   if (a.startsWith("level-")) {
@@ -1338,7 +1324,7 @@ document.onclick = (e) => {
   }
   if (a === "info")
     return popup(
-      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Der Projektfilm führt vom Überflug direkt ins 2. OG des Mittelhauses (Beispielwohnung 02) und endet im Winter über den drei Häusern. Wählen Sie oben eine Jahreszeit oder den Abend. Im Winter zeigt der Projektfilm beide Wohnungsbesuche und die Rückkehr zur Straße. Die einzeln wählbaren Raumtouren zeigen die Wohnungen bei Tageslicht. Die Raumtour führt durch das 3D-Modell aus iç.max. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
+      `<article><h2>Drei Häuser am Hang</h2><p>Scrollen Sie durch den Projektfilm oder wählen Sie eine Etage an der Fassade.</p><p>Der Projektfilm führt vom Überflug direkt ins 2. OG des Mittelhauses (Beispielwohnung 02) und endet im Winter über den drei Häusern. Wählen Sie oben eine Jahreszeit oder den Abend. Im Winter zeigt der Projektfilm beide Wohnungsbesuche und die Rückkehr zur Straße. Die einzeln wählbaren Raumtouren zeigen die Wohnungen bei Tageslicht. Die Raumtour führt durch das 3D-Modell aus iç.max; die Wohnungen im Straßenhaus unterhalb des Dachgeschosses sind direkt aus dem Einrichtungsmodell des Entwurfs gerendert. Wechseln Sie zwischen Draufsicht und 3D-Video. Materialien, Licht und die Ausblicke ins Grüne sind beispielhafte Visualisierungen. Pro Haus steht ein Typengrundriss zur Verfügung. Die Zuordnung zu einzelnen Etagen und Wohnungsnummern ist nicht bestätigt. Für das Dachgeschoss liegt kein eigener Innenplan vor.</p><p>Der Etagenfilm zeigt die gewählte Etage von außen. Die Außenansichten sind Visualisierungen. Wählen Sie einen Raum im Plan oder wechseln Sie mit den Pfeiltasten.</p></article>`,
     );
   if (a === "full") {
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -1465,7 +1451,7 @@ document.addEventListener(
   { passive: false },
 );
 document.onkeydown = (e) => {
-  if (dialog.open) return;
+  if (dialog.open || page) return;
   const menu = e.target.closest("details");
   if (menu && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
     e.preventDefault();

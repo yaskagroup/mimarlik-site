@@ -236,7 +236,10 @@ export function roomPlayer(scene, step, finished, playback) {
     if (!layer.hidden && !heldFrame) fit();
   }).observe(layer);
   function versioned(url) {
-    if (local || !url.includes("/source/rooms/")) return url;
+    if (local) return url;
+    // Straßenhaus storey, rendered from the architect's own scene (c kat.max).
+    if (/\/(?:rooms\/2[12]-|tour-2-)/.test(url)) return url + "?v=54";
+    if (!url.includes("/source/rooms/")) return url;
     if (url.endsWith("/12-living.mp4")) return url + "?v=40";
     if (
       /\/(?:0[1-3]-living|1[1-4]-living|11-dining)(?:-[012])?\.mp4$/.test(url)

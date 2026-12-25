@@ -245,12 +245,27 @@ Site Häuser görünümünde açılır. "Außen" mevsim filmlerini (aradaki film
 
 ## Yazı tipi, Katalog ve Kontakt
 
-Sitenin her yerinde zeslee.com ile aynı yazı tipleri kullanılır: metinlerde **Geist**, başlık ve rakamlarda **Source Serif 4** (`@fontsource-variable/geist`, `@fontsource-variable/source-serif-4`, ikisi de SIL Open Font License). Navigasyonda iki sayfa var: **Katalog** (`?page=katalog`) her binanın daire tiplerini renkli plandan kırpılmış grundriss, alanlar, oda sayıları ve oda görselleriyle listeler; "Als PDF speichern" katalogu ayrı bir baskı düzeniyle yazdırır. **Kontakt** (`?page=kontakt`) bir iletişim formudur; katalogdaki "Anfragen" ilgilenilen daireyi seçili getirir. İletişim bilgileri (adres, telefon, e-posta, saatler) `src/app.js` içindeki `CONTACT` nesnesinden gelir; boş alanlar gösterilmez. Form, `CONTACT.email` adresine ziyaretçinin e-posta programıyla gönderir; adres girilene kadar form bunu belirtir. Katalog: proje rakamları, her ev için kat 3D görüntüsü ve "Typ A–J" diye adlandırılmış daire tipleri.
+Ana turda Geist ve Source Serif 4 kullanılır. Katalogda Source Serif 4 başlıklar ve Geist tablolar, Kontakt formunda Geist kullanılır.
 
 ## 360° bütün odalarda
 
-49 odanın tamamı 360° görünüme sahip. Mittelhaus Whg. 01–03 odaları önceden AI ile renklendirilmişti; geri kalanlar (Gartenhaus, Straßenhaus, Mittelhaus Whg. 04 ve Whg. 01 salonu) Blender'da iç.max modelinden render edilip renklerini modelle birebir hizalı renkli Grundriss'ten alır (`scripts/pano/plancolour.py`, `render_house_pano.py`, `houses.py`); AI ya da kredi kullanılmaz.
+49 odanın tamamı 360° görünüme sahip. Mittelhaus Whg. 01–03 odaları önceden AI ile renklendirilmişti; Straßenhaus'un 12 odası `c kat.max` sahnesinden gerçek malzemeleriyle render edildi (aşağıdaki bölüm); geri kalanlar (Gartenhaus, Mittelhaus Whg. 04 ve Whg. 01 salonu) Blender'da iç.max modelinden render edilip renklerini modelle birebir hizalı renkli Grundriss'ten alır (`scripts/pano/plancolour.py`, `render_house_pano.py`, `houses.py`); AI ya da kredi kullanılmaz.
 
-## Katalog: defter
+## Straßenhaus katı: `c kat.max`
 
-Katalog kapalı, bez kaplı bir kapakla açılır ve sayfa sayfa çevrilen bir defterdir (`src/book.js`): kağıt dokusu, sayfa kenarları ve sırt gölgesi, her sayfada üst başlık ve sayfa numarası, sayfa çevrilirken üzerinden geçen ışık; açılış yayında sessiz oynayan dış cephe filmi, giriş ve içindekiler, her ev için içeriye giren filmiyle bir ara sayfa, her daire tipi için bir sayfada çizim antetli (Projekt, Haus, Typ, Blatt, Maßstab) plan, karşı sayfada alan, oda tablosu ve fotoğraflar, en sonda iletişim. Sayfalar ok tuşları, oklar, sayfaya tıklama ya da kaydırma hareketiyle çevrilir; dar ekranda tek sayfa gösterilir. "PDF speichern" her defter sayfasını ayrı bir baskı sayfası olarak verir.
+Straßenhaus'un tip katı (Whg. 01 ve 02) mimarın `c kat.max` sahnesinden gelir: 360° görünümler, 3D kat, renkli Grundriss, kuşbakışı turlar ve 12 oda filmi. Mobilya, kumaş, mermer, perde ve lambalar sahnedeki Corona/V-Ray malzemelerinden çevrilir; AI kullanılmaz. Sahne yalnızca bu katı içerir, Dachgeschoss, Gartenhaus ve Mittelhaus değişmedi. Betikler `scripts/pano/ckat/` altındadır:
+
+1. `blender -b --factory-startup -P import2.py -- "c kat.max" $PWD/scene` sahneyi, dokuları ve malzemeleri aktarır (`io_scene_max` gerekir). `blender -b scene.blend -P fix.py -- $PWD/fixed.blend` parke ölçeğini, cam geçirgenliğini, keskin kenarları düzeltir ve okunamayan iki sehpayı saklı ölçülerinden yeniden kurar (ölçüleri yaklaşıktır).
+2. `queue.sh` panoramaları (3072 × 1536), üst planı (4096²), 36 dönüş karesini ve filmlerin her 4. karesini sırayla render eder; var olan kareleri atladığı için yarıda kalırsa yeniden başlatılabilir. Kameralar ve güneş yönleri `shots.py` içindedir.
+3. `scripts/pano/tween.py KAREKLASÖRÜ ÇIKTI.mp4` ara kareleri optik akışla tamamlar ve 24 fps 1080p film yazar. Kata göre adlandırılan `-0/-1/-2` dosyaları aynı filmdir.
+4. `scripts/overhead_tour.py` yeni `house-2.webp` ile `tour-2-1.mp4` ve `tour-2-2.mp4` dosyalarını üretir.
+
+## Katalog ve iletişim
+
+`?page=katalog` sayfasında üç binanın 10 daire tipi etkileşimli bir defterde sunulur. İçindekilerden bir daireye geçilebilir. Grundriss planı açar, Anfragen seçilen daireyi `?page=kontakt` formuna taşır. Katalog als PDF, tüm daireleri A4 baskı düzeninde açar. Oda ve alan verileri modelden türetilmiş yaklaşık değerlerdir. Stil dosyası `src/collection.css` içindedir.
+
+`src/app.js` içinde CONTACT.email boşken form yalnızca ziyaretçinin talebini panoya kopyalar. Bir adres tanımlandığında mailto ile ziyaretçinin e-posta uygulamasında taslak açılır.
+
+### Defterde etkileşimli görünümler
+
+`src/book-gallery.js` açık sayfaya tek bir görüntüleyici bağlar. İçindekilerdeki üç tip kat için `media/turn` altındaki 36 açılı Blender dizileri, A–I tipi dairelerdeki 49 oda için `media/pano` altındaki küresel panoramalar kullanılır. J tipi çatı katında ve WebGL desteği olmayan cihazlarda mevcut oda videoları açılır. Görüntü üstünde sürükleme bakış açısını değiştirir, sayfa kenarlarında sürükleme sayfayı çevirir. PDF baskısı statiktir.

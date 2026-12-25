@@ -1,0 +1,293 @@
+#page {
+  --plum: #38232e;
+  --mist: #f8f7f4;
+  --hair: #dedbd5;
+  --muted: #69625f;
+  background: var(--mist);
+  color: #241f21;
+}
+.enquiry {
+  font:
+    400 15px/1.45 Geist,
+    sans-serif;
+}
+#page .enquiry button {
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  font-weight: 500;
+}
+#page .enquiry :focus-visible {
+  outline: 3px solid #b97448;
+  outline-offset: 3px;
+}
+.enquiry h1,
+.enquiry h2 {
+  margin: 0;
+  font:
+    500 clamp(44px, 5.2vw, 94px)/1.07 Geist,
+    sans-serif;
+  letter-spacing: -0.064em;
+}
+.enquiry-view img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.65s cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+.enquiry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100%;
+  padding: 20px;
+  gap: 3vw;
+}
+.enquiry-view {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  color: white;
+  display: flex;
+  align-items: flex-end;
+  background: #29232b;
+  padding: 4vw;
+}
+.enquiry-view img,
+.enquiry-view:after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.enquiry-view:after {
+  content: "";
+  background: linear-gradient(transparent 30%, #130d16be);
+  z-index: -1;
+}
+.enquiry-view span {
+  font-size: 13px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.enquiry h1 {
+  font-size: clamp(70px, 8vw, 150px);
+  margin: 6px 0 28px;
+}
+#page .enquiry-view button {
+  border-bottom: 1px solid #ffffff99;
+  border-radius: 0;
+  padding-bottom: 6px;
+}
+.contact-form {
+  width: min(90%, 590px);
+  margin: auto;
+  display: grid;
+  gap: clamp(14px, 2.2vh, 26px);
+  padding: 24px 0;
+}
+.enquiry h2 {
+  font-size: clamp(38px, 3.7vw, 62px);
+  margin-bottom: 6px;
+}
+.enquiry-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.enquiry label {
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 0;
+}
+.enquiry small,
+.form-note {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 13px;
+}
+.enquiry :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  color: inherit;
+  width: 100%;
+  border: 1px solid var(--hair);
+  background: white;
+  border-radius: 10px;
+  font:
+    400 16px/1.4 Geist,
+    sans-serif;
+  padding: 13px 15px;
+  margin-top: 7px;
+  resize: vertical;
+}
+.enquiry select {
+  cursor: pointer;
+}
+.enquiry .permission {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.enquiry input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 1px 0;
+  accent-color: var(--plum);
+}
+#page .contact-form button {
+  justify-content: space-between;
+  background: var(--plum);
+  color: white;
+  padding: 18px 24px;
+  font-size: 16px;
+  border-radius: 12px;
+}
+#page .contact-form button:hover {
+  background: #5b3649;
+}
+.enquiry .form-note {
+  margin: -4px 0 0;
+}
+@media (max-width: 1040px) {
+  .enquiry {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .enquiry {
+    display: block;
+    padding: 12px;
+  }
+  .enquiry-view {
+    padding: 22px;
+    min-height: 220px;
+  }
+  .enquiry h1 {
+    font-size: 55px;
+    margin: 4px 0 14px;
+  }
+  .enquiry-view span {
+    font-size: 10px;
+  }
+  .contact-form {
+    width: 100%;
+    padding: 26px 8px 42px;
+  }
+  .enquiry h2 {
+    font-size: 32px;
+  }
+  .enquiry-pair {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  body.on-page,
+  body.on-page #page {
+    overflow: visible;
+    height: auto;
+    background: white;
+  }
+  #page .collection {
+    display: none;
+  }
+  #page .catalog-print {
+    --ink: #171917;
+    --rule: #dedbd5;
+    --paper: white;
+  }
+}
+#page .enquiry {
+  position: static;
+  touch-action: auto;
+  background: none;
+}
+.enquiry small {
+  display: inline;
+  letter-spacing: normal;
+}
+.enquiry .contact-form {
+  gap: clamp(14px, 2vh, 22px);
+}
+.catalog-print {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+  #page .catalog-print {
+    display: block;
+    color: #231e20;
+    font:
+      400 11pt/1.45 Geist,
+      sans-serif;
+  }
+  .res-sheet {
+    break-before: page;
+  }
+  .catalog-print b,
+  .res-cover div,
+  .res-sheet dl div {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #bbb;
+    padding: 2mm 0;
+  }
+  .catalog-print h1,
+  .catalog-print h2 {
+    font:
+      500 35pt/1.08 Geist,
+      sans-serif;
+    letter-spacing: -0.055em;
+    margin: 9mm 0 4mm;
+  }
+  .catalog-print img {
+    width: 100%;
+    height: 80mm;
+    object-fit: cover;
+    border-radius: 3mm;
+  }
+  .res-cover img {
+    height: 125mm;
+    margin: 6mm 0;
+  }
+  .res-cover div {
+    padding: 5mm 0;
+  }
+  .res-parts {
+    display: grid;
+    grid-template-columns: 1fr 45%;
+    align-items: center;
+    gap: 8mm;
+    margin: 6mm 0;
+  }
+  .res-parts strong {
+    font-size: 24pt;
+    font-weight: 500;
+  }
+  .res-parts .plate {
+    display: block;
+    width: 100%;
+    height: 93mm;
+    position: static;
+  }
+  .res-parts .crop-edge {
+    fill: none;
+    stroke: #38232e;
+    stroke-width: 1.5;
+  }
+  .res-sheet p:last-child {
+    font-size: 9pt;
+    color: #605955;
+  }
+}
+.res-parts .plate {
+  overflow: hidden;
+}

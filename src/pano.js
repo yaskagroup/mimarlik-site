@@ -63,9 +63,9 @@ export const panoramas = new Set([
   "22-kitchen",
   "22-living",
 ]);
-export const panoramaURL = (name) => `media/pano/${name}.webp?v=2`;
+export const panoramaURL = (name) => `media/pano/${name}.webp?v=${name[0] === "2" ? 3 : 2}`;
 
-export function panoramaViewer(host) {
+export function panoramaViewer(host, { speed = 0.054, onPause, onError } = {}) {
   const wrap = document.createElement("div");
   wrap.className = "pano";
   wrap.hidden = true;
@@ -87,7 +87,11 @@ export function panoramaViewer(host) {
   gl.linkProgram(prog);
   gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+    gl.STATIC_DRAW,
+  );
   const loc = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
@@ -109,8 +113,11 @@ export function panoramaViewer(host) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
       dpr = Math.min(2, devicePixelRatio || 1);
-    if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
-    if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
+    if (!w || !h || wrap.hidden) return;
+    if (canvas.width !== Math.round(w * dpr))
+      canvas.width = Math.round(w * dpr);
+    if (canvas.height !== Math.round(h * dpr))
+      canvas.height = Math.round(h * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uA, yaw, pitch);
     gl.uniform1f(uF, Math.tan((fov * Math.PI) / 360));
@@ -118,11 +125,19 @@ export function panoramaViewer(host) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   const request = () => frame || (frame = requestAnimationFrame(draw));
+  let auto = !reduced();
+  function stop() {
+    cancelAnimationFrame(spin);
+    auto = false;
+    onPause?.();
+  }
   function idle() {
     cancelAnimationFrame(spin);
-    if (wrap.hidden || reduced()) return;
-    const step = () => {
-      yaw += 0.0009;
+    if (wrap.hidden || !auto || !wrap.classList.contains("ready")) return;
+    let last = performance.now();
+    const step = (now) => {
+      yaw += Math.min(0.06, Math.max(0, (now - last) / 1000)) * speed;
+      last = now;
       draw();
       spin = requestAnimationFrame(step);
     };
@@ -132,7 +147,7 @@ export function panoramaViewer(host) {
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
-    cancelAnimationFrame(spin);
+    stop();
     hint.classList.add("gone");
     drag = { x: e.clientX, y: e.clientY, yaw, pitch };
   };
@@ -156,6 +171,10 @@ export function panoramaViewer(host) {
   canvas.onpointerup = canvas.onpointercancel = (e) => {
     pointers.delete(e.pointerId);
     if (!pointers.size) drag = null;
+    else if (pointers.size === 1) {
+      const [x, y] = pointers.values().next().value;
+      drag = { x, y, yaw, pitch };
+    }
   };
   canvas.onwheel = (e) => {
     e.preventDefault();
@@ -164,27 +183,53 @@ export function panoramaViewer(host) {
     request();
   };
   canvas.onkeydown = (e) => {
-    const step = { ArrowLeft: [0.08, 0], ArrowRight: [-0.08, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
+    const step = {
+      ArrowLeft: [0.08, 0],
+      ArrowRight: [-0.08, 0],
+      ArrowUp: [0, 0.06],
+      ArrowDown: [0, -0.06],
+    }[e.key];
     if (!step) return;
     e.preventDefault();
     e.stopPropagation();
-    cancelAnimationFrame(spin);
+    stop();
     yaw += step[0];
     pitch += step[1];
     clampPitch();
     request();
   };
-  addEventListener("resize", () => wrap.hidden || request());
+  const resize = () => {
+    if (!wrap.hidden && wrap.classList.contains("ready")) request();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
   return {
     supported: true,
-    show(name) {
+    resize,
+    spin(value) {
+      auto = value;
+      idle();
+    },
+    dispose() {
+      this.hide();
+      current = "";
+      observer.disconnect();
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      wrap.remove();
+    },
+    show(name, rotate = !reduced()) {
+      auto = rotate;
+      cancelAnimationFrame(spin);
+      pointers.clear();
+      drag = null;
       wrap.hidden = false;
       hint.classList.remove("gone");
-      if (current === name) return idle(), request();
+      if (current === name && wrap.classList.contains("ready"))
+        return (idle(), request());
       current = name;
       const img = new Image();
       img.onload = () => {
-        if (current !== name) return;
+        if (current !== name || wrap.hidden) return;
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -199,11 +244,16 @@ export function panoramaViewer(host) {
         idle();
       };
       wrap.classList.remove("ready");
+      img.onerror = () => {
+        if (name === current && !wrap.hidden) onError?.();
+      };
       img.src = panoramaURL(name);
     },
     hide() {
       wrap.hidden = true;
       cancelAnimationFrame(spin);
+      cancelAnimationFrame(frame);
+      frame = 0;
     },
   };
 }
